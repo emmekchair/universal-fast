@@ -349,7 +349,7 @@ function findHomebrewStableNode(
 
 /**
  * Resolves a stable, upgrade-resilient absolute path to Node.js >= 20 for copied
- * `mcp_config.json` and `hooks.json` so GUI hosts with minimal `$PATH` can spawn agy-fast.
+ * `mcp_config.json` and `hooks.json` so GUI hosts with minimal `$PATH` can spawn universal-fast.
  */
 export function resolveAutoNodeCommand(
   options: Omit<ResolveNodeCommandOptions, "modeOrPath"> = {},

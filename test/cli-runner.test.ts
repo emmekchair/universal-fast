@@ -5,7 +5,7 @@ import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
-import { runAgyFastCli, shouldCliExitNonZero } from "../src/cli-runner.js";
+import { runUniversalFastCli, shouldCliExitNonZero } from "../src/cli-runner.js";
 
 const MCP_SERVER_SCRIPT = path.resolve(process.cwd(), "dist", "mcp-server.mjs");
 
@@ -34,11 +34,11 @@ function runCliSubprocess(
   });
 }
 
-describe("agy-fast --cli direct runner", () => {
+describe("universal-fast --cli direct runner", () => {
   let tmpDir: string;
 
   before(async () => {
-    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-cli-test-"));
+    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-cli-test-"));
     await fs.mkdir(path.join(tmpDir, "src"), { recursive: true });
     await fs.writeFile(
       path.join(tmpDir, "src", "math.ts"),
@@ -72,7 +72,7 @@ describe("agy-fast --cli direct runner", () => {
     // 1. Help
     const helpRes = await runCliSubprocess(["--help"], { cwd: tmpDir });
     assert.equal(helpRes.code, 0);
-    assert.match(helpRes.stdout, /agy-fast direct CLI mode/);
+    assert.match(helpRes.stdout, /universal-fast direct CLI mode/);
 
     // 2. Positional outline (even when stdin is left open, must NOT hang!)
     const outlineRes = await runCliSubprocess(["outline", "src/math.ts", "src/greet.ts"], {
@@ -188,7 +188,7 @@ describe("agy-fast --cli direct runner", () => {
     err.on("data", (d) => stderrBuf.push(d.toString("utf8")));
 
     const startedAt = Date.now();
-    const code = await runAgyFastCli(["search"], {
+    const code = await runUniversalFastCli(["search"], {
       stdin: openStdin,
       stdout: out,
       stderr: err,
@@ -228,7 +228,7 @@ describe("agy-fast --cli direct runner", () => {
       { cwd: tmpDir },
     );
     assert.equal(literalHelp.code, 0, literalHelp.stderr);
-    assert.doesNotMatch(literalHelp.stdout, /agy-fast direct CLI mode/);
+    assert.doesNotMatch(literalHelp.stdout, /universal-fast direct CLI mode/);
     assert.match(literalHelp.stdout, /flag = '--help'/);
 
     const dashDashHelp = await runCliSubprocess(
@@ -241,7 +241,7 @@ describe("agy-fast --cli direct runner", () => {
     // Subcommand --help (not consumed by a value flag) still shows usage and exits 0
     const subHelp = await runCliSubprocess(["search", "--help"], { cwd: tmpDir });
     assert.equal(subHelp.code, 0);
-    assert.match(subHelp.stdout, /agy-fast direct CLI mode/);
+    assert.match(subHelp.stdout, /universal-fast direct CLI mode/);
 
     // 2. Per-query --path scoping must not overwrite earlier queries
     const multiScoped = await runCliSubprocess(
@@ -395,7 +395,7 @@ describe("agy-fast --cli direct runner", () => {
       { cwd: tmpDir },
     );
     assert.equal(litHelpPat.code, 0, litHelpPat.stderr);
-    assert.doesNotMatch(litHelpPat.stdout, /agy-fast direct CLI mode/);
+    assert.doesNotMatch(litHelpPat.stdout, /universal-fast direct CLI mode/);
     assert.match(litHelpPat.stdout, /flag = '--help'/);
 
     // 5. '--type' before '--' scopes only to the post-'--' query without retroactively retyping earlier '--pattern' queries
@@ -546,7 +546,7 @@ describe("agy-fast --cli direct runner", () => {
     const stdinStream = Object.assign(new PassThrough(), { isTTY: true });
     let errText = "";
     errStream.on("data", (d) => (errText += d.toString("utf8")));
-    const code = await runAgyFastCli(
+    const code = await runUniversalFastCli(
       ["edit", "--cwd", "inproc-sub", "--from-file", "root-rel-edit.json"],
       { cwd: tmpDir, stdin: stdinStream, stdout: outStream, stderr: errStream },
     );
@@ -878,7 +878,7 @@ describe("agy-fast --cli direct runner", () => {
     assert.match(gitBranchPosRes.stdout, /ERROR: Positional branch argument/);
 
     // Real git repository: healthy commit subject starting with "ERROR: " exits 0, real git errors exit 1
-    const gitRepo = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-cli-git-"));
+    const gitRepo = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-cli-git-"));
     try {
       execFileSync("git", ["init", "-q"], { cwd: gitRepo });
       execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: gitRepo });
@@ -1781,7 +1781,7 @@ describe("agy-fast --cli direct runner", () => {
     const bigErr = new PassThrough();
     let bigErrText = "";
     bigErr.on("data", (d) => (bigErrText += d.toString("utf8")));
-    const bigCode = await runAgyFastCli(
+    const bigCode = await runUniversalFastCli(
       ["edit", "--json-b64", "A".repeat(2_800_000)],
       { cwd: inlineDir, stdin: Object.assign(new PassThrough(), { isTTY: true }), stdout: new PassThrough(), stderr: bigErr },
     );
@@ -1838,7 +1838,7 @@ describe("agy-fast --cli direct runner", () => {
 
     const out1 = new PassThrough();
     const err1 = new PassThrough();
-    const codeMissingFile = await runAgyFastCli(
+    const codeMissingFile = await runUniversalFastCli(
       ["slice", "--cwd", tmpDir, "--symbol", "does-not-exist.ts::foo"],
       { cwd: tmpDir, stdin: Object.assign(new PassThrough(), { isTTY: true }), stdout: out1, stderr: err1 },
     );
@@ -1849,7 +1849,7 @@ describe("agy-fast --cli direct runner", () => {
     await fs.writeFile(path.join(symDir, "ok.ts"), "export function present() { return 1; }\n", "utf8");
     const out2 = new PassThrough();
     const err2 = new PassThrough();
-    const codeMissingSym = await runAgyFastCli(
+    const codeMissingSym = await runUniversalFastCli(
       ["slice", "--cwd", symDir, "--symbol", "ok.ts::NotThere"],
       { cwd: symDir, stdin: Object.assign(new PassThrough(), { isTTY: true }), stdout: out2, stderr: err2 },
     );
@@ -1857,7 +1857,7 @@ describe("agy-fast --cli direct runner", () => {
 
     const out2b = new PassThrough();
     const err2b = new PassThrough();
-    const codeMissingQuotedSym = await runAgyFastCli(
+    const codeMissingQuotedSym = await runUniversalFastCli(
       ["slice", "--cwd", symDir, "--symbol", "ok.ts::foo'bar"],
       { cwd: symDir, stdin: Object.assign(new PassThrough(), { isTTY: true }), stdout: out2b, stderr: err2b },
     );
@@ -1865,7 +1865,7 @@ describe("agy-fast --cli direct runner", () => {
 
     const out3 = new PassThrough();
     const err3 = new PassThrough();
-    const codeFoundSym = await runAgyFastCli(
+    const codeFoundSym = await runUniversalFastCli(
       ["slice", "--cwd", symDir, "--symbol", "ok.ts::present"],
       { cwd: symDir, stdin: Object.assign(new PassThrough(), { isTTY: true }), stdout: out3, stderr: err3 },
     );

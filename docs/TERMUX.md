@@ -1,6 +1,6 @@
 # Termux Compatibility Guide
 
-Notes for running `agy-fast` in Termux on Android with Google Antigravity CLI (`agy`).
+Notes for running `universal-fast` in Termux on Android with Google Antigravity CLI (`agy`).
 
 ## 1. Prerequisites
 
@@ -10,11 +10,11 @@ Install Node.js and `ripgrep` via Termux packages:
 pkg install nodejs ripgrep
 ```
 
-When `rg` is available on `PATH`, `batch_search` uses it by default and falls back automatically to the pure-Node engine if `rg` is not installed or cannot be spawned. Set `AGY_FAST_SEARCH_ENGINE=node` to force the pure-Node engine (default: `auto`, which along with `rg` prefers `rg` and falls back to Node when unavailable).
+When `rg` is available on `PATH`, `batch_search` uses it by default and falls back automatically to the pure-Node engine if `rg` is not installed or cannot be spawned. Set `UNIVERSAL_FAST_SEARCH_ENGINE=node` to force the pure-Node engine (default: `auto`, which along with `rg` prefers `rg` and falls back to Node when unavailable).
 
 ## 2. Shell Command Execution (`run_checks`)
 
-In Antigravity CLI on Termux, the built-in `run_command` tool can fail with `fork/exec .../agy.real: invalid argument`. Route non-interactive shell commands through `agy-fast`'s `run_checks` (`outputMode: "compact"`), keeping `timeoutSec <= 45` per command. On non-standard Android app prefixes (e.g. `PREFIX=/data/user/0/com.agy/files/usr` where Node's Termux-patched `/data/data/com.termux/files/usr/bin/sh` does not exist), `run_checks` and `apply_edits(verify)` automatically resolve `$PREFIX/bin/sh` (falling back to `sh` on `PATH`, `/bin/sh`, or `/system/bin/sh`).
+In Antigravity CLI on Termux, the built-in `run_command` tool can fail with `fork/exec .../agy.real: invalid argument`. Route non-interactive shell commands through `universal-fast`'s `run_checks` (`outputMode: "compact"`), keeping `timeoutSec <= 45` per command. On non-standard Android app prefixes (e.g. `PREFIX=/data/user/0/com.agy/files/usr` where Node's Termux-patched `/data/data/com.termux/files/usr/bin/sh` does not exist), `run_checks` and `apply_edits(verify)` automatically resolve `$PREFIX/bin/sh` (falling back to `sh` on `PATH`, `/bin/sh`, or `/system/bin/sh`).
 
 ## 3. Running Local Dev Scripts Without `/usr/bin/env`
 

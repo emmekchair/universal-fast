@@ -14,7 +14,7 @@ function makeIsolatedEnv(
   const env: NodeJS.ProcessEnv = { ...process.env, HOME: homeDir, USERPROFILE: homeDir };
   delete env.GEMINI_HOME;
   delete env.ANTIGRAVITY_APP_DATA_DIR;
-  delete env.AGY_FAST_TOOLS;
+  delete env.UNIVERSAL_FAST_TOOLS;
   for (const [k, v] of Object.entries(extra)) {
     if (v === undefined) delete env[k];
     else env[k] = v;
@@ -33,13 +33,13 @@ async function setupInstalledHome(prefix: string): Promise<{
     env,
     encoding: "utf8",
   });
-  const pluginDir = path.join(homeDir, ".gemini", "config", "plugins", "agy-fast");
+  const pluginDir = path.join(homeDir, ".gemini", "config", "plugins", "universal-fast");
   return { homeDir, pluginDir, env };
 }
 
 describe("installer doctor local rules diagnostics", () => {
   it("omits Local rules output when no rules/*.local.md exists", async () => {
-    const { homeDir, env } = await setupInstalledHome("agy-fast-local-empty-");
+    const { homeDir, env } = await setupInstalledHome("universal-fast-local-empty-");
     try {
       const docOut = execFileSync(process.execPath, [INSTALL_SCRIPT, "doctor", "--no-acp"], {
         env,
@@ -52,7 +52,7 @@ describe("installer doctor local rules diagnostics", () => {
   });
 
   it("reports lean compliant rules/AGENTS.local.md (BOM + CRLF) without warnings and skips install hot path", async () => {
-    const { homeDir, pluginDir, env } = await setupInstalledHome("agy-fast-local-lean-");
+    const { homeDir, pluginDir, env } = await setupInstalledHome("universal-fast-local-lean-");
     try {
       const rulePath = path.join(pluginDir, "rules", "AGENTS.local.md");
       const content =
@@ -86,7 +86,7 @@ describe("installer doctor local rules diagnostics", () => {
   });
 
   it("surfaces overhead Tip for heavy/CJK multi-file active local rules without failing doctor", async () => {
-    const { homeDir, pluginDir, env } = await setupInstalledHome("agy-fast-local-heavy-");
+    const { homeDir, pluginDir, env } = await setupInstalledHome("universal-fast-local-heavy-");
     try {
       // ~800 CJK chars => ~1,200+ estimated tokens even under 4 KiB raw bytes
       const cjkRule = `---\ntrigger: always_on\n---\n# 中文本地覆盖规则\n${"禁止重复串行调用工具并保持完整上下文边界。".repeat(45)}\n`;
@@ -112,7 +112,7 @@ describe("installer doctor local rules diagnostics", () => {
   });
 
   it("distinguishes missing frontmatter warnings from intentional non-always_on triggers", async () => {
-    const { homeDir, pluginDir } = await setupInstalledHome("agy-fast-local-frontmatter-");
+    const { homeDir, pluginDir } = await setupInstalledHome("universal-fast-local-frontmatter-");
     try {
       // Strip PATH to node's dir so agy CLI is absent and doctor still catches frontmatter errors proactively
       const noAgyEnv = makeIsolatedEnv(homeDir, {
@@ -153,7 +153,7 @@ describe("installer doctor local rules diagnostics", () => {
   });
 
   it("warns on >24,000 B silent truncation cap and notices 20,000-24,000 B near-cap local rules", async () => {
-    const { homeDir, pluginDir } = await setupInstalledHome("agy-fast-local-cap-");
+    const { homeDir, pluginDir } = await setupInstalledHome("universal-fast-local-cap-");
     try {
       const noAgyEnv = makeIsolatedEnv(homeDir, {
         PATH: path.dirname(process.execPath),
@@ -193,7 +193,7 @@ describe("installer doctor local rules diagnostics", () => {
   });
 
   it("safely skips >256 KB and symlinked local rule files without crashing", async () => {
-    const { homeDir, pluginDir } = await setupInstalledHome("agy-fast-local-unsafe-");
+    const { homeDir, pluginDir } = await setupInstalledHome("universal-fast-local-unsafe-");
     const secretFile = path.join(homeDir, "secret.txt");
     try {
       const noAgyEnv = makeIsolatedEnv(homeDir, {
@@ -232,7 +232,7 @@ describe("installer doctor local rules diagnostics", () => {
   });
 
   it("surfaces scan cap note for >32 local rules and +N more for >3 skipped entries", async () => {
-    const { homeDir, pluginDir } = await setupInstalledHome("agy-fast-local-cap32-");
+    const { homeDir, pluginDir } = await setupInstalledHome("universal-fast-local-cap32-");
     try {
       const noAgyEnv = makeIsolatedEnv(homeDir, {
         PATH: path.dirname(process.execPath),
@@ -275,7 +275,7 @@ describe("installer doctor local rules diagnostics", () => {
   });
 
   it("warns on invalid frontmatter trigger values in doctor text and --json even when agy CLI is absent", async () => {
-    const { homeDir, pluginDir } = await setupInstalledHome("agy-fast-local-invalid-trigger-");
+    const { homeDir, pluginDir } = await setupInstalledHome("universal-fast-local-invalid-trigger-");
     try {
       const noAgyEnv = makeIsolatedEnv(homeDir, {
         PATH: path.dirname(process.execPath),

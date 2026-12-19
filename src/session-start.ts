@@ -7,6 +7,7 @@ import {
   readSavedEditsFormat,
   resolveHostCompat,
 } from "./utils/host-compat.js";
+import { renderSessionStart, resolveHostId } from "./utils/host-adapters.js";
 import {
   buildWorkspaceSnapshot,
   detectOversizedWorkspaceRuleFiles,
@@ -288,16 +289,8 @@ async function main(): Promise<void> {
       }
     }
 
-    const response = {
-      injectSteps: [
-        {
-          systemMessage: {
-            systemMessage: messageText,
-          },
-        },
-      ],
-    };
-    writeAndExit(`${JSON.stringify(response)}\n`);
+    const hostId = resolveHostId(process.env.UNIVERSAL_FAST_HOST);
+    writeAndExit(`${renderSessionStart(hostId, { text: messageText })}\n`);
   } catch {
     // Always fail open so session startup is never blocked
     writeAndExit("{}\n");

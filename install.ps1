@@ -1,29 +1,29 @@
-# agy-fast one-command installer for Windows PowerShell
+# universal-fast one-command installer for Windows PowerShell
 # Local usage:
 #   .\install.ps1
 #   .\install.ps1 --project C:\path\to\repo
 #   .\install.ps1 doctor
 #   .\install.ps1 uninstall
 # Remote usage:
-#   irm https://raw.githubusercontent.com/INK-Q/agy-fast/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/emmekchair/universal-fast/main/install.ps1 | iex
 
-$__agyFastScriptPath = ""
+$__universalFastScriptPath = ""
 if ($null -ne $MyInvocation.MyCommand -and $null -ne $MyInvocation.MyCommand.PSObject.Properties["Path"]) {
-  $__agyFastScriptPath = [string]$MyInvocation.MyCommand.Path
+  $__universalFastScriptPath = [string]$MyInvocation.MyCommand.Path
 }
-$__agyFastScriptRoot = if ($null -ne $PSScriptRoot) { [string]$PSScriptRoot } else { "" }
-$__agyFastIsFile = -not [string]::IsNullOrEmpty($__agyFastScriptPath)
-$__agyFastAcceptArgs = $__agyFastIsFile -or ($MyInvocation.InvocationName -eq "&")
-$__agyFastArgList = New-Object 'System.Collections.Generic.List[string]'
-if ($__agyFastAcceptArgs -and $null -ne $args) {
-  foreach ($__agyFastItem in $args) {
-    if ($null -ne $__agyFastItem) {
-      $__agyFastArgList.Add([string]$__agyFastItem)
+$__universalFastScriptRoot = if ($null -ne $PSScriptRoot) { [string]$PSScriptRoot } else { "" }
+$__universalFastIsFile = -not [string]::IsNullOrEmpty($__universalFastScriptPath)
+$__universalFastAcceptArgs = $__universalFastIsFile -or ($MyInvocation.InvocationName -eq "&")
+$__universalFastArgList = New-Object 'System.Collections.Generic.List[string]'
+if ($__universalFastAcceptArgs -and $null -ne $args) {
+  foreach ($__universalFastItem in $args) {
+    if ($null -ne $__universalFastItem) {
+      $__universalFastArgList.Add([string]$__universalFastItem)
     }
   }
 }
-[string[]]$__agyFastRawArgs = $__agyFastArgList.ToArray()
-$__agyFastState = @{ ExitCode = 0 }
+[string[]]$__universalFastRawArgs = $__universalFastArgList.ToArray()
+$__universalFastState = @{ ExitCode = 0 }
 
 & {
   param(
@@ -34,7 +34,7 @@ $__agyFastState = @{ ExitCode = 0 }
   )
 
   $ErrorActionPreference = "Stop"
-  $defaultRepo = "https://github.com/INK-Q/agy-fast.git"
+  $defaultRepo = "https://github.com/emmekchair/universal-fast.git"
 
   if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Error "Node.js >= 20 is required. Install Node.js first: https://nodejs.org/" -ErrorAction Continue
@@ -126,7 +126,7 @@ $__agyFastState = @{ ExitCode = 0 }
     }
   }
 
-  function Test-LocalAgyFastRepo {
+  function Test-LocalUniversalFastRepo {
     param(
       [string]$Candidate
     )
@@ -152,7 +152,7 @@ $__agyFastState = @{ ExitCode = 0 }
         return $false
       }
       foreach ($prop in $manifest.PSObject.Properties) {
-        if (($prop.Name -ceq "name") -and ($prop.Value -is [string]) -and ($prop.Value -ceq "agy-fast")) {
+        if (($prop.Name -ceq "name") -and ($prop.Value -is [string]) -and ($prop.Value -ceq "universal-fast")) {
           return $true
         }
       }
@@ -164,8 +164,8 @@ $__agyFastState = @{ ExitCode = 0 }
 
   # Never fall back to CWD when invoked via `irm ... | iex` ($IsFile is $false).
   # Only trust a local scripts/install.mjs when running an explicit install.ps1 file
-  # whose sibling plugin.json strictly identifies name === "agy-fast".
-  if ($IsFile -and -not [string]::IsNullOrWhiteSpace($ScriptRoot) -and (Test-LocalAgyFastRepo -Candidate $ScriptRoot)) {
+  # whose sibling plugin.json strictly identifies name === "universal-fast".
+  if ($IsFile -and -not [string]::IsNullOrWhiteSpace($ScriptRoot) -and (Test-LocalUniversalFastRepo -Candidate $ScriptRoot)) {
     $localInstaller = Join-Path (Join-Path $ScriptRoot "scripts") "install.mjs"
     Invoke-NodeInstaller -InstallerPath $localInstaller -ForwardArgs $forwardArgs -RunState $State
     return
@@ -194,7 +194,7 @@ $__agyFastState = @{ ExitCode = 0 }
     }
   }
   $defaultTarget = if (-not [string]::IsNullOrWhiteSpace($userHome)) {
-    Join-Path $userHome (Join-Path ".gemini" (Join-Path "config" (Join-Path "plugins" "agy-fast")))
+    Join-Path $userHome (Join-Path ".gemini" (Join-Path "config" (Join-Path "plugins" "universal-fast")))
   } else {
     ""
   }
@@ -208,9 +208,9 @@ $__agyFastState = @{ ExitCode = 0 }
     return
   }
 
-  $repoUrl = if (-not [string]::IsNullOrWhiteSpace($env:AGY_FAST_REPO)) { $env:AGY_FAST_REPO.Trim() } else { $defaultRepo }
+  $repoUrl = if (-not [string]::IsNullOrWhiteSpace($env:UNIVERSAL_FAST_REPO)) { $env:UNIVERSAL_FAST_REPO.Trim() } else { $defaultRepo }
   if ($repoUrl.StartsWith("-")) {
-    Write-Error "Invalid AGY_FAST_REPO value: repository URL must not start with '-'." -ErrorAction Continue
+    Write-Error "Invalid UNIVERSAL_FAST_REPO value: repository URL must not start with '-'." -ErrorAction Continue
     $State.ExitCode = 1
     return
   }
@@ -221,9 +221,9 @@ $__agyFastState = @{ ExitCode = 0 }
     return
   }
 
-  $tmpClone = Join-Path ([System.IO.Path]::GetTempPath()) ("agy-fast-install-" + [System.Guid]::NewGuid().ToString("N"))
+  $tmpClone = Join-Path ([System.IO.Path]::GetTempPath()) ("universal-fast-install-" + [System.Guid]::NewGuid().ToString("N"))
   try {
-    Write-Host "Cloning agy-fast from $repoUrl..."
+    Write-Host "Cloning universal-fast from $repoUrl..."
     $savedEap = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
@@ -245,14 +245,14 @@ $__agyFastState = @{ ExitCode = 0 }
       Remove-Item -LiteralPath $tmpClone -Recurse -Force -ErrorAction SilentlyContinue
     }
   }
-} -InputArgs $__agyFastRawArgs -ScriptRoot $__agyFastScriptRoot -IsFile $__agyFastIsFile -State $__agyFastState
+} -InputArgs $__universalFastRawArgs -ScriptRoot $__universalFastScriptRoot -IsFile $__universalFastIsFile -State $__universalFastState
 
-$__agyFastFinalExit = $__agyFastState.ExitCode
-$__agyFastWasFile = $__agyFastIsFile
-Remove-Variable -Name __agyFastScriptPath, __agyFastScriptRoot, __agyFastIsFile, __agyFastAcceptArgs, __agyFastArgList, __agyFastItem, __agyFastRawArgs, __agyFastState -ErrorAction SilentlyContinue
-if ($__agyFastWasFile) {
-  Remove-Variable -Name __agyFastWasFile -ErrorAction SilentlyContinue
-  exit $__agyFastFinalExit
+$__universalFastFinalExit = $__universalFastState.ExitCode
+$__universalFastWasFile = $__universalFastIsFile
+Remove-Variable -Name __universalFastScriptPath, __universalFastScriptRoot, __universalFastIsFile, __universalFastAcceptArgs, __universalFastArgList, __universalFastItem, __universalFastRawArgs, __universalFastState -ErrorAction SilentlyContinue
+if ($__universalFastWasFile) {
+  Remove-Variable -Name __universalFastWasFile -ErrorAction SilentlyContinue
+  exit $__universalFastFinalExit
 }
-Remove-Variable -Name __agyFastFinalExit, __agyFastWasFile -ErrorAction SilentlyContinue
+Remove-Variable -Name __universalFastFinalExit, __universalFastWasFile -ErrorAction SilentlyContinue
 

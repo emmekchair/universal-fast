@@ -20,8 +20,8 @@ describe("installer", () => {
   let fakeProject: string;
 
   before(async () => {
-    fakeHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-home-"));
-    fakeProject = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-proj-"));
+    fakeHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-home-"));
+    fakeProject = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-proj-"));
   });
 
   after(async () => {
@@ -36,7 +36,7 @@ describe("installer", () => {
     const env: NodeJS.ProcessEnv = { ...process.env, HOME: homeDir, USERPROFILE: homeDir };
     delete env.GEMINI_HOME;
     delete env.ANTIGRAVITY_APP_DATA_DIR;
-    delete env.AGY_FAST_TOOLS;
+    delete env.UNIVERSAL_FAST_TOOLS;
     for (const [k, v] of Object.entries(extra)) {
       if (v === undefined) delete env[k];
       else env[k] = v;
@@ -46,14 +46,14 @@ describe("installer", () => {
 
   it("installs, runs doctor, upgrades idempotently, and uninstalls cleanly in isolated HOME", async () => {
     const env = makeIsolatedEnv(fakeHome);
-    const expectedDir = path.join(fakeHome, ".gemini", "config", "plugins", "agy-fast");
+    const expectedDir = path.join(fakeHome, ".gemini", "config", "plugins", "universal-fast");
 
     const out1 = execFileSync(
       process.execPath,
       [INSTALL_SCRIPT, "install", "--no-enable"],
       { env, encoding: "utf8" },
     );
-    assert.match(out1, /Installed agy-fast/);
+    assert.match(out1, /Installed universal-fast/);
     assert.match(out1, /MCP server\s+: OK \(5 tools:/);
     assert.match(out1, /SessionStart: OK/);
 
@@ -127,7 +127,7 @@ describe("installer", () => {
       { env, encoding: "utf8" },
     );
     const afterInstallDoc = execFileSync(process.execPath, [INSTALL_SCRIPT, "doctor"], {
-      env: { ...env, AGY_FAST_EDITS_FORMAT: "garbage", AGY_FAST_HOST: "garbage" },
+      env: { ...env, UNIVERSAL_FAST_EDITS_FORMAT: "garbage", UNIVERSAL_FAST_HOST: "garbage" },
       encoding: "utf8",
     });
     assert.match(afterInstallDoc, /Host compat\s+: editsFormat=string \(active edits schema: string/);
@@ -143,13 +143,13 @@ describe("installer", () => {
       [INSTALL_SCRIPT, "uninstall", "--no-enable"],
       { env, encoding: "utf8" },
     );
-    assert.match(rmOut, /Removed agy-fast/);
+    assert.match(rmOut, /Removed universal-fast/);
     await assert.rejects(fs.stat(expectedDir));
   });
 
   it("supports --project and --link modes and valid shell syntax in install.sh", async () => {
     const env = makeIsolatedEnv(fakeHome);
-    const projectTarget = path.join(fakeProject, ".agents", "plugins", "agy-fast");
+    const projectTarget = path.join(fakeProject, ".agents", "plugins", "universal-fast");
 
     execFileSync(
       process.execPath,
@@ -158,7 +158,7 @@ describe("installer", () => {
     );
     assert.ok((await fs.stat(path.join(projectTarget, "plugin.json"))).isFile());
 
-    const linkTarget = path.join(fakeHome, "linked-agy-fast");
+    const linkTarget = path.join(fakeHome, "linked-universal-fast");
     execFileSync(
       process.execPath,
       [INSTALL_SCRIPT, "install", "--target", linkTarget, "--link", "--no-enable"],
@@ -179,7 +179,7 @@ describe("installer", () => {
       })();
     if (runShTests) {
       execFileSync("sh", ["-n", INSTALL_SH], { encoding: "utf8" });
-      const shTarget = path.join(fakeHome, "sh-installed-agy-fast");
+      const shTarget = path.join(fakeHome, "sh-installed-universal-fast");
       const shOut = execFileSync("sh", [INSTALL_SH, "--target", shTarget, "--no-enable"], {
         env,
         encoding: "utf8",
@@ -197,11 +197,11 @@ describe("installer", () => {
         env,
         encoding: "utf8",
       });
-      assert.match(shUn, /Removed agy-fast/);
+      assert.match(shUn, /Removed universal-fast/);
       await assert.rejects(fs.stat(shTarget));
 
       // Uninstall via install.sh on clean HOME must NOT accidentally install
-      const cleanHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-clean-"));
+      const cleanHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-clean-"));
       try {
         const unOut = execFileSync("sh", [INSTALL_SH, "uninstall", "--no-enable"], {
           env: makeIsolatedEnv(cleanHome),
@@ -209,7 +209,7 @@ describe("installer", () => {
         });
         assert.match(unOut, /Nothing to remove/);
         await assert.rejects(
-          fs.stat(path.join(cleanHome, ".gemini", "config", "plugins", "agy-fast")),
+          fs.stat(path.join(cleanHome, ".gemini", "config", "plugins", "universal-fast")),
         );
       } finally {
         await fs.rm(cleanHome, { recursive: true, force: true });
@@ -242,27 +242,27 @@ describe("installer", () => {
     assert.doesNotMatch(ps1, /& node\s+\$\w+\s+@forwardArgs/);
     assert.doesNotMatch(ps1, /& node\s+\(Join-Path[^)]+\)\s+@forwardArgs/);
     // Must guard exit so `irm ... | iex` does not close the user's interactive terminal
-    assert.match(ps1, /if \(\$__agyFastWasFile\)\s*\{[\s\S]*exit \$__agyFastFinalExit/);
+    assert.match(ps1, /if \(\$__universalFastWasFile\)\s*\{[\s\S]*exit \$__universalFastFinalExit/);
     assert.match(ps1, /System\.Collections\.Generic\.List\[string\]/);
     // Forward mcp/mcp-config, never fall back to CWD under irm | iex, and verify plugin identity
     assert.match(ps1, /"mcp"/);
     assert.match(ps1, /"mcp-config"/);
     assert.doesNotMatch(ps1, /Get-Location/);
     assert.match(ps1, /ConvertFrom-Json/);
-    assert.match(ps1, /Test-LocalAgyFastRepo/);
+    assert.match(ps1, /Test-LocalUniversalFastRepo/);
   });
 
   it("isolates install.ps1 piped remote execution from CWD, hardens manifest/repo checks, and verifies behavior on pwsh & PowerShell 5.1", async () => {
     const ps1 = await fs.readFile(INSTALL_PS1, "utf8");
     // Must never fall back to CWD when invoked via piped `irm ... | iex`
     assert.doesNotMatch(ps1, /Get-Location/);
-    assert.match(ps1, /if\s*\(\s*\$IsFile\s+-and\s+-not\s+\[string\]::IsNullOrWhiteSpace\(\$ScriptRoot\)\s+-and\s+\(Test-LocalAgyFastRepo\s+-Candidate\s+\$ScriptRoot\)\s*\)/);
+    assert.match(ps1, /if\s*\(\s*\$IsFile\s+-and\s+-not\s+\[string\]::IsNullOrWhiteSpace\(\$ScriptRoot\)\s+-and\s+\(Test-LocalUniversalFastRepo\s+-Candidate\s+\$ScriptRoot\)\s*\)/);
     // Strict JSON object/string/case-sensitive manifest validation (key + value, no array coercion/unwrapping)
     assert.match(ps1, /ConvertFrom-Json\s+-InputObject\s+\$trimmedManifest/);
     assert.match(ps1, /\$manifest\s+-is\s+\[pscustomobject\]/);
     assert.match(ps1, /\$prop\.Name\s+-ceq\s+"name"/);
     assert.match(ps1, /\$prop\.Value\s+-is\s+\[string\]/);
-    assert.match(ps1, /\$prop\.Value\s+-ceq\s+"agy-fast"/);
+    assert.match(ps1, /\$prop\.Value\s+-ceq\s+"universal-fast"/);
     // Platform-aware home resolution (with Windows HOMEDRIVE+HOMEPATH fallback), LiteralPath cleanup, and git option-injection guard
     assert.doesNotMatch(ps1, /Join-Path\s+\$env:USERPROFILE\b/);
     assert.match(ps1, /\$isWin\s*=\s*\(\$PSVersionTable\.PSVersion\.Major\s+-lt\s+6\)\s+-or\s+\$IsWindows/);
@@ -302,7 +302,7 @@ describe("installer", () => {
 
     if (availableBins.length === 0) return;
 
-    const psSandbox = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-ps1-safety-"));
+    const psSandbox = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-ps1-safety-"));
     try {
       const project = path.join(psSandbox, "decoy-workspace");
       const binDir = path.join(psSandbox, "bin");
@@ -313,8 +313,8 @@ describe("installer", () => {
       await fs.mkdir(path.join(localRepo, "scripts"), { recursive: true });
       await fs.mkdir(psHome, { recursive: true });
 
-      // Decoy workspace pretends to be agy-fast
-      await fs.writeFile(path.join(project, "plugin.json"), JSON.stringify({ name: "agy-fast" }), "utf8");
+      // Decoy workspace pretends to be universal-fast
+      await fs.writeFile(path.join(project, "plugin.json"), JSON.stringify({ name: "universal-fast" }), "utf8");
       await fs.writeFile(
         path.join(project, "scripts", "install.mjs"),
         'console.log("DECOY_EXECUTED");\n',
@@ -347,7 +347,7 @@ describe("installer", () => {
         env.PATH = `${binDir}${path.delimiter}${nodeDir}${origPath ? `${path.delimiter}${origPath}` : ""}`;
         env.HOME = psHome;
         env.USERPROFILE = psHome;
-        delete env.AGY_FAST_REPO;
+        delete env.UNIVERSAL_FAST_REPO;
         for (const [k, v] of Object.entries(extra)) {
           if (v === undefined) delete env[k];
           else env[k] = v;
@@ -389,7 +389,7 @@ describe("installer", () => {
         // 2. Explicit local file invocation from another CWD executes sibling scripts/install.mjs
         await fs.writeFile(
           path.join(localRepo, "plugin.json"),
-          JSON.stringify({ name: "agy-fast" }),
+          JSON.stringify({ name: "universal-fast" }),
           "utf8",
         );
         const localRes = spawnSync(
@@ -408,10 +408,10 @@ describe("installer", () => {
         // 3. Foreign / array-coercion / single-element-array / key-or-value case-mismatch manifests reject local execution
         const invalidManifests = [
           JSON.stringify({ name: "other" }),
-          JSON.stringify({ name: ["agy-fast", "evil"] }),
-          JSON.stringify([{ name: "agy-fast" }]),
-          JSON.stringify({ name: "AGY-FAST" }),
-          JSON.stringify({ Name: "agy-fast" }),
+          JSON.stringify({ name: ["universal-fast", "evil"] }),
+          JSON.stringify([{ name: "universal-fast" }]),
+          JSON.stringify({ name: "UNIVERSAL-FAST" }),
+          JSON.stringify({ Name: "universal-fast" }),
         ];
         for (const badJson of invalidManifests) {
           await fs.writeFile(path.join(localRepo, "plugin.json"), badJson, "utf8");
@@ -430,13 +430,13 @@ describe("installer", () => {
           assert.doesNotMatch(badCombined, /LOCAL_INSTALLER/, `${bin}: executed local installer for ${badJson}`);
         }
 
-        // 4. Rejects dash-prefixed AGY_FAST_REPO before invoking git
+        // 4. Rejects dash-prefixed UNIVERSAL_FAST_REPO before invoking git
         const dashRepoRes = spawnSync(
           bin,
           [...baseFlags, "-File", path.join(localRepo, "install.ps1")],
           {
             cwd: project,
-            env: buildPsEnv({ AGY_FAST_REPO: "--upload-pack=evil" }),
+            env: buildPsEnv({ UNIVERSAL_FAST_REPO: "--upload-pack=evil" }),
             encoding: "utf8",
           },
         );
@@ -462,7 +462,7 @@ describe("installer", () => {
       });
     };
 
-    const sandbox = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-safety-"));
+    const sandbox = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-safety-"));
     const parentAlias = path.join(sandbox, "repo-parent-link");
     try {
       // 1. Symlinked-parent & case-variant same-directory protection
@@ -498,14 +498,14 @@ describe("installer", () => {
       const nestedRepo = path.join(ancestorDir, "nested-repo");
       run([INSTALL_SCRIPT, "install", "--target", nestedRepo, "--no-enable"]);
       await fs.mkdir(path.join(nestedRepo, "src"), { recursive: true });
-      await fs.writeFile(path.join(ancestorDir, "plugin.json"), JSON.stringify({ name: "agy-fast" }), "utf8");
+      await fs.writeFile(path.join(ancestorDir, "plugin.json"), JSON.stringify({ name: "universal-fast" }), "utf8");
       const nestedInstaller = path.join(nestedRepo, "scripts", "install.mjs");
       expectFail([nestedInstaller, "install", "--target", ancestorDir, "--no-enable"], /ancestor directory/);
       expectFail([nestedInstaller, "install", "--target", ancestorDir, "--link", "--no-enable"], /ancestor directory/);
       expectFail([nestedInstaller, "uninstall", "--target", ancestorDir, "--no-enable"], /ancestor directory/);
       assert.ok((await fs.stat(path.join(nestedRepo, "src"))).isDirectory());
 
-      // 3. Reject non-empty non-agy-fast target dirs, other plugins, and regular files
+      // 3. Reject non-empty non-universal-fast target dirs, other plugins, and regular files
       const nonPluginDir = path.join(sandbox, "user-projects");
       await fs.mkdir(nonPluginDir, { recursive: true });
       const keepUserFile = path.join(nonPluginDir, "important.txt");
@@ -576,8 +576,8 @@ describe("installer", () => {
   });
 
   it("auto-syncs global install, doctor, and uninstall across T3 Code ACP and isolated GEMINI_HOME profiles", async () => {
-    const acpHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-acp-home-"));
-    const customGeminiHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-gemini-home-"));
+    const acpHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-acp-home-"));
+    const customGeminiHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-gemini-home-"));
     try {
       const t3ProfileRoot = path.join(
         acpHome,
@@ -598,9 +598,9 @@ describe("installer", () => {
       await fs.mkdir(path.join(customGeminiHome, "config"), { recursive: true });
 
       const env = makeIsolatedEnv(acpHome, { GEMINI_HOME: customGeminiHome });
-      const primaryDir = path.join(acpHome, ".gemini", "config", "plugins", "agy-fast");
-      const t3PluginDir = path.join(t3ProfileRoot, "config", "plugins", "agy-fast");
-      const envPluginDir = path.join(customGeminiHome, "config", "plugins", "agy-fast");
+      const primaryDir = path.join(acpHome, ".gemini", "config", "plugins", "universal-fast");
+      const t3PluginDir = path.join(t3ProfileRoot, "config", "plugins", "universal-fast");
+      const envPluginDir = path.join(customGeminiHome, "config", "plugins", "universal-fast");
 
       // 1. Global install automatically syncs both T3 Code ACP profile and isolated GEMINI_HOME
       const out = execFileSync(process.execPath, [INSTALL_SCRIPT, "install", "--no-enable"], {
@@ -667,14 +667,14 @@ describe("installer", () => {
         env,
         encoding: "utf8",
       });
-      assert.match(unOut, /Removed agy-fast from .*T3 Code ACP/);
-      assert.match(unOut, /Removed agy-fast from .*GEMINI_HOME/);
+      assert.match(unOut, /Removed universal-fast from .*T3 Code ACP/);
+      assert.match(unOut, /Removed universal-fast from .*GEMINI_HOME/);
       await assert.rejects(fs.lstat(primaryDir));
       await assert.rejects(fs.lstat(t3PluginDir));
       await assert.rejects(fs.lstat(envPluginDir));
       assert.ok((await fs.stat(t3ConfigPath)).isFile());
 
-      // 6. Safety guard refuses to delete non-agy-fast user files in an isolated profile's target dir
+      // 6. Safety guard refuses to delete non-universal-fast user files in an isolated profile's target dir
       await fs.mkdir(t3PluginDir, { recursive: true });
       const userFile = path.join(t3PluginDir, "keep-me.txt");
       await fs.writeFile(userFile, "safe", "utf8");
@@ -692,7 +692,7 @@ describe("installer", () => {
   });
 
   it("copies isolated ACP profiles on Windows, flags legacy Windows junctions in doctor, and surfaces copied version drift", async () => {
-    const winHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-win-iso-"));
+    const winHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-win-iso-"));
     try {
       const t3ProfileRoot = path.join(
         winHome,
@@ -706,11 +706,11 @@ describe("installer", () => {
       await fs.mkdir(path.join(t3ProfileRoot, "antigravity-acp"), { recursive: true });
 
       const env = makeIsolatedEnv(winHome, {
-        AGY_FAST_TOOL_LOADING: undefined,
-        AGY_FAST_PROFILE: undefined,
+        UNIVERSAL_FAST_TOOL_LOADING: undefined,
+        UNIVERSAL_FAST_PROFILE: undefined,
       });
-      const primaryDir = path.join(winHome, ".gemini", "config", "plugins", "agy-fast");
-      const t3PluginDir = path.join(t3ProfileRoot, "config", "plugins", "agy-fast");
+      const primaryDir = path.join(winHome, ".gemini", "config", "plugins", "universal-fast");
+      const t3PluginDir = path.join(t3ProfileRoot, "config", "plugins", "universal-fast");
 
       // 1. Initial install + user local rule in primary
       execFileSync(process.execPath, [INSTALL_SCRIPT, "install", "--no-enable"], {
@@ -725,7 +725,7 @@ describe("installer", () => {
       await fs.mkdir(path.join(t3PluginDir, "dist"), { recursive: true });
       await fs.writeFile(
         path.join(t3PluginDir, "plugin.json"),
-        JSON.stringify({ name: "agy-fast", version: "0.0.1" }) + "\n",
+        JSON.stringify({ name: "universal-fast", version: "0.0.1" }) + "\n",
         "utf8",
       );
       await fs.writeFile(path.join(t3PluginDir, "dist", "mcp-server.mjs"), "// stub\n", "utf8");
@@ -744,7 +744,7 @@ describe("installer", () => {
       const primaryManifestPath = path.join(primaryDir, "plugin.json");
       const origPrimaryManifest = await fs.readFile(primaryManifestPath, "utf8");
       try {
-        await fs.writeFile(primaryManifestPath, JSON.stringify({ name: "agy-fast" }) + "\n", "utf8");
+        await fs.writeFile(primaryManifestPath, JSON.stringify({ name: "universal-fast" }) + "\n", "utf8");
         const unknownVerDoc = spawnSync(process.execPath, [INSTALL_SCRIPT, "doctor"], {
           env,
           encoding: "utf8",
@@ -882,7 +882,7 @@ describe("installer", () => {
   });
 
   it("does not destroy primary install or fail uninstall when $HOME is a symlink/junction aliased by GEMINI_HOME", async () => {
-    const sandbox = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-home-alias-"));
+    const sandbox = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-home-alias-"));
     const realHome = path.join(sandbox, "real-home");
     const linkHome = path.join(sandbox, "link-home");
     const realGemini = path.join(realHome, ".gemini");
@@ -893,8 +893,8 @@ describe("installer", () => {
       await fs.symlink(realHome, linkHome, process.platform === "win32" ? "junction" : "dir");
 
       const aliasEnv = makeIsolatedEnv(linkHome, { GEMINI_HOME: realGemini });
-      const primaryViaLink = path.join(linkHome, ".gemini", "config", "plugins", "agy-fast");
-      const primaryViaReal = path.join(realGemini, "config", "plugins", "agy-fast");
+      const primaryViaLink = path.join(linkHome, ".gemini", "config", "plugins", "universal-fast");
+      const primaryViaReal = path.join(realGemini, "config", "plugins", "universal-fast");
 
       // 1. Copied global install: GEMINI_HOME aliases ~/.gemini -> must NOT delete primary or create self-loop
       const copyOut = execFileSync(process.execPath, [INSTALL_SCRIPT, "install", "--no-enable"], {
@@ -922,7 +922,7 @@ describe("installer", () => {
 
       // 3. Separate GEMINI_HOME alongside symlinked $HOME still syncs and uninstalls normally
       const sepEnv = makeIsolatedEnv(linkHome, { GEMINI_HOME: separateGemini });
-      const sepPluginDir = path.join(separateGemini, "config", "plugins", "agy-fast");
+      const sepPluginDir = path.join(separateGemini, "config", "plugins", "universal-fast");
       const sepOut = execFileSync(process.execPath, [INSTALL_SCRIPT, "install", "--no-enable"], {
         env: sepEnv,
         encoding: "utf8",
@@ -949,11 +949,11 @@ describe("installer", () => {
   });
 
   it("preserves user-authored rules/*.local.md across re-installs while skipping symlinks and oversized files", async () => {
-    const localRulesHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-local-rules-"));
+    const localRulesHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-local-rules-"));
     const externalSecret = path.join(localRulesHome, "outside-secret.txt");
     try {
       const env = makeIsolatedEnv(localRulesHome);
-      const pluginDir = path.join(localRulesHome, ".gemini", "config", "plugins", "agy-fast");
+      const pluginDir = path.join(localRulesHome, ".gemini", "config", "plugins", "universal-fast");
       await fs.writeFile(externalSecret, "do-not-copy", "utf8");
 
       // Initial install
@@ -1001,9 +1001,9 @@ describe("installer", () => {
 
       // Migrating an existing copied isolated GEMINI_HOME profile to symlink preserves its unique rules/*.local.md into primary
       const isoGemini = path.join(localRulesHome, "custom-gemini");
-      const isoPluginDir = path.join(isoGemini, "config", "plugins", "agy-fast");
+      const isoPluginDir = path.join(isoGemini, "config", "plugins", "universal-fast");
       await fs.mkdir(path.join(isoPluginDir, "rules"), { recursive: true });
-      await fs.writeFile(path.join(isoPluginDir, "plugin.json"), '{"name":"agy-fast","version":"0.2.8"}\n', "utf8");
+      await fs.writeFile(path.join(isoPluginDir, "plugin.json"), '{"name":"universal-fast","version":"0.2.8"}\n', "utf8");
       await fs.writeFile(
         path.join(isoPluginDir, "rules", "iso-extra.local.md"),
         "---\ntrigger: always_on\n---\n# Isolated rule\n",
@@ -1064,17 +1064,17 @@ describe("installer", () => {
   });
 
   it("persists --tool-loading lazy|eager across config, doctor, and re-installs without dirtying git links", async () => {
-    const modeHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-tool-loading-"));
+    const modeHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-tool-loading-"));
     try {
       const env: NodeJS.ProcessEnv = {
         ...process.env,
         HOME: modeHome,
         USERPROFILE: modeHome,
-        AGY_FAST_AUTO_UPDATE: "off",
-        AGY_FAST_CACHE_DIR: path.join(modeHome, ".gemini", "cache", "agy-fast"),
+        UNIVERSAL_FAST_AUTO_UPDATE: "off",
+        UNIVERSAL_FAST_CACHE_DIR: path.join(modeHome, ".gemini", "cache", "universal-fast"),
       };
-      delete env.AGY_FAST_TOOL_LOADING;
-      const pluginDir = path.join(modeHome, ".gemini", "config", "plugins", "agy-fast");
+      delete env.UNIVERSAL_FAST_TOOL_LOADING;
+      const pluginDir = path.join(modeHome, ".gemini", "config", "plugins", "universal-fast");
       const mcpConfigPath = path.join(pluginDir, "mcp_config.json");
 
       // 1. Install with --tool-loading lazy strips eager declarations while passing doctor & agy validate
@@ -1118,8 +1118,8 @@ describe("installer", () => {
       const backToLazy = JSON.parse(await fs.readFile(mcpConfigPath, "utf8"));
       assert.equal(backToLazy.mcpServers.fast.tools, undefined);
 
-      // 5. `doctor` discovers bundled IDE ripgrep via AGY_FAST_IDE_ROOT, honors AGY_FAST_DISABLE_BUNDLED_RG=1,
-      //    and prioritizes explicit AGY_FAST_RG_PATH (including custom basenames like rg-14) over PATH rg
+      // 5. `doctor` discovers bundled IDE ripgrep via UNIVERSAL_FAST_IDE_ROOT, honors UNIVERSAL_FAST_DISABLE_BUNDLED_RG=1,
+      //    and prioritizes explicit UNIVERSAL_FAST_RG_PATH (including custom basenames like rg-14) over PATH rg
       const fakeIdeRoot = path.join(modeHome, "fake-ide");
       const emptyPathDir = path.join(modeHome, "empty-path-bin");
       await fs.mkdir(emptyPathDir, { recursive: true });
@@ -1145,9 +1145,9 @@ describe("installer", () => {
         for (const k of Object.keys(res)) {
           if (k.toLowerCase() === "path") delete res[k];
         }
-        delete res.AGY_FAST_RG_PATH;
-        delete res.AGY_FAST_IDE_ROOT;
-        delete res.AGY_FAST_DISABLE_BUNDLED_RG;
+        delete res.UNIVERSAL_FAST_RG_PATH;
+        delete res.UNIVERSAL_FAST_IDE_ROOT;
+        delete res.UNIVERSAL_FAST_DISABLE_BUNDLED_RG;
         res.PATH = emptyPathDir;
         for (const [k, v] of Object.entries(extra)) {
           if (v === undefined) delete res[k];
@@ -1158,7 +1158,7 @@ describe("installer", () => {
       const bundledDocOut = execFileSync(
         process.execPath,
         [INSTALL_SCRIPT, "doctor", "--no-acp"],
-        { env: makeCleanPathEnv({ AGY_FAST_IDE_ROOT: fakeIdeRoot }), encoding: "utf8" },
+        { env: makeCleanPathEnv({ UNIVERSAL_FAST_IDE_ROOT: fakeIdeRoot }), encoding: "utf8" },
       );
       assert.match(bundledDocOut, /available via IDE bundle/);
 
@@ -1167,8 +1167,8 @@ describe("installer", () => {
         [INSTALL_SCRIPT, "doctor", "--no-acp"],
         {
           env: makeCleanPathEnv({
-            AGY_FAST_IDE_ROOT: fakeIdeRoot,
-            AGY_FAST_DISABLE_BUNDLED_RG: "1",
+            UNIVERSAL_FAST_IDE_ROOT: fakeIdeRoot,
+            UNIVERSAL_FAST_DISABLE_BUNDLED_RG: "1",
           }),
           encoding: "utf8",
         },
@@ -1181,7 +1181,7 @@ describe("installer", () => {
         {
           env: makeCleanPathEnv({
             PATH: "",
-            AGY_FAST_IDE_ROOT: fakeIdeRoot,
+            UNIVERSAL_FAST_IDE_ROOT: fakeIdeRoot,
           }),
           encoding: "utf8",
         },
@@ -1197,12 +1197,12 @@ describe("installer", () => {
       const explicitRgOut = execFileSync(
         process.execPath,
         [INSTALL_SCRIPT, "doctor", "--no-acp"],
-        { env: makeCleanPathEnv({ AGY_FAST_RG_PATH: customRgBin }), encoding: "utf8" },
+        { env: makeCleanPathEnv({ UNIVERSAL_FAST_RG_PATH: customRgBin }), encoding: "utf8" },
       );
-      assert.match(explicitRgOut, /available via AGY_FAST_RG_PATH/);
+      assert.match(explicitRgOut, /available via UNIVERSAL_FAST_RG_PATH/);
 
       // 6. `update --check --channel main --repo ...` must NOT persist channel/repoUrl into config.json
-      const updaterCfgPath = path.join(modeHome, ".gemini", "cache", "agy-fast", "config.json");
+      const updaterCfgPath = path.join(modeHome, ".gemini", "cache", "universal-fast", "config.json");
       const beforeCheckCfg = JSON.parse(await fs.readFile(updaterCfgPath, "utf8")) as Record<string, unknown>;
       try {
         execFileSync(
@@ -1214,7 +1214,7 @@ describe("installer", () => {
             "--channel",
             "main",
             "--repo",
-            "file:///nonexistent-agy-fast-repo",
+            "file:///nonexistent-universal-fast-repo",
             "--target",
             pluginDir,
           ],
@@ -1228,7 +1228,7 @@ describe("installer", () => {
       assert.equal(afterCheckCfg.repoUrl, beforeCheckCfg.repoUrl);
 
       // 7. Non-check `update` that exits with `skipped-*` (e.g. `skipped-locked`) must ALSO NOT persist channel/repoUrl
-      const lockPath = path.join(modeHome, ".gemini", "cache", "agy-fast", "update.lock");
+      const lockPath = path.join(modeHome, ".gemini", "cache", "universal-fast", "update.lock");
       await fs.writeFile(
         lockPath,
         JSON.stringify({ pid: process.pid, token: "active-test-lock", createdAt: new Date().toISOString() }),
@@ -1243,7 +1243,7 @@ describe("installer", () => {
             "--channel",
             "main",
             "--repo",
-            "file:///nonexistent-agy-fast-repo",
+            "file:///nonexistent-universal-fast-repo",
             "--target",
             pluginDir,
           ],
@@ -1262,9 +1262,9 @@ describe("installer", () => {
   });
 
   it("falls back to atomic in-place sync on EBUSY/EPERM copied dir and fails clearly for --link", async () => {
-    const busyHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-ebusy-"));
+    const busyHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-ebusy-"));
     const env = makeIsolatedEnv(busyHome);
-    const targetDir = path.join(busyHome, ".gemini", "config", "plugins", "agy-fast");
+    const targetDir = path.join(busyHome, ".gemini", "config", "plugins", "universal-fast");
     let locker: ReturnType<typeof spawn> | null = null;
     try {
       execFileSync(
@@ -1307,7 +1307,7 @@ describe("installer", () => {
         [INSTALL_SCRIPT, "install", "--no-enable", "--no-acp"],
         { env, encoding: "utf8" },
       );
-      assert.match(reinstallOut, /Installed agy-fast/);
+      assert.match(reinstallOut, /Installed universal-fast/);
       if (process.platform === "win32") {
         assert.match(reinstallOut, /updated files atomically in-place/i);
       }
@@ -1339,7 +1339,7 @@ describe("installer", () => {
           await fs.readFile(path.join(targetDir, "rules", "custom.local.md"), "utf8"),
           customRuleContent,
         );
-        assert.equal(JSON.parse(await fs.readFile(targetManifestPath, "utf8")).name, "agy-fast");
+        assert.equal(JSON.parse(await fs.readFile(targetManifestPath, "utf8")).name, "universal-fast");
       }
     } finally {
       if (locker && locker.exitCode === null && locker.signalCode === null) {
@@ -1420,11 +1420,11 @@ describe("installer", () => {
     assert.match(cliOut, /package\.json/);
   });
 
-  it("installs and passes doctor even when ambient AGY_FAST_TOOLS is set", async () => {
-    const ambientHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-ambient-tools-"));
+  it("installs and passes doctor even when ambient UNIVERSAL_FAST_TOOLS is set", async () => {
+    const ambientHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-ambient-tools-"));
     try {
       const env = makeIsolatedEnv(ambientHome, {
-        AGY_FAST_TOOLS: "batch_search,quick_outline,run_checks",
+        UNIVERSAL_FAST_TOOLS: "batch_search,quick_outline,run_checks",
       });
       execFileSync(
         process.execPath,
@@ -1443,7 +1443,7 @@ describe("installer", () => {
   });
 
   it("generates standard MCP JSON config snippets, valid Antigravity mcp_config, and tailored generic rules", async () => {
-    const cfgHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-mcpcfg-"));
+    const cfgHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-mcpcfg-"));
     try {
       const env = makeIsolatedEnv(cfgHome);
       const customTarget = path.join(cfgHome, 'custom "$plugin"');
@@ -1455,7 +1455,7 @@ describe("installer", () => {
         [INSTALL_SCRIPT, "mcp-config", "--quiet", "--target", customTarget],
         { env, encoding: "utf8" },
       );
-      assert.deepEqual(JSON.parse(jsonOut).mcpServers["agy-fast"], {
+      assert.deepEqual(JSON.parse(jsonOut).mcpServers["universal-fast"], {
         command: "node",
         args: [expectedPosix],
       });
@@ -1465,7 +1465,7 @@ describe("installer", () => {
         [INSTALL_SCRIPT, "mcp-config", "--quiet", "--host=generic", "--schema-compat=minimal", "--target", customTarget],
         { env, encoding: "utf8" },
       );
-      assert.deepEqual(JSON.parse(minOut).mcpServers["agy-fast"], {
+      assert.deepEqual(JSON.parse(minOut).mcpServers["universal-fast"], {
         command: "node",
         args: [expectedPosix, "--schema-compat=minimal"],
       });
@@ -1525,7 +1525,7 @@ describe("installer", () => {
       assert.match(subsetRulesOut, /--cli <search\|outline\|check>/);
       assert.doesNotMatch(subsetRulesOut, /`apply_edits`/);
       assert.doesNotMatch(subsetRulesOut, /`read_slices`/);
-      assert.doesNotMatch(subsetRulesOut, /mcp_agy-fast_fast_|call_mcp_tool|toolSummary|SessionStart/);
+      assert.doesNotMatch(subsetRulesOut, /mcp_universal-fast_fast_|call_mcp_tool|toolSummary|SessionStart/);
 
       // 4. --tools wires server-side --tools args (and filters Antigravity eager map)
       const filteredJsonOut = execFileSync(
@@ -1544,7 +1544,7 @@ describe("installer", () => {
         ],
         { env, encoding: "utf8" },
       );
-      assert.deepEqual(JSON.parse(filteredJsonOut).mcpServers["agy-fast"], {
+      assert.deepEqual(JSON.parse(filteredJsonOut).mcpServers["universal-fast"], {
         command: "node",
         args: [expectedPosix, "--tools", "batch_search,quick_outline", "--schema-compat=minimal"],
       });
@@ -1578,7 +1578,7 @@ describe("installer", () => {
       // 5. Invalid --host, trailing comma in --tools, or cross-command flags fail fast
       assert.throws(
         () =>
-          execFileSync(process.execPath, [INSTALL_SCRIPT, "mcp-config", "--host", "codex"], {
+          execFileSync(process.execPath, [INSTALL_SCRIPT, "mcp-config", "--host", "bogus-host"], {
             env,
             encoding: "utf8",
           }),
@@ -1606,7 +1606,7 @@ describe("installer", () => {
   });
 
   it("reports read-only local Antigravity storage metrics in doctor without modifying user history", async () => {
-    const stgHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-doc-storage-"));
+    const stgHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-doc-storage-"));
     try {
       const env = makeIsolatedEnv(stgHome);
       execFileSync(
@@ -1643,7 +1643,7 @@ describe("installer", () => {
       );
       assert.match(docOut, /Storage\s+:.*conversations:.*1 DBs.*1 brain dirs; 1 session\(s\) older than 60d/);
       const expectedInstalledScript = path
-        .join(stgHome, ".gemini", "config", "plugins", "agy-fast", "scripts", "install.mjs")
+        .join(stgHome, ".gemini", "config", "plugins", "universal-fast", "scripts", "install.mjs")
         .split(path.sep)
         .join("/");
       assert.ok(
@@ -1677,8 +1677,8 @@ describe("installer", () => {
   });
 
   it("doctor surfaces >24,000 B rule-file silent truncation and disabled-plugin stale MCP schema residue", async () => {
-    const hygHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-hygiene-home-"));
-    const hygWs = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-hygiene-ws-"));
+    const hygHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-hygiene-home-"));
+    const hygWs = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-hygiene-ws-"));
     try {
       const env = { ...process.env, HOME: hygHome, USERPROFILE: hygHome };
       execFileSync(process.execPath, [INSTALL_SCRIPT, "install", "--no-enable", "--no-acp"], {
@@ -1723,13 +1723,13 @@ describe("installer", () => {
   });
 
   it("supports --flag=value across all value flags, --repo default|none|clear, config --reset, and symlink-hardened config writes", async () => {
-    const uxHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-ux-flags-"));
-    const uxProj = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-ux-proj-"));
+    const uxHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-ux-flags-"));
+    const uxProj = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-ux-proj-"));
     try {
-      const stripAgyFastEnv = (extra: Record<string, string | undefined> = {}) => {
+      const stripUniversalFastEnv = (extra: Record<string, string | undefined> = {}) => {
         const env = makeIsolatedEnv(uxHome);
         for (const key of Object.keys(env)) {
-          if (key.toUpperCase().startsWith("AGY_FAST_")) {
+          if (key.toUpperCase().startsWith("UNIVERSAL_FAST_")) {
             delete env[key];
           }
         }
@@ -1739,10 +1739,10 @@ describe("installer", () => {
         }
         return env;
       };
-      const cacheDir = path.join(uxHome, ".gemini", "cache", "agy-fast");
+      const cacheDir = path.join(uxHome, ".gemini", "cache", "universal-fast");
       const cfgPath = path.join(cacheDir, "config.json");
       const statePath = path.join(cacheDir, "update-state.json");
-      const env = stripAgyFastEnv({ AGY_FAST_CACHE_DIR: cacheDir });
+      const env = stripUniversalFastEnv({ UNIVERSAL_FAST_CACHE_DIR: cacheDir });
 
       // 1. All config value flags via --flag=value + missing-install toolLoading note + --json
       const setOut = execFileSync(
@@ -1753,7 +1753,7 @@ describe("installer", () => {
           "--auto-update=auto",
           "--interval=12",
           "--channel=main",
-          "--repo=https://example.com/fork/agy-fast.git",
+          "--repo=https://example.com/fork/universal-fast.git",
           "--edits-format=array",
           "--tool-loading=lazy",
           "--json",
@@ -1766,7 +1766,7 @@ describe("installer", () => {
         autoUpdate: "auto",
         checkIntervalHours: 12,
         channel: "main",
-        repoUrl: "https://example.com/fork/agy-fast.git",
+        repoUrl: "https://example.com/fork/universal-fast.git",
         editsFormat: "array",
         toolLoading: "lazy",
       });
@@ -1774,7 +1774,7 @@ describe("installer", () => {
         autoUpdate: "auto",
         checkIntervalHours: 12,
         channel: "main",
-        repoUrl: "https://example.com/fork/agy-fast.git",
+        repoUrl: "https://example.com/fork/universal-fast.git",
         editsFormat: "array",
         toolLoading: "lazy",
         toolProfile: "full",
@@ -1806,7 +1806,7 @@ describe("installer", () => {
         );
         const cleared = JSON.parse(clearedOut);
         assert.equal(cleared.saved.repoUrl, undefined, `repoUrl should be removed for --repo=${resetTok}`);
-        assert.equal(cleared.effective.repoUrl, "https://github.com/INK-Q/agy-fast.git");
+        assert.equal(cleared.effective.repoUrl, "https://github.com/emmekchair/universal-fast.git");
         const diskCfg = JSON.parse(await fs.readFile(cfgPath, "utf8"));
         assert.equal("repoUrl" in diskCfg, false);
       }
@@ -1834,7 +1834,7 @@ describe("installer", () => {
         autoUpdate: "notify",
         checkIntervalHours: 4,
         channel: "release",
-        repoUrl: "https://github.com/INK-Q/agy-fast.git",
+        repoUrl: "https://github.com/emmekchair/universal-fast.git",
         editsFormat: "auto",
         toolLoading: "eager",
         toolProfile: "full",
@@ -1860,7 +1860,7 @@ describe("installer", () => {
         [INSTALL_SCRIPT, "install", `--project=${uxProj}`, "--no-enable", "--no-acp"],
         { env, encoding: "utf8" },
       );
-      const projPluginDir = path.join(uxProj, ".agents", "plugins", "agy-fast");
+      const projPluginDir = path.join(uxProj, ".agents", "plugins", "universal-fast");
       assert.ok((await fs.stat(path.join(projPluginDir, "plugin.json"))).isFile());
       const docTargetEq = execFileSync(
         process.execPath,
@@ -1869,7 +1869,7 @@ describe("installer", () => {
       );
       assert.equal(JSON.parse(docTargetEq).ok, true);
 
-      const bareProj = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-bare-proj-"));
+      const bareProj = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-bare-proj-"));
       try {
         execFileSync(
           process.execPath,
@@ -1877,7 +1877,7 @@ describe("installer", () => {
           { env, cwd: bareProj, encoding: "utf8" },
         );
         assert.ok(
-          (await fs.stat(path.join(bareProj, ".agents", "plugins", "agy-fast", "plugin.json"))).isFile(),
+          (await fs.stat(path.join(bareProj, ".agents", "plugins", "universal-fast", "plugin.json"))).isFile(),
         );
       } finally {
         await fs.rm(bareProj, { recursive: true, force: true });
@@ -1936,7 +1936,7 @@ describe("installer", () => {
       const linkDirRes = spawnSync(
         process.execPath,
         [INSTALL_SCRIPT, "config", "--auto-update=off"],
-        { env: stripAgyFastEnv({ AGY_FAST_CACHE_DIR: linkCacheDir }), encoding: "utf8" },
+        { env: stripUniversalFastEnv({ UNIVERSAL_FAST_CACHE_DIR: linkCacheDir }), encoding: "utf8" },
       );
       assert.notEqual(linkDirRes.status, 0);
       assert.match(linkDirRes.stderr, /symlinked cache directory/i);
@@ -1959,7 +1959,7 @@ describe("installer", () => {
         const linkFileRes = spawnSync(
           process.execPath,
           [INSTALL_SCRIPT, "config", "--auto-update=off"],
-          { env: stripAgyFastEnv({ AGY_FAST_CACHE_DIR: realCache2 }), encoding: "utf8" },
+          { env: stripUniversalFastEnv({ UNIVERSAL_FAST_CACHE_DIR: realCache2 }), encoding: "utf8" },
         );
         assert.notEqual(linkFileRes.status, 0);
         assert.match(linkFileRes.stderr, /symlinked config file/i);
@@ -2017,18 +2017,18 @@ describe("installer", () => {
   });
 
   it("shows effective env overrides in config, normalizes env vars in doctor/status, surfaces toolLoading mismatch & custom repo & $GEMINI_HOME label, and emits structured --json diagnostics", async () => {
-    const diagHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-diag-home-"));
-    const customGemini = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-diag-gemini-"));
+    const diagHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-diag-home-"));
+    const customGemini = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-diag-gemini-"));
     try {
-      const cacheDir = path.join(diagHome, ".gemini", "cache", "agy-fast");
+      const cacheDir = path.join(diagHome, ".gemini", "cache", "universal-fast");
       const makeCleanEnv = (extra: Record<string, string | undefined> = {}) => {
         const env = makeIsolatedEnv(diagHome);
         for (const key of Object.keys(env)) {
-          if (key.toUpperCase().startsWith("AGY_FAST_")) {
+          if (key.toUpperCase().startsWith("UNIVERSAL_FAST_")) {
             delete env[key];
           }
         }
-        env.AGY_FAST_CACHE_DIR = cacheDir;
+        env.UNIVERSAL_FAST_CACHE_DIR = cacheDir;
         for (const [k, v] of Object.entries(extra)) {
           if (v === undefined) delete env[k];
           else env[k] = v;
@@ -2063,28 +2063,28 @@ describe("installer", () => {
       // 3. Env-parsing parity & override visibility across config + doctor + status --json
       const envOverrideRun = makeCleanEnv({
         GEMINI_HOME: customGemini,
-        AGY_FAST_AUTO_UPDATE: "0",
-        AGY_FAST_UPDATE_CHANNEL: "nightly",
-        AGY_FAST_UPDATE_INTERVAL_HOURS: "abc",
-        AGY_FAST_REPO: "https://example.com/team/agy-fast.git",
-        AGY_FAST_EDITS_FORMAT: "string",
-        AGY_FAST_TOOL_LOADING: "lazy",
+        UNIVERSAL_FAST_AUTO_UPDATE: "0",
+        UNIVERSAL_FAST_UPDATE_CHANNEL: "nightly",
+        UNIVERSAL_FAST_UPDATE_INTERVAL_HOURS: "abc",
+        UNIVERSAL_FAST_REPO: "https://example.com/team/universal-fast.git",
+        UNIVERSAL_FAST_EDITS_FORMAT: "string",
+        UNIVERSAL_FAST_TOOL_LOADING: "lazy",
       });
 
       const cfgText = execFileSync(process.execPath, [INSTALL_SCRIPT, "config"], {
         env: envOverrideRun,
         encoding: "utf8",
       });
-      assert.match(cfgText, /^agy-fast config \(/m);
-      assert.match(cfgText, /autoUpdate\s+: off \(overridden by AGY_FAST_AUTO_UPDATE env\)/);
+      assert.match(cfgText, /^universal-fast config \(/m);
+      assert.match(cfgText, /autoUpdate\s+: off \(overridden by UNIVERSAL_FAST_AUTO_UPDATE env\)/);
       assert.match(cfgText, /checkIntervalHours: 4$/m);
-      assert.match(cfgText, /channel\s+: main \(overridden by AGY_FAST_UPDATE_CHANNEL env\)/);
+      assert.match(cfgText, /channel\s+: main \(overridden by UNIVERSAL_FAST_UPDATE_CHANNEL env\)/);
       assert.match(
         cfgText,
-        /repoUrl\s+: https:\/\/example\.com\/team\/agy-fast\.git \(overridden by AGY_FAST_REPO env\)/,
+        /repoUrl\s+: https:\/\/example\.com\/team\/universal-fast\.git \(overridden by UNIVERSAL_FAST_REPO env\)/,
       );
-      assert.match(cfgText, /editsFormat\s+: string \(overridden by AGY_FAST_EDITS_FORMAT env\)/);
-      assert.match(cfgText, /toolLoading\s+: lazy \(overridden by AGY_FAST_TOOL_LOADING env\)/);
+      assert.match(cfgText, /editsFormat\s+: string \(overridden by UNIVERSAL_FAST_EDITS_FORMAT env\)/);
+      assert.match(cfgText, /toolLoading\s+: lazy \(overridden by UNIVERSAL_FAST_TOOL_LOADING env\)/);
 
       const cfgJson = JSON.parse(
         execFileSync(process.execPath, [INSTALL_SCRIPT, "config", "--json"], {
@@ -2095,28 +2095,28 @@ describe("installer", () => {
       assert.equal(cfgJson.effective.autoUpdate, "off");
       assert.equal(cfgJson.effective.checkIntervalHours, 4);
       assert.equal(cfgJson.effective.channel, "main");
-      assert.equal(cfgJson.effective.repoUrl, "https://example.com/team/agy-fast.git");
+      assert.equal(cfgJson.effective.repoUrl, "https://example.com/team/universal-fast.git");
       assert.equal(cfgJson.effective.editsFormat, "string");
       assert.equal(cfgJson.effective.toolLoading, "lazy");
       assert.deepEqual(cfgJson.envOverrides, {
-        autoUpdate: "AGY_FAST_AUTO_UPDATE",
-        channel: "AGY_FAST_UPDATE_CHANNEL",
-        repoUrl: "AGY_FAST_REPO",
-        editsFormat: "AGY_FAST_EDITS_FORMAT",
-        toolLoading: "AGY_FAST_TOOL_LOADING",
+        autoUpdate: "UNIVERSAL_FAST_AUTO_UPDATE",
+        channel: "UNIVERSAL_FAST_UPDATE_CHANNEL",
+        repoUrl: "UNIVERSAL_FAST_REPO",
+        editsFormat: "UNIVERSAL_FAST_EDITS_FORMAT",
+        toolLoading: "UNIVERSAL_FAST_TOOL_LOADING",
       });
 
       const docText = execFileSync(process.execPath, [INSTALL_SCRIPT, "doctor", "--no-acp"], {
         env: envOverrideRun,
         encoding: "utf8",
       });
-      assert.match(docText, /Auto-update : off \(interval: 4h, channel: main;[^)]*\) \[env: AGY_FAST_AUTO_UPDATE, AGY_FAST_UPDATE_CHANNEL\]/);
-      assert.match(docText, /Repo\s+: https:\/\/example\.com\/team\/agy-fast\.git \[env: AGY_FAST_REPO\]/);
-      assert.match(docText, /Host compat : editsFormat=string \(active edits schema: string; host=[^)]+\) \[env: AGY_FAST_EDITS_FORMAT\]/);
-      assert.match(docText, /Tool loading: lazy \(5\/5 tools eager in mcp_config\.json\) \[env: AGY_FAST_TOOL_LOADING\]/);
+      assert.match(docText, /Auto-update : off \(interval: 4h, channel: main;[^)]*\) \[env: UNIVERSAL_FAST_AUTO_UPDATE, UNIVERSAL_FAST_UPDATE_CHANNEL\]/);
+      assert.match(docText, /Repo\s+: https:\/\/example\.com\/team\/universal-fast\.git \[env: UNIVERSAL_FAST_REPO\]/);
+      assert.match(docText, /Host compat : editsFormat=string \(active edits schema: string; host=[^)]+\) \[env: UNIVERSAL_FAST_EDITS_FORMAT\]/);
+      assert.match(docText, /Tool loading: lazy \(5\/5 tools eager in mcp_config\.json\) \[env: UNIVERSAL_FAST_TOOL_LOADING\]/);
       assert.match(
         docText,
-        /Hint: AGY_FAST_TOOL_LOADING=lazy overrides mcp_config\.json; unset it or run 'node ".*install\.mjs" config --tool-loading lazy' to persist & sync\./,
+        /Hint: UNIVERSAL_FAST_TOOL_LOADING=lazy overrides mcp_config\.json; unset it or run 'node ".*install\.mjs" config --tool-loading lazy' to persist & sync\./,
       );
       assert.match(docText, /Rule cap\s+: WARNING.*\$GEMINI_HOME\/AGENTS\.md/);
       assert.doesNotMatch(docText, /~\/\.gemini\/AGENTS\.md/);
@@ -2140,7 +2140,7 @@ describe("installer", () => {
       assert.equal(statusJson.updater.mode, "off");
       assert.equal(statusJson.updater.intervalHours, 4);
       assert.equal(statusJson.updater.channel, "main");
-      assert.equal(statusJson.updater.repoUrl, "https://example.com/team/agy-fast.git");
+      assert.equal(statusJson.updater.repoUrl, "https://example.com/team/universal-fast.git");
       assert.equal(statusJson.updater.isCustomRepo, true);
       assert.ok(Array.isArray(statusJson.isolatedProfiles));
       assert.ok(statusJson.localStorage && typeof statusJson.localStorage === "object");
@@ -2150,10 +2150,10 @@ describe("installer", () => {
         ),
       );
 
-      // 4. Bogus AGY_FAST_AUTO_UPDATE falls back to saved config, then default 'notify'
+      // 4. Bogus UNIVERSAL_FAST_AUTO_UPDATE falls back to saved config, then default 'notify'
       const bogusDefaultJson = JSON.parse(
         execFileSync(process.execPath, [INSTALL_SCRIPT, "doctor", "--no-acp", "--json"], {
-          env: makeCleanEnv({ AGY_FAST_AUTO_UPDATE: "bogus" }),
+          env: makeCleanEnv({ UNIVERSAL_FAST_AUTO_UPDATE: "bogus" }),
           encoding: "utf8",
         }),
       );
@@ -2166,7 +2166,7 @@ describe("installer", () => {
       );
       const bogusFallbackCfgJson = JSON.parse(
         execFileSync(process.execPath, [INSTALL_SCRIPT, "doctor", "--no-acp", "--json"], {
-          env: makeCleanEnv({ AGY_FAST_AUTO_UPDATE: "bogus" }),
+          env: makeCleanEnv({ UNIVERSAL_FAST_AUTO_UPDATE: "bogus" }),
           encoding: "utf8",
         }),
       );
@@ -2178,15 +2178,15 @@ describe("installer", () => {
   });
 
   it("upholds doctor/status --json contract on dangling symlinks, non-dir targets, broken entrypoints, broken bin shims, and fallback errors", async () => {
-    const brokenHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-broken-json-"));
+    const brokenHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-broken-json-"));
     try {
-      const cacheDir = path.join(brokenHome, ".gemini", "cache", "agy-fast");
+      const cacheDir = path.join(brokenHome, ".gemini", "cache", "universal-fast");
       const makeCleanEnv = (extra: Record<string, string | undefined> = {}) => {
         const env = makeIsolatedEnv(brokenHome);
         for (const key of Object.keys(env)) {
-          if (key.toUpperCase().startsWith("AGY_FAST_")) delete env[key];
+          if (key.toUpperCase().startsWith("UNIVERSAL_FAST_")) delete env[key];
         }
-        env.AGY_FAST_CACHE_DIR = cacheDir;
+        env.UNIVERSAL_FAST_CACHE_DIR = cacheDir;
         for (const [k, v] of Object.entries(extra)) {
           if (v === undefined) delete env[k];
           else env[k] = v;
@@ -2308,14 +2308,14 @@ describe("installer", () => {
         ],
         { env, encoding: "utf8" },
       );
-      const cliShimName = process.platform === "win32" ? "agy-fast.cmd" : "agy-fast";
+      const cliShimName = process.platform === "win32" ? "universal-fast.cmd" : "universal-fast";
       const cliShimPath = path.join(shimDir, cliShimName);
       await fs.unlink(cliShimPath);
       const goneTarget = path.join(brokenHome, "gone-plugin", "scripts", "install.mjs");
       if (process.platform === "win32") {
         await fs.writeFile(
           cliShimPath,
-          `@rem agy-fast-bin-shim\r\n@setlocal DisableDelayedExpansion\r\n@node "${goneTarget}" %*\r\n`,
+          `@rem universal-fast-bin-shim\r\n@setlocal DisableDelayedExpansion\r\n@node "${goneTarget}" %*\r\n`,
           "utf8",
         );
       } else {
@@ -2352,7 +2352,7 @@ describe("installer", () => {
       const fallbackRes = spawnSync(
         process.execPath,
         [INSTALL_SCRIPT, "config", "--auto-update=off", "--json"],
-        { env: makeCleanEnv({ AGY_FAST_CACHE_DIR: linkCache }), encoding: "utf8" },
+        { env: makeCleanEnv({ UNIVERSAL_FAST_CACHE_DIR: linkCache }), encoding: "utf8" },
       );
       assert.notEqual(fallbackRes.status, 0);
       const fallbackJson = JSON.parse(fallbackRes.stdout);
@@ -2364,18 +2364,18 @@ describe("installer", () => {
   });
 
   it("resyncs installed mcp_config.json on config --reset, tailors doctor mismatch hints, and enforces interval/tag-pin polish", async () => {
-    const uxHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-reset-hints-"));
-    const projDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-reset-proj-"));
+    const uxHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-reset-hints-"));
+    const projDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-reset-proj-"));
     try {
-      const cacheDir = path.join(uxHome, ".gemini", "cache", "agy-fast");
+      const cacheDir = path.join(uxHome, ".gemini", "cache", "universal-fast");
       const cfgPath = path.join(cacheDir, "config.json");
       const statePath = path.join(cacheDir, "update-state.json");
       const makeCleanEnv = (extra: Record<string, string | undefined> = {}) => {
         const env = makeIsolatedEnv(uxHome);
         for (const key of Object.keys(env)) {
-          if (key.toUpperCase().startsWith("AGY_FAST_")) delete env[key];
+          if (key.toUpperCase().startsWith("UNIVERSAL_FAST_")) delete env[key];
         }
-        env.AGY_FAST_CACHE_DIR = cacheDir;
+        env.UNIVERSAL_FAST_CACHE_DIR = cacheDir;
         for (const [k, v] of Object.entries(extra)) {
           if (v === undefined) delete env[k];
           else env[k] = v;
@@ -2431,21 +2431,21 @@ describe("installer", () => {
       assert.equal(afterResetDoc.toolLoading.eagerCount, 5);
       assert.equal(afterResetDoc.toolLoading.mismatch, false);
 
-      // 2. P1-3 case A: custom --project / --target with AGY_FAST_TOOL_LOADING=lazy includes --target and distinguishes env var
+      // 2. P1-3 case A: custom --project / --target with UNIVERSAL_FAST_TOOL_LOADING=lazy includes --target and distinguishes env var
       execFileSync(
         process.execPath,
         [INSTALL_SCRIPT, "install", "--project", projDir, "--no-enable", "--no-acp"],
         { env, encoding: "utf8" },
       );
-      const projTarget = path.join(projDir, ".agents", "plugins", "agy-fast");
+      const projTarget = path.join(projDir, ".agents", "plugins", "universal-fast");
       const projEnvHintOut = execFileSync(
         process.execPath,
         [INSTALL_SCRIPT, "doctor", "--project", projDir, "--no-acp"],
-        { env: makeCleanEnv({ AGY_FAST_TOOL_LOADING: "lazy" }), encoding: "utf8" },
+        { env: makeCleanEnv({ UNIVERSAL_FAST_TOOL_LOADING: "lazy" }), encoding: "utf8" },
       );
       assert.match(
         projEnvHintOut,
-        /Hint: AGY_FAST_TOOL_LOADING=lazy overrides mcp_config\.json; unset it or run 'node ".*install\.mjs" config --tool-loading lazy --target ".*"'\s+to persist & sync\./,
+        /Hint: UNIVERSAL_FAST_TOOL_LOADING=lazy overrides mcp_config\.json; unset it or run 'node ".*install\.mjs" config --tool-loading lazy --target ".*"'\s+to persist & sync\./,
       );
       assert.ok(projEnvHintOut.includes(`--target "${projTarget}"`));
 
@@ -2480,11 +2480,11 @@ describe("installer", () => {
       const linkEnvMismatch = execFileSync(
         process.execPath,
         [INSTALL_SCRIPT, "doctor", "--target", linkedTarget, "--no-acp"],
-        { env: makeCleanEnv({ AGY_FAST_TOOL_LOADING: "lazy" }), encoding: "utf8" },
+        { env: makeCleanEnv({ UNIVERSAL_FAST_TOOL_LOADING: "lazy" }), encoding: "utf8" },
       );
       assert.match(
         linkEnvMismatch,
-        /Hint: AGY_FAST_TOOL_LOADING=lazy differs from mcp_config\.json \(symlink install is not rewritten automatically; unset env or edit mcp_config\.json manually\)\./,
+        /Hint: UNIVERSAL_FAST_TOOL_LOADING=lazy differs from mcp_config\.json \(symlink install is not rewritten automatically; unset env or edit mcp_config\.json manually\)\./,
       );
       assert.doesNotMatch(linkEnvMismatch, /config --tool-loading/);
 
@@ -2533,20 +2533,20 @@ describe("installer", () => {
 
       const envIntervalCfg = JSON.parse(
         execFileSync(process.execPath, [INSTALL_SCRIPT, "config", "--json"], {
-          env: makeCleanEnv({ AGY_FAST_UPDATE_INTERVAL_HOURS: "12" }),
+          env: makeCleanEnv({ UNIVERSAL_FAST_UPDATE_INTERVAL_HOURS: "12" }),
           encoding: "utf8",
         }),
       );
       assert.equal(envIntervalCfg.effective.checkIntervalHours, 12);
       assert.equal(
         envIntervalCfg.envOverrides.checkIntervalHours,
-        "AGY_FAST_UPDATE_INTERVAL_HOURS",
+        "UNIVERSAL_FAST_UPDATE_INTERVAL_HOURS",
       );
 
       // 6. P2-2: clearing custom repoUrl with --repo=default or --reset notes existing knownTagCommits in update-state.json
       await fs.writeFile(
         cfgPath,
-        `${JSON.stringify({ repoUrl: "https://example.com/fork/agy-fast.git" }, null, 2)}\n`,
+        `${JSON.stringify({ repoUrl: "https://example.com/fork/universal-fast.git" }, null, 2)}\n`,
         "utf8",
       );
       await fs.writeFile(
@@ -2564,7 +2564,7 @@ describe("installer", () => {
 
       await fs.writeFile(
         cfgPath,
-        `${JSON.stringify({ repoUrl: "https://example.com/fork/agy-fast.git" }, null, 2)}\n`,
+        `${JSON.stringify({ repoUrl: "https://example.com/fork/universal-fast.git" }, null, 2)}\n`,
         "utf8",
       );
       const resetPinText = execFileSync(
@@ -2574,10 +2574,10 @@ describe("installer", () => {
       );
       assert.match(resetPinText, /1 existing tag pin\(s\) remain in .*update-state\.json/);
 
-      // 7. --repo=reset clears repoUrl, invalid bare slug is rejected, and invalid AGY_FAST_REPO warns in doctor/config
+      // 7. --repo=reset clears repoUrl, invalid bare slug is rejected, and invalid UNIVERSAL_FAST_REPO warns in doctor/config
       execFileSync(
         process.execPath,
-        [INSTALL_SCRIPT, "config", "--repo=https://example.com/fork/agy-fast.git", "--quiet"],
+        [INSTALL_SCRIPT, "config", "--repo=https://example.com/fork/universal-fast.git", "--quiet"],
         { env, encoding: "utf8" },
       );
       const resetTokJson = JSON.parse(
@@ -2596,12 +2596,12 @@ describe("installer", () => {
       assert.notEqual(badSlugRes.status, 0);
       assert.match(badSlugRes.stderr, /Invalid repository URL after --repo/);
 
-      const badEnv = makeCleanEnv({ AGY_FAST_REPO: "-evil" });
+      const badEnv = makeCleanEnv({ UNIVERSAL_FAST_REPO: "-evil" });
       const badEnvDocText = execFileSync(process.execPath, [INSTALL_SCRIPT, "doctor", "--no-acp"], {
         env: badEnv,
         encoding: "utf8",
       });
-      assert.match(badEnvDocText, /Warning: AGY_FAST_REPO="-evil" is invalid/);
+      assert.match(badEnvDocText, /Warning: UNIVERSAL_FAST_REPO="-evil" is invalid/);
       const badEnvDocJson = JSON.parse(
         execFileSync(process.execPath, [INSTALL_SCRIPT, "doctor", "--no-acp", "--json"], {
           env: badEnv,
@@ -2616,16 +2616,16 @@ describe("installer", () => {
   });
 
   it("supports --profile full|readonly|minimal across install, config, reset, env overrides, mcp-config, and symlink/git-clone doctor mismatch diagnostics", async () => {
-    const profHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-profile-"));
+    const profHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-profile-"));
     try {
-      const cacheDir = path.join(profHome, ".gemini", "cache", "agy-fast");
+      const cacheDir = path.join(profHome, ".gemini", "cache", "universal-fast");
       const cfgPath = path.join(cacheDir, "config.json");
       const makeCleanEnv = (extra: Record<string, string | undefined> = {}) => {
         const env = makeIsolatedEnv(profHome);
         for (const key of Object.keys(env)) {
-          if (key.toUpperCase().startsWith("AGY_FAST_")) delete env[key];
+          if (key.toUpperCase().startsWith("UNIVERSAL_FAST_")) delete env[key];
         }
-        env.AGY_FAST_CACHE_DIR = cacheDir;
+        env.UNIVERSAL_FAST_CACHE_DIR = cacheDir;
         for (const [k, v] of Object.entries(extra)) {
           if (v === undefined) delete env[k];
           else env[k] = v;
@@ -2633,7 +2633,7 @@ describe("installer", () => {
         return env;
       };
       const env = makeCleanEnv();
-      const pluginDir = path.join(profHome, ".gemini", "config", "plugins", "agy-fast");
+      const pluginDir = path.join(profHome, ".gemini", "config", "plugins", "universal-fast");
       const mcpCfgPath = path.join(pluginDir, "mcp_config.json");
 
       // 1. install --profile=readonly restricts args --tools and eager map to 3 read-only tools and passes doctor cleanly
@@ -2764,13 +2764,13 @@ describe("installer", () => {
       assert.equal(fullDocJson.toolProfile.installed, "full");
       assert.equal(fullDocJson.toolProfile.mismatch, false);
 
-      // 5. AGY_FAST_PROFILE env override visibility in config, config --json, doctor, doctor --json, status --json
-      const envRo = makeCleanEnv({ AGY_FAST_PROFILE: "readonly" });
+      // 5. UNIVERSAL_FAST_PROFILE env override visibility in config, config --json, doctor, doctor --json, status --json
+      const envRo = makeCleanEnv({ UNIVERSAL_FAST_PROFILE: "readonly" });
       const envCfgText = execFileSync(process.execPath, [INSTALL_SCRIPT, "config"], {
         env: envRo,
         encoding: "utf8",
       });
-      assert.match(envCfgText, /toolProfile\s+: readonly \(overridden by AGY_FAST_PROFILE env\)/);
+      assert.match(envCfgText, /toolProfile\s+: readonly \(overridden by UNIVERSAL_FAST_PROFILE env\)/);
       const envCfgJson = JSON.parse(
         execFileSync(process.execPath, [INSTALL_SCRIPT, "config", "--json"], {
           env: envRo,
@@ -2778,7 +2778,7 @@ describe("installer", () => {
         }),
       );
       assert.equal(envCfgJson.effective.toolProfile, "readonly");
-      assert.equal(envCfgJson.envOverrides.toolProfile, "AGY_FAST_PROFILE");
+      assert.equal(envCfgJson.envOverrides.toolProfile, "UNIVERSAL_FAST_PROFILE");
 
       const envDocText = execFileSync(process.execPath, [INSTALL_SCRIPT, "doctor", "--no-acp"], {
         env: envRo,
@@ -2786,11 +2786,11 @@ describe("installer", () => {
       });
       assert.match(
         envDocText,
-        /Tool loading: eager \(5\/5 tools eager in mcp_config\.json; profile=readonly, mcp_config\.json=full\) \[env: AGY_FAST_PROFILE\]/,
+        /Tool loading: eager \(5\/5 tools eager in mcp_config\.json; profile=readonly, mcp_config\.json=full\) \[env: UNIVERSAL_FAST_PROFILE\]/,
       );
       assert.match(
         envDocText,
-        /Hint: AGY_FAST_PROFILE=readonly overrides mcp_config\.json \(full: 5 tools\); unset it or run 'node ".*install\.mjs" config --profile readonly' to persist & sync\./,
+        /Hint: UNIVERSAL_FAST_PROFILE=readonly overrides mcp_config\.json \(full: 5 tools\); unset it or run 'node ".*install\.mjs" config --profile readonly' to persist & sync\./,
       );
 
       const envStatusJson = JSON.parse(
@@ -2803,16 +2803,16 @@ describe("installer", () => {
       assert.equal(envStatusJson.toolLoading.profile, "readonly");
       assert.equal(envStatusJson.toolLoading.installedProfile, "full");
       assert.equal(envStatusJson.toolLoading.profileMismatch, true);
-      assert.equal(envStatusJson.toolLoading.profileEnvOverride, "AGY_FAST_PROFILE");
+      assert.equal(envStatusJson.toolLoading.profileEnvOverride, "UNIVERSAL_FAST_PROFILE");
       assert.equal(envStatusJson.toolProfile.effective, "readonly");
       assert.equal(envStatusJson.toolProfile.installed, "full");
       assert.equal(envStatusJson.toolProfile.mismatch, true);
-      assert.equal(envStatusJson.toolProfile.envOverride, "AGY_FAST_PROFILE");
+      assert.equal(envStatusJson.toolProfile.envOverride, "UNIVERSAL_FAST_PROFILE");
 
-      // Bogus AGY_FAST_PROFILE falls back cleanly to default "full"
+      // Bogus UNIVERSAL_FAST_PROFILE falls back cleanly to default "full"
       const bogusEnvJson = JSON.parse(
         execFileSync(process.execPath, [INSTALL_SCRIPT, "config", "--json"], {
-          env: makeCleanEnv({ AGY_FAST_PROFILE: "bogus" }),
+          env: makeCleanEnv({ UNIVERSAL_FAST_PROFILE: "bogus" }),
           encoding: "utf8",
         }),
       );
@@ -2827,7 +2827,7 @@ describe("installer", () => {
           { env, encoding: "utf8" },
         ),
       );
-      assert.deepEqual(snippet.mcpServers["agy-fast"].args.slice(-2), [
+      assert.deepEqual(snippet.mcpServers["universal-fast"].args.slice(-2), [
         "--tools",
         "batch_search,quick_outline,read_slices",
       ]);
@@ -2867,7 +2867,7 @@ describe("installer", () => {
           { env, encoding: "utf8" },
         ),
       );
-      assert.equal(fullSnippet.mcpServers["agy-fast"].args.includes("--tools"), false);
+      assert.equal(fullSnippet.mcpServers["universal-fast"].args.includes("--tools"), false);
 
       assert.throws(
         () => {
@@ -2936,19 +2936,19 @@ describe("installer", () => {
       assert.equal(linkDocJson.toolProfile.installed, "full");
       assert.equal(linkDocJson.toolProfile.mismatch, true);
 
-      // Symlink install with AGY_FAST_PROFILE env override
+      // Symlink install with UNIVERSAL_FAST_PROFILE env override
       const linkEnvDocText = execFileSync(
         process.execPath,
         [INSTALL_SCRIPT, "doctor", "--target", linkedTarget, "--no-acp"],
-        { env: makeCleanEnv({ AGY_FAST_PROFILE: "minimal" }), encoding: "utf8" },
+        { env: makeCleanEnv({ UNIVERSAL_FAST_PROFILE: "minimal" }), encoding: "utf8" },
       );
       assert.match(
         linkEnvDocText,
-        /Tool loading: eager \(5\/5 tools eager in mcp_config\.json; profile=minimal, mcp_config\.json=full\) \[env: AGY_FAST_PROFILE\]/,
+        /Tool loading: eager \(5\/5 tools eager in mcp_config\.json; profile=minimal, mcp_config\.json=full\) \[env: UNIVERSAL_FAST_PROFILE\]/,
       );
       assert.match(
         linkEnvDocText,
-        /Hint: AGY_FAST_PROFILE=minimal differs from mcp_config\.json \(full: 5 tools; symlink install is not rewritten automatically; unset env or edit mcp_config\.json manually\)\./,
+        /Hint: UNIVERSAL_FAST_PROFILE=minimal differs from mcp_config\.json \(full: 5 tools; symlink install is not rewritten automatically; unset env or edit mcp_config\.json manually\)\./,
       );
       assert.doesNotMatch(linkEnvDocText, /config --profile/);
 
@@ -3015,15 +3015,15 @@ describe("installer", () => {
     }
   });
 
-  it("persists --spill on|off across install/config/update/reset, displays [env: AGY_FAST_SPILL], resolves GEMINI_HOME fallback, blocks symlink writes, and stays fail-open on unreadable spill cache in doctor", async () => {
-    const spillHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-spill-cfg-"));
+  it("persists --spill on|off across install/config/update/reset, displays [env: UNIVERSAL_FAST_SPILL], resolves GEMINI_HOME fallback, blocks symlink writes, and stays fail-open on unreadable spill cache in doctor", async () => {
+    const spillHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-spill-cfg-"));
     try {
-      const cacheDir = path.join(spillHome, ".gemini", "cache", "agy-fast");
+      const cacheDir = path.join(spillHome, ".gemini", "cache", "universal-fast");
       const spillsDir = path.join(cacheDir, "spills");
       const cfgPath = path.join(cacheDir, "config.json");
-      const env = makeIsolatedEnv(spillHome, { AGY_FAST_AUTO_UPDATE: "off" });
-      delete env.AGY_FAST_CACHE_DIR;
-      delete env.AGY_FAST_SPILL;
+      const env = makeIsolatedEnv(spillHome, { UNIVERSAL_FAST_AUTO_UPDATE: "off" });
+      delete env.UNIVERSAL_FAST_CACHE_DIR;
+      delete env.UNIVERSAL_FAST_SPILL;
 
       // 1. Default config displays spill: on (text + --json)
       const defaultCfgOut = execFileSync(process.execPath, [INSTALL_SCRIPT, "config"], {
@@ -3131,7 +3131,7 @@ describe("installer", () => {
       });
       assert.match(
         docOut,
-        /Spill cache\s+: on \(3 files, 4\.0 KiB; 1 expired >24h; 2 orphaned staging dir\(s\); dir: ~[/\\]\.gemini[/\\]cache[/\\]agy-fast[/\\]spills\)/,
+        /Spill cache\s+: on \(3 files, 4\.0 KiB; 1 expired >24h; 2 orphaned staging dir\(s\); dir: ~[/\\]\.gemini[/\\]cache[/\\]universal-fast[/\\]spills\)/,
       );
 
       const docJson = JSON.parse(
@@ -3154,63 +3154,63 @@ describe("installer", () => {
       assert.equal(await fs.readFile(unrelated, "utf8"), "unrelated user note");
       assert.ok((await fs.stat(staging1)).isDirectory());
 
-      // 5. Env AGY_FAST_SPILL overrides config.json with [env: AGY_FAST_SPILL] display in doctor & config
+      // 5. Env UNIVERSAL_FAST_SPILL overrides config.json with [env: UNIVERSAL_FAST_SPILL] display in doctor & config
       const docEnvOff = execFileSync(process.execPath, [INSTALL_SCRIPT, "doctor", "--no-acp"], {
-        env: { ...env, AGY_FAST_SPILL: "0" },
+        env: { ...env, UNIVERSAL_FAST_SPILL: "0" },
         encoding: "utf8",
       });
       assert.match(
         docEnvOff,
-        /Spill cache\s+: off \(3 files, 4\.0 KiB; 1 expired >24h; 2 orphaned staging dir\(s\); dir: ~[/\\]\.gemini[/\\]cache[/\\]agy-fast[/\\]spills\) \[env: AGY_FAST_SPILL\]/,
+        /Spill cache\s+: off \(3 files, 4\.0 KiB; 1 expired >24h; 2 orphaned staging dir\(s\); dir: ~[/\\]\.gemini[/\\]cache[/\\]universal-fast[/\\]spills\) \[env: UNIVERSAL_FAST_SPILL\]/,
       );
       const docEnvOffJson = JSON.parse(
         execFileSync(process.execPath, [INSTALL_SCRIPT, "doctor", "--no-acp", "--json"], {
-          env: { ...env, AGY_FAST_SPILL: "0" },
+          env: { ...env, UNIVERSAL_FAST_SPILL: "0" },
           encoding: "utf8",
         }),
       );
       assert.strictEqual(docEnvOffJson.spillCache.enabled, false);
       assert.strictEqual(docEnvOffJson.spillCache.source, "env");
       assert.strictEqual(docEnvOffJson.spillCache.envValue, "0");
-      assert.strictEqual(docEnvOffJson.spillCache.envOverride, "AGY_FAST_SPILL");
+      assert.strictEqual(docEnvOffJson.spillCache.envOverride, "UNIVERSAL_FAST_SPILL");
 
       const cfgEnvOffText = execFileSync(process.execPath, [INSTALL_SCRIPT, "config"], {
-        env: { ...env, AGY_FAST_SPILL: "0" },
+        env: { ...env, UNIVERSAL_FAST_SPILL: "0" },
         encoding: "utf8",
       });
-      assert.match(cfgEnvOffText, /spill\s+: off \(overridden by AGY_FAST_SPILL env\)/);
+      assert.match(cfgEnvOffText, /spill\s+: off \(overridden by UNIVERSAL_FAST_SPILL env\)/);
       const cfgEnvOffJson = JSON.parse(
         execFileSync(process.execPath, [INSTALL_SCRIPT, "config", "--json"], {
-          env: { ...env, AGY_FAST_SPILL: "0" },
+          env: { ...env, UNIVERSAL_FAST_SPILL: "0" },
           encoding: "utf8",
         }),
       );
       assert.strictEqual(cfgEnvOffJson.effective.spill, false);
-      assert.strictEqual(cfgEnvOffJson.envOverrides.spill, "AGY_FAST_SPILL");
+      assert.strictEqual(cfgEnvOffJson.envOverrides.spill, "UNIVERSAL_FAST_SPILL");
 
       execFileSync(process.execPath, [INSTALL_SCRIPT, "config", "--spill", "off"], {
         env,
         encoding: "utf8",
       });
       const docEnvOn = execFileSync(process.execPath, [INSTALL_SCRIPT, "doctor", "--no-acp"], {
-        env: { ...env, AGY_FAST_SPILL: "1" },
+        env: { ...env, UNIVERSAL_FAST_SPILL: "1" },
         encoding: "utf8",
       });
       assert.match(
         docEnvOn,
-        /Spill cache\s+: on \(3 files, 4\.0 KiB;.*\) \[env: AGY_FAST_SPILL\]/,
+        /Spill cache\s+: on \(3 files, 4\.0 KiB;.*\) \[env: UNIVERSAL_FAST_SPILL\]/,
       );
 
-      // 6. GEMINI_HOME set (AGY_FAST_CACHE_DIR unset) honors canonical config --spill off & surfaces orphaned staging dirs
+      // 6. GEMINI_HOME set (UNIVERSAL_FAST_CACHE_DIR unset) honors canonical config --spill off & surfaces orphaned staging dirs
       const isoHome = path.join(spillHome, "p12-home");
       const isoGem = path.join(spillHome, "p12-iso-gem");
       const isoTarget = path.join(spillHome, "p12-plugin");
       const isoEnv = makeIsolatedEnv(isoHome, {
-        AGY_FAST_AUTO_UPDATE: "off",
+        UNIVERSAL_FAST_AUTO_UPDATE: "off",
         GEMINI_HOME: isoGem,
       });
-      delete isoEnv.AGY_FAST_CACHE_DIR;
-      delete isoEnv.AGY_FAST_SPILL;
+      delete isoEnv.UNIVERSAL_FAST_CACHE_DIR;
+      delete isoEnv.UNIVERSAL_FAST_SPILL;
 
       execFileSync(
         process.execPath,
@@ -3221,7 +3221,7 @@ describe("installer", () => {
         env: isoEnv,
         encoding: "utf8",
       });
-      const isoCanonicalCfg = path.join(isoHome, ".gemini", "cache", "agy-fast", "config.json");
+      const isoCanonicalCfg = path.join(isoHome, ".gemini", "cache", "universal-fast", "config.json");
       assert.strictEqual(JSON.parse(await fs.readFile(isoCanonicalCfg, "utf8")).spill, false);
       assert.strictEqual(
         isSpillEnabled({ HOME: isoHome, USERPROFILE: isoHome, GEMINI_HOME: isoGem }),
@@ -3233,12 +3233,12 @@ describe("installer", () => {
         isoHome,
         ".gemini",
         "cache",
-        "agy-fast",
+        "universal-fast",
         "staging-42424-1700000000000",
       );
       await fs.mkdir(isoCanonicalStaging, { recursive: true });
 
-      // Even before GEMINI_HOME/cache/agy-fast exists, doctor reports off + canonical orphaned staging dir
+      // Even before GEMINI_HOME/cache/universal-fast exists, doctor reports off + canonical orphaned staging dir
       const docGemBefore = execFileSync(
         process.execPath,
         [INSTALL_SCRIPT, "doctor", "--target", isoTarget, "--no-acp"],
@@ -3246,11 +3246,11 @@ describe("installer", () => {
       );
       assert.match(
         docGemBefore,
-        /Spill cache\s+: off \(config\.json; 0 files; 1 orphaned staging dir\(s\); dir: .*p12-iso-gem[/\\]cache[/\\]agy-fast[/\\]spills\)/,
+        /Spill cache\s+: off \(config\.json; 0 files; 1 orphaned staging dir\(s\); dir: .*p12-iso-gem[/\\]cache[/\\]universal-fast[/\\]spills\)/,
       );
 
       // Once GEMINI_HOME has a spill file (no explicit config.json there), doctor still reports off + 1 file + 1 orphaned staging dir
-      const isoGemSpills = path.join(isoGem, "cache", "agy-fast", "spills");
+      const isoGemSpills = path.join(isoGem, "cache", "universal-fast", "spills");
       await fs.mkdir(isoGemSpills, { recursive: true });
       await fs.writeFile(
         path.join(isoGemSpills, "spill-1750000000010-run_checks-1234567890ab.txt"),
@@ -3264,12 +3264,12 @@ describe("installer", () => {
       );
       assert.match(
         docGemWithSpill,
-        /Spill cache\s+: off \(config\.json; 1 file, 512 B; 1 orphaned staging dir\(s\); dir: .*p12-iso-gem[/\\]cache[/\\]agy-fast[/\\]spills\)/,
+        /Spill cache\s+: off \(config\.json; 1 file, 512 B; 1 orphaned staging dir\(s\); dir: .*p12-iso-gem[/\\]cache[/\\]universal-fast[/\\]spills\)/,
       );
 
-      // Explicit GEMINI_HOME/cache/agy-fast/config.json takes precedence over canonical config.json
+      // Explicit GEMINI_HOME/cache/universal-fast/config.json takes precedence over canonical config.json
       await fs.writeFile(
-        path.join(isoGem, "cache", "agy-fast", "config.json"),
+        path.join(isoGem, "cache", "universal-fast", "config.json"),
         JSON.stringify({ spill: true }),
         "utf8",
       );
@@ -3280,12 +3280,12 @@ describe("installer", () => {
       );
       assert.match(
         docGemOverrideOn,
-        /Spill cache\s+: on \(1 file, 512 B; 1 orphaned staging dir\(s\); dir: .*p12-iso-gem[/\\]cache[/\\]agy-fast[/\\]spills\)/,
+        /Spill cache\s+: on \(1 file, 512 B; 1 orphaned staging dir\(s\); dir: .*p12-iso-gem[/\\]cache[/\\]universal-fast[/\\]spills\)/,
       );
 
       // 7. Symlink refusal: symlinked config.json, cacheDir, or cacheParent MUST fail without replacing symlink or leaking JSON
       const symHome = path.join(spillHome, "p11-sym-home");
-      const symCacheDir = path.join(symHome, ".gemini", "cache", "agy-fast");
+      const symCacheDir = path.join(symHome, ".gemini", "cache", "universal-fast");
       const secretPath = path.join(spillHome, "secret.json");
       await fs.mkdir(symCacheDir, { recursive: true, mode: 0o700 });
       await fs.writeFile(secretPath, JSON.stringify({ secret: "leaked" }), "utf8");
@@ -3302,9 +3302,9 @@ describe("installer", () => {
         }
       }
       if (fileSymlinkSupported) {
-        const symEnv = makeIsolatedEnv(symHome, { AGY_FAST_AUTO_UPDATE: "off" });
-        delete symEnv.AGY_FAST_CACHE_DIR;
-        delete symEnv.AGY_FAST_SPILL;
+        const symEnv = makeIsolatedEnv(symHome, { UNIVERSAL_FAST_AUTO_UPDATE: "off" });
+        delete symEnv.UNIVERSAL_FAST_CACHE_DIR;
+        delete symEnv.UNIVERSAL_FAST_SPILL;
         assert.throws(() => {
           execFileSync(process.execPath, [INSTALL_SCRIPT, "config", "--spill", "off"], {
             env: symEnv,
@@ -3338,7 +3338,7 @@ describe("installer", () => {
       try {
         await fs.symlink(
           outsideTargetDir,
-          path.join(symDirParent, "agy-fast"),
+          path.join(symDirParent, "universal-fast"),
           process.platform === "win32" ? "junction" : "dir",
         );
       } catch (err) {
@@ -3350,9 +3350,9 @@ describe("installer", () => {
         }
       }
       if (dirSymlinkSupported) {
-        const symDirEnv = makeIsolatedEnv(symDirHome, { AGY_FAST_AUTO_UPDATE: "off" });
-        delete symDirEnv.AGY_FAST_CACHE_DIR;
-        delete symDirEnv.AGY_FAST_SPILL;
+        const symDirEnv = makeIsolatedEnv(symDirHome, { UNIVERSAL_FAST_AUTO_UPDATE: "off" });
+        delete symDirEnv.UNIVERSAL_FAST_CACHE_DIR;
+        delete symDirEnv.UNIVERSAL_FAST_SPILL;
         assert.throws(() => {
           execFileSync(process.execPath, [INSTALL_SCRIPT, "config", "--spill", "off"], {
             env: symDirEnv,
@@ -3367,12 +3367,12 @@ describe("installer", () => {
         const eaccesHome = path.join(spillHome, "eacces-home");
         const eaccesTarget = path.join(spillHome, "eacces-plugin");
         const eaccesCacheParent = path.join(eaccesHome, ".gemini", "cache");
-        const eaccesCacheDir = path.join(eaccesCacheParent, "agy-fast");
+        const eaccesCacheDir = path.join(eaccesCacheParent, "universal-fast");
         const eaccesSpillsDir = path.join(eaccesCacheDir, "spills");
         const eaccesCfgPath = path.join(eaccesCacheDir, "config.json");
-        const eaccesEnv = makeIsolatedEnv(eaccesHome, { AGY_FAST_AUTO_UPDATE: "off" });
-        delete eaccesEnv.AGY_FAST_CACHE_DIR;
-        delete eaccesEnv.AGY_FAST_SPILL;
+        const eaccesEnv = makeIsolatedEnv(eaccesHome, { UNIVERSAL_FAST_AUTO_UPDATE: "off" });
+        delete eaccesEnv.UNIVERSAL_FAST_CACHE_DIR;
+        delete eaccesEnv.UNIVERSAL_FAST_SPILL;
 
         execFileSync(
           process.execPath,
@@ -3453,7 +3453,7 @@ describe("installer", () => {
     try {
       const target = path.join(tmpHome, "plugin");
       const env = makeIsolatedEnv(tmpHome, {
-        AGY_FAST_AUTO_UPDATE: undefined,
+        UNIVERSAL_FAST_AUTO_UPDATE: undefined,
       });
 
       const defaultOut = execFileSync(
@@ -3483,7 +3483,7 @@ describe("installer", () => {
   });
 
   it("prints compact host-agnostic Swarm worker --cli brief via swarm-brief and falls back cleanly in doctor", async () => {
-    const sbHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-swarm-brief-"));
+    const sbHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-swarm-brief-"));
     try {
       const env = makeIsolatedEnv(sbHome);
       const customTarget = path.join(sbHome, "plugin-root");
@@ -3494,7 +3494,7 @@ describe("installer", () => {
         [INSTALL_SCRIPT, "swarm-brief", "--quiet", "--target", customTarget],
         { env, encoding: "utf8" },
       );
-      assert.match(briefOut, /Worker CLI Tooling \(agy-fast --cli\)/);
+      assert.match(briefOut, /Worker CLI Tooling \(universal-fast --cli\)/);
       assert.doesNotMatch(briefOut, /SessionStart|read_file|>150k/);
       assert.ok(briefOut.includes(expectedPosix), "swarm-brief must embed resolved dist/mcp-server.mjs path");
       assert.match(briefOut, /--cli <search\|outline\|slice\|edit\|check>/);
@@ -3575,19 +3575,19 @@ describe("installer", () => {
       const ps1Source = await fs.readFile(INSTALL_PS1, "utf8");
       assert.match(ps1Source, /\$subcommands\s*=\s*@\([^)]*"swarm-brief"/);
 
-      // Verify doctor falls back to npx -y agy-fast swarm-brief when targetDir/scripts/install.mjs is absent
+      // Verify doctor falls back to a source-clone swarm-brief hint when targetDir/scripts/install.mjs is absent
       execFileSync(process.execPath, [INSTALL_SCRIPT, "install", "--no-enable", "--no-acp"], {
         env,
         encoding: "utf8",
       });
-      const installedDir = path.join(sbHome, ".gemini", "config", "plugins", "agy-fast");
+      const installedDir = path.join(sbHome, ".gemini", "config", "plugins", "universal-fast");
       await fs.rm(path.join(installedDir, "scripts", "install.mjs"), { force: true });
       const fallbackDocOut = execFileSync(
         process.execPath,
         [INSTALL_SCRIPT, "doctor", "--no-acp"],
         { env, encoding: "utf8" },
       );
-      assert.match(fallbackDocOut, /- Swarm brief : npx -y agy-fast swarm-brief/);
+      assert.match(fallbackDocOut, /- Swarm brief : git clone https:\/\/github\.com\/emmekchair\/universal-fast\.git && cd universal-fast && node scripts\/install\.mjs swarm-brief/);
       const repoPosix = path.resolve(process.cwd()).split(path.sep).join("/");
       assert.ok(
         !fallbackDocOut.includes(repoPosix),
@@ -3598,14 +3598,14 @@ describe("installer", () => {
     }
   });
 
-  it("pins resolved Node path in copied mcp_config.json and hooks.json, supports --node-path & AGY_FAST_NODE_PATH, and runs under empty PATH", async () => {
-    const npHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-nodepath-inst-"));
+  it("pins resolved Node path in copied mcp_config.json and hooks.json, supports --node-path & UNIVERSAL_FAST_NODE_PATH, and runs under empty PATH", async () => {
+    const npHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-nodepath-inst-"));
     try {
       const env = makeIsolatedEnv(npHome, {
-        AGY_FAST_AUTO_UPDATE: "off",
-        AGY_FAST_CACHE_DIR: path.join(npHome, ".gemini", "cache", "agy-fast"),
+        UNIVERSAL_FAST_AUTO_UPDATE: "off",
+        UNIVERSAL_FAST_CACHE_DIR: path.join(npHome, ".gemini", "cache", "universal-fast"),
       });
-      delete env.AGY_FAST_NODE_PATH;
+      delete env.UNIVERSAL_FAST_NODE_PATH;
 
       // 1. Default copied install pins a real absolute Node executable (never bare "node")
       execFileSync(
@@ -3613,7 +3613,7 @@ describe("installer", () => {
         [INSTALL_SCRIPT, "install", "--no-enable", "--no-acp"],
         { env, encoding: "utf8" },
       );
-      const pluginDir = path.join(npHome, ".gemini", "config", "plugins", "agy-fast");
+      const pluginDir = path.join(npHome, ".gemini", "config", "plugins", "universal-fast");
       const mcpCfgPath = path.join(pluginDir, "mcp_config.json");
       const hooksPath = path.join(pluginDir, "hooks.json");
 
@@ -3621,12 +3621,12 @@ describe("installer", () => {
         mcpServers: { fast: { command: string; args: string[] } };
       };
       const installedHooks = JSON.parse(await fs.readFile(hooksPath, "utf8")) as {
-        "agy-fast-snapshot": { SessionStart: Array<{ command: string }> };
+        "universal-fast-snapshot": { SessionStart: Array<{ command: string }> };
       };
 
       assert.notEqual(installedMcp.mcpServers.fast.command, "node");
       assert.ok(path.isAbsolute(installedMcp.mcpServers.fast.command));
-      const hookCmd = installedHooks["agy-fast-snapshot"].SessionStart[0]!.command;
+      const hookCmd = installedHooks["universal-fast-snapshot"].SessionStart[0]!.command;
       assert.notEqual(hookCmd.startsWith("node "), true);
 
       // Verify doctor JSON and text report nodeCommand
@@ -3688,7 +3688,7 @@ describe("installer", () => {
           USERPROFILE: npHome,
           PATH: "",
           PLUGIN_ROOT: pluginDir,
-          AGY_FAST_AUTO_UPDATE: "off",
+          UNIVERSAL_FAST_AUTO_UPDATE: "off",
         },
         input: JSON.stringify({ cwd: wsDir, workspacePaths: [wsDir] }),
         encoding: "utf8",
@@ -3711,10 +3711,10 @@ describe("installer", () => {
         mcpServers: { fast: { command: string } };
       };
       const bareHooks = JSON.parse(await fs.readFile(hooksPath, "utf8")) as {
-        "agy-fast-snapshot": { SessionStart: Array<{ command: string }> };
+        "universal-fast-snapshot": { SessionStart: Array<{ command: string }> };
       };
       assert.equal(bareMcp.mcpServers.fast.command, "node");
-      assert.match(bareHooks["agy-fast-snapshot"].SessionStart[0]!.command, /^node -e /);
+      assert.match(bareHooks["universal-fast-snapshot"].SessionStart[0]!.command, /^node -e /);
 
       const bareDocOut = execFileSync(
         process.execPath,
@@ -3740,7 +3740,7 @@ describe("installer", () => {
       assert.notEqual(repinnedMcp.mcpServers.fast.command, "node");
       assert.ok(path.isAbsolute(repinnedMcp.mcpServers.fast.command));
 
-      // 4. Explicit --node-path <execPath> & AGY_FAST_NODE_PATH env override
+      // 4. Explicit --node-path <execPath> & UNIVERSAL_FAST_NODE_PATH env override
       const explicitOut = execFileSync(
         process.execPath,
         [INSTALL_SCRIPT, "config", "--no-acp", `--node-path=${process.execPath}`, "--json"],
@@ -3755,12 +3755,12 @@ describe("installer", () => {
 
       const envOverrideJson = JSON.parse(
         execFileSync(process.execPath, [INSTALL_SCRIPT, "config", "--json"], {
-          env: { ...env, AGY_FAST_NODE_PATH: "node" },
+          env: { ...env, UNIVERSAL_FAST_NODE_PATH: "node" },
           encoding: "utf8",
         }),
       ) as { effective: { nodePath?: string }; envOverrides: Record<string, string> };
       assert.equal(envOverrideJson.effective.nodePath, "node");
-      assert.equal(envOverrideJson.envOverrides.nodePath, "AGY_FAST_NODE_PATH");
+      assert.equal(envOverrideJson.envOverrides.nodePath, "UNIVERSAL_FAST_NODE_PATH");
 
       // 5. mcp-config supports --node-path auto while keeping default bare "node"
       const mcpCfgAuto = JSON.parse(
@@ -3769,9 +3769,9 @@ describe("installer", () => {
           [INSTALL_SCRIPT, "mcp-config", "--quiet", "--node-path", "auto"],
           { env, encoding: "utf8" },
         ),
-      ) as { mcpServers: { "agy-fast": { command: string } } };
-      assert.notEqual(mcpCfgAuto.mcpServers["agy-fast"].command, "node");
-      assert.ok(path.isAbsolute(mcpCfgAuto.mcpServers["agy-fast"].command));
+      ) as { mcpServers: { "universal-fast": { command: string } } };
+      assert.notEqual(mcpCfgAuto.mcpServers["universal-fast"].command, "node");
+      assert.ok(path.isAbsolute(mcpCfgAuto.mcpServers["universal-fast"].command));
 
       // 6. doctor fails clearly when mcp_config.json points to a missing Node executable
       const brokenMcp = JSON.parse(await fs.readFile(mcpCfgPath, "utf8")) as {
@@ -3809,7 +3809,7 @@ describe("installer", () => {
   });
 
   it("doctor surfaces Antigravity ACP 1.5.25+ eager warning, captures agyCliVersion, and notes LS version drift (#185)", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-acp-warn-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-acp-warn-"));
     try {
       const home = path.join(tmp, "home");
       const binDir = path.join(tmp, "bin");
@@ -3947,7 +3947,7 @@ describe("installer", () => {
   });
 
   it("keeps compact rules and their backup when isolated installs fall back to copying", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-rules-fallback-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-rules-fallback-"));
     try {
       const isolated = path.join(tmp, "isolated");
       await fs.mkdir(path.join(isolated, "config"), { recursive: true });
@@ -3961,7 +3961,7 @@ describe("installer", () => {
         "--import", pathToFileURL(noLinks).href, INSTALL_SCRIPT,
         "install", "--no-enable", "--rules-profile", "compact", "--quiet",
       ], { env });
-      const copy = path.join(isolated, "config", "plugins", "agy-fast");
+      const copy = path.join(isolated, "config", "plugins", "universal-fast");
       assert.ok((await fs.lstat(copy)).isDirectory());
       const rules = path.join(copy, "rules", "AGENTS.md");
       const source = await fs.readFile(path.resolve("rules", "AGENTS.md"), "utf8");
@@ -3975,9 +3975,9 @@ describe("installer", () => {
   });
 
   it("leaves unrelated targets and linked rules directories untouched on config changes", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-unmanaged-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-unmanaged-"));
     try {
-      const env = makeIsolatedEnv(tmp, { AGY_FAST_CACHE_DIR: path.join(tmp, "cache") });
+      const env = makeIsolatedEnv(tmp, { UNIVERSAL_FAST_CACHE_DIR: path.join(tmp, "cache") });
       const target = path.join(tmp, "other");
       const config = (...flags: string[]) => JSON.parse(execFileSync(
         process.execPath, [INSTALL_SCRIPT, "config", "--target", target, "--json", ...flags],
@@ -3992,7 +3992,7 @@ describe("installer", () => {
       await fs.writeFile(rules, "my rules");
       await fs.writeFile(backup, "my backup");
       await fs.writeFile(mcp, originalMcp);
-      await fs.writeFile(path.join(target, "package.json"), '{"name":"agy-fast"}');
+      await fs.writeFile(path.join(target, "package.json"), '{"name":"universal-fast"}');
       for (const manifest of [null, '{"name":"different"}', "{bad json"]) {
         if (manifest) await fs.writeFile(path.join(target, "plugin.json"), manifest);
         for (const flags of [["--reset"], ["--rules-profile", "compact"]]) {
@@ -4003,7 +4003,7 @@ describe("installer", () => {
           assert.match(result.appliedRulesProfileNote, /skipped rewriting/);
         }
       }
-      await fs.writeFile(path.join(target, "plugin.json"), '{"name":"agy-fast"}');
+      await fs.writeFile(path.join(target, "plugin.json"), '{"name":"universal-fast"}');
       const outside = path.join(tmp, "outside");
       await fs.rename(path.dirname(rules), outside);
       await fs.symlink(outside, path.dirname(rules), process.platform === "win32" ? "junction" : "dir");
@@ -4041,17 +4041,17 @@ describe("installer", () => {
     assert.match(compactText, /quick_outline\(mode: "skeleton"\)/);
     assert.match(compactText, /Omit `startLine`\/`endLine` on unique targets/);
     assert.match(compactText, />150k/);
-    assert.match(compactText, /agy-fast-mcp --cli/);
+    assert.match(compactText, /universal-fast-mcp --cli/);
     assert.match(compactText, /no MCP\/rules/);
     assert.match(compactText, /never MCP names alone/);
 
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-rules-profile-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-rules-profile-"));
     try {
       const cacheDir = path.join(tmp, "cache");
       const targetDir = path.join(tmp, "plugin");
       const env = makeIsolatedEnv(tmp, {
-        AGY_FAST_CACHE_DIR: cacheDir,
-        AGY_FAST_RULES_PROFILE: undefined,
+        UNIVERSAL_FAST_CACHE_DIR: cacheDir,
+        UNIVERSAL_FAST_RULES_PROFILE: undefined,
       });
 
       // 1. Install with --rules-profile compact writes compact AGENTS.md + default backup and passes doctor
@@ -4098,14 +4098,14 @@ describe("installer", () => {
       // Env override mismatch shows cleanly in doctor
       const docEnvMismatch = JSON.parse(
         execFileSync(process.execPath, [INSTALL_SCRIPT, "doctor", "--target", targetDir, "--json"], {
-          env: { ...env, AGY_FAST_RULES_PROFILE: "default" },
+          env: { ...env, UNIVERSAL_FAST_RULES_PROFILE: "default" },
           encoding: "utf8",
         }),
       );
       assert.equal(docEnvMismatch.rulesProfile.installed, "compact");
       assert.equal(docEnvMismatch.rulesProfile.effective, "default");
       assert.equal(docEnvMismatch.rulesProfile.mismatch, true);
-      assert.equal(docEnvMismatch.rulesProfile.envOverride, "AGY_FAST_RULES_PROFILE");
+      assert.equal(docEnvMismatch.rulesProfile.envOverride, "UNIVERSAL_FAST_RULES_PROFILE");
 
       execFileSync(
         process.execPath,
@@ -4149,7 +4149,7 @@ describe("installer", () => {
       await fs.mkdir(path.join(compactPrimary, "rules"), { recursive: true });
       await fs.mkdir(path.join(compactPrimary, "scripts"), { recursive: true });
       await fs.mkdir(path.join(isolatedCopy, "rules"), { recursive: true });
-      await fs.writeFile(path.join(isolatedCopy, "plugin.json"), '{"name":"agy-fast"}', "utf8");
+      await fs.writeFile(path.join(isolatedCopy, "plugin.json"), '{"name":"universal-fast"}', "utf8");
       await fs.writeFile(path.join(compactPrimary, "rules", "AGENTS.md"), compactText, "utf8");
       await fs.writeFile(path.join(compactPrimary, "scripts", ".rules-default.md"), defaultSource, "utf8");
       await fs.writeFile(path.join(isolatedCopy, "rules", "AGENTS.md"), compactText, "utf8");

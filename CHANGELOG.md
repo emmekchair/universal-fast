@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `agy-fast` are documented in this file.
+All notable changes to `universal-fast` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
@@ -9,13 +9,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- **Automatic workspace `GEMINI.md` Swarm Worker CLI injection (`--swarm-rules on|off`, `AGY_FAST_SWARM_RULES`) (`src/utils/swarm-rules.ts`, `src/session-start.ts`, `scripts/install.mjs`, `install.sh`, `install.ps1`)**
-  - Added opt-in `SessionStart` injection (`--swarm-rules on`, default `off`) that writes a compact marker-fenced `<!-- agy-fast:swarm-cli:start -->` block into `<workspace>/GEMINI.md` so Antigravity Swarm workers automatically receive `agy-fast-mcp --cli` (or fallback `node "<plugin>/dist/mcp-server.mjs" --cli`) instructions even though plugins are stripped from worker sessions.
+- **Automatic workspace `GEMINI.md` Swarm Worker CLI injection (`--swarm-rules on|off`, `UNIVERSAL_FAST_SWARM_RULES`) (`src/utils/swarm-rules.ts`, `src/session-start.ts`, `scripts/install.mjs`, `install.sh`, `install.ps1`)**
+  - Added opt-in `SessionStart` injection (`--swarm-rules on`, default `off`) that writes a compact marker-fenced `<!-- universal-fast:swarm-cli:start -->` block into `<workspace>/GEMINI.md` so Antigravity Swarm workers automatically receive `universal-fast-mcp --cli` (or fallback `node "<plugin>/dist/mcp-server.mjs" --cli`) instructions even though plugins are stripped from worker sessions.
   - Git-safe by design: adds `/GEMINI.md` inside a managed block in `<gitCommonDir>/info/exclude` before creating a new `GEMINI.md` in git repositories (keeping `git status` clean and preventing accidental commits), skips git-tracked `GEMINI.md`, refuses unsafe paths (`$HOME`, filesystem root, bare temp dir, plugin dir, `~/.gemini`), symlinks, binary/UTF-16 files, and files that would exceed Antigravity's 24,000 B rule cap, surfaces tracked workspace count in `doctor`, and cleanly strips/deletes managed blocks and exclude entries on `--swarm-rules off`, `config --reset`, or `uninstall`.
-- **Compact rules preset (`--rules-profile default|compact`, `AGY_FAST_RULES_PROFILE`) (`src/utils/rules-profile.ts`, `scripts/install.mjs`, `src/utils/updater-core.ts`, #194)**
+- **Compact rules preset (`--rules-profile default|compact`, `UNIVERSAL_FAST_RULES_PROFILE`) (`src/utils/rules-profile.ts`, `scripts/install.mjs`, `src/utils/updater-core.ts`, #194)**
   - Added a ~2.5 KB compact always-on rules preset (cutting baseline rule footprint by ~68% vs. the ~8.1 KB default) with explicit Swarm/subagent CLI brief guardrails, backed up in `scripts/.rules-default.md` and preserved across upgrades and isolated copies.
-- **Claude Code upfront tool loading (`AGY_FAST_ALWAYS_LOAD`) (`src/protocol/mcp.ts`, `src/mcp-server-core.ts`, `src/utils/host-compat.ts`, #209, thanks `@Futuri-Risk`)**
-  - `tools/list` sets `_meta["anthropic/alwaysLoad"] = true` on every tool when `clientInfo.name === "claude-code"` so Claude Code loads tools immediately instead of behind tool search (staying within 1,280 bytes per definition; set `AGY_FAST_ALWAYS_LOAD=0` to opt out or `1` to force).
+- **Claude Code upfront tool loading (`UNIVERSAL_FAST_ALWAYS_LOAD`) (`src/protocol/mcp.ts`, `src/mcp-server-core.ts`, `src/utils/host-compat.ts`, #209, thanks `@Futuri-Risk`)**
+  - `tools/list` sets `_meta["anthropic/alwaysLoad"] = true` on every tool when `clientInfo.name === "claude-code"` so Claude Code loads tools immediately instead of behind tool search (staying within 1,280 bytes per definition; set `UNIVERSAL_FAST_ALWAYS_LOAD=0` to opt out or `1` to force).
 - **Workspace outline cache, ENOENT path suggestions, nested rules index & `.gitignore`-aware scanning (`src/utils/workspace-cache.ts`, `src/utils/snapshot.ts`, `src/tools/batch-search.ts`, #198 thanks `@feriaref`; #200, #203 thanks `@AlexZander85`)**
   - Added outline caching reused across `quick_outline`, `read_slices`, and `batch_search(enclosing: true)`, ENOENT nearby-path suggestions, nested workspace rule indexing, and a shared linear wildmatch `.gitignore`/`.ignore`/`.rgignore` engine across `walkFiles`, `glob`, `fuzzy`, Node fallback, and `SessionStart` `Layout`/`Workspaces` anchors.
 - **GUI Node path pinning & Windows PowerShell `.ps1` companion bin shims (`scripts/install.mjs`, `src/utils/node-path.ts`, #193 thanks `@gwx90`; #239 thanks `@elpsykongloo`)**
@@ -34,9 +34,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### 简体中文摘要（v0.4.0）
 
-- **新增工作区 `GEMINI.md` Swarm Worker CLI 自动注入（`--swarm-rules on|off`、`AGY_FAST_SWARM_RULES`）**：开启后主会话 `SessionStart` 自动向工作区根目录写入带标记块的紧凑 `agy-fast-mcp --cli` 规则（无 shim 时自动回退插件绝对路径），让不挂载插件的 Swarm Worker 开箱自动继承 CLI 路由；Git 仓库自动通过 `.git/info/exclude` 隐藏新建文件保持 `git status` 干净、跳过已跟踪的 `GEMINI.md`，具备软链/二进制/24 KB 上限/敏感目录防护，并在 `--swarm-rules off`、`config --reset` 或 `uninstall` 时自动清理受管块与 exclude 条目。
+- **新增工作区 `GEMINI.md` Swarm Worker CLI 自动注入（`--swarm-rules on|off`、`UNIVERSAL_FAST_SWARM_RULES`）**：开启后主会话 `SessionStart` 自动向工作区根目录写入带标记块的紧凑 `universal-fast-mcp --cli` 规则（无 shim 时自动回退插件绝对路径），让不挂载插件的 Swarm Worker 开箱自动继承 CLI 路由；Git 仓库自动通过 `.git/info/exclude` 隐藏新建文件保持 `git status` 干净、跳过已跟踪的 `GEMINI.md`，具备软链/二进制/24 KB 上限/敏感目录防护，并在 `--swarm-rules off`、`config --reset` 或 `uninstall` 时自动清理受管块与 exclude 条目。
 - **新增精简规则预设 `--rules-profile compact`（#194）**：常驻规则体积从 ~8.1 KB 缩减至 ~2.5 KB（降幅 ~68%），同时收紧 Swarm/Subagent `--cli` 简报引导，升级与隔离副本均完整保留默认备份。
-- **原生支持 Claude Code `alwaysLoad`（#209，感谢 `@Futuri-Risk`）**：面向 `claude-code` 客户端在 `tools/list` 自动注入 `_meta["anthropic/alwaysLoad"] = true`（支持 `AGY_FAST_ALWAYS_LOAD=0|1`），免去延迟检索工具的额外轮次。
+- **原生支持 Claude Code `alwaysLoad`（#209，感谢 `@Futuri-Risk`）**：面向 `claude-code` 客户端在 `tools/list` 自动注入 `_meta["anthropic/alwaysLoad"] = true`（支持 `UNIVERSAL_FAST_ALWAYS_LOAD=0|1`），免去延迟检索工具的额外轮次。
 - **新增 Outline 缓存、ENOENT 路径纠错、嵌套规则索引与 `.gitignore` 全链路对齐（#198 感谢 `@feriaref`；#200/#203 感谢 `@AlexZander85`）**：`quick_outline` / `read_slices` / `enclosing` 共享大纲缓存，`walkFiles`/`glob`/`fuzzy`/Node 回退与 `SessionStart` 目录树统一使用线性 wildmatch 规则。
 - **GUI Node 路径固化与 Windows `.ps1` shim（#193 感谢 `@gwx90`；#239 感谢 `@elpsykongloo`）**：自动探测并固化 Node 可执行路径（`--node-path`），并在 Windows 策略允许时生成伴生 `.ps1` shim 避免 PowerShell 管道/正则转义问题。
 - **稳定性与多端体验修复**：`run_checks` 混排溢出优先折叠通过项保真报错（#199）；`doctor` 增加 ACP 1.5.25+ eager 警告与 CLI 版本探测（#189）；子代理 `SessionStart` 跳过更新检查（#241）；修复 Sealmark 与严格 schema `null` 兼容（#206/#237）、CLI 符号退出码（#197）、Windows 单引号脚本直跑（#183/#188）、`install.ps1`/`install.sh` 参数对齐（#190）、`benchmark` CLI 统计对齐（#191）与 C 预处理器归类（#186）。
@@ -50,7 +50,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Smarter `batch_search`: `symbol`/`related`/`enclosing`, default noise exclusions, read-only `git` & engine routing (`src/tools/batch-search.ts`, `src/utils/smart-search.ts`, `src/utils/fs-utils.ts`)**
   - Added definition-first `symbol` lookup, import/test/co-change `related` discovery, and `enclosing: true` function/class expansion (#154).
   - Excluded lockfiles, `*.min.*`, and `*.map` by default across both `rg` and Node fallback (with automatic opt-in via explicit `glob` or single-file `path`), allowed read-only `git ls-tree`, and raised `contextLines` cap to `20` (#148, Closes #136).
-  - Expanded hardened read-only `git` support to `git grep`, `git rev-list`, and `git cat-file` (#156), shared bounded per-call `dirCache` in `walkFiles` (#132, thanks `@1-pluto1`), and added `AGY_FAST_SEARCH_ENGINE=auto|rg|node` routing (#172, thanks `@ngewa`).
+  - Expanded hardened read-only `git` support to `git grep`, `git rev-list`, and `git cat-file` (#156), shared bounded per-call `dirCache` in `walkFiles` (#132, thanks `@1-pluto1`), and added `UNIVERSAL_FAST_SEARCH_ENGINE=auto|rg|node` routing (#172, thanks `@ngewa`).
 - **Modular outliners, `mode: "skeleton"` & direct symbol-body slicing (`src/tools/read-slices.ts`, `src/tools/outliners/`)**
   - Added direct symbol-body reading via `read_slices` `symbols` and `--cli slice` (#105, thanks `@lnb-git`), modularized multi-language outliners across SFC/TS/Python/YAML/Go/Shell (#34, thanks `@wathing-wind`), and shipped signatures-only `quick_outline` `mode: "skeleton"`, explicit 1-line truncation summaries, and updated `5–8` batch guidance (#151, Closes #135).
 - **`run_checks` `failFast`, `CI=1` default, error hydration & single/full-mode steering (`src/tools/run-checks.ts`, `src/mcp-server-core.ts`)**
@@ -73,21 +73,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **GB18030 read-only fallback & sandbox `EACCES` hints (`src/utils/fs-utils.ts`, `src/benchmark-core.ts`, #155, Closes #137)**
   - Added strict UTF-8 → `gb18030` read-only fallback with encoding labels (keeping `apply_edits` rejecting non-UTF-8 writes) and explicit sandbox `EACCES`/`EPERM` skip hints in `benchmark`.
 - **Windows execution, Hub `cwd`, ACP copy, updater checksum gate & CLI hardening (`src/utils/exec-utils.ts`, `src/utils/mcp-cwd.ts`, `src/utils/updater-core.ts`, `scripts/install.mjs`, `src/cli-runner.ts`)**
-  - Hardened Windows multiline `cmd`, direct quoted args, and fail-fast PowerShell 5.1/7 routing (#163); decoupled direct `rg` discovery and hardened Hub all-absolute `cwd` fallback (#159); copied isolated ACP profiles on Windows instead of NTFS junctions (#158); enforced `AGY_FAST_REQUIRE_CHECKSUMS=1` and explicit `checksumsText` on untagged/`main` refs and stripped mixed-case `AGY_FAST_TOOLS` on Windows in `verifyStagedPlugin` (#178, thanks `@UnnamedPeople-Chin`); recovered stringified JSON command objects in `run_checks` (#124, thanks `@star-dino`); and hardened CLI exit codes, `--` modifiers, duplicate `--path`, and `--regex`/`--pattern` mix-ups (#99, thanks `@1-pluto1`; #157).
+  - Hardened Windows multiline `cmd`, direct quoted args, and fail-fast PowerShell 5.1/7 routing (#163); decoupled direct `rg` discovery and hardened Hub all-absolute `cwd` fallback (#159); copied isolated ACP profiles on Windows instead of NTFS junctions (#158); enforced `UNIVERSAL_FAST_REQUIRE_CHECKSUMS=1` and explicit `checksumsText` on untagged/`main` refs and stripped mixed-case `UNIVERSAL_FAST_TOOLS` on Windows in `verifyStagedPlugin` (#178, thanks `@UnnamedPeople-Chin`); recovered stringified JSON command objects in `run_checks` (#124, thanks `@star-dino`); and hardened CLI exit codes, `--` modifiers, duplicate `--path`, and `--regex`/`--pattern` mix-ups (#99, thanks `@1-pluto1`; #157).
 - **TOML table anchoring in `SessionStart` snapshot (`src/utils/snapshot.ts`, #179, thanks `@UnnamedPeople-Chin`)**
   - Anchored `pyproject.toml` `[tool.*]` and `Cargo.toml` `[workspace]` regexes to line-start TOML table headers, eliminating false positives from prefix-sharing tables (`uvicorn`, `uvloop`, `pytest-cov`) and comments.
 
 ### Documentation
 
 - **Termux compatibility guide & 4-language README sync (`docs/TERMUX.md`, `README*.md`, `scripts/install.mjs`, `src/utils/updater-core.ts`)**
-  - Added `docs/TERMUX.md` for running `agy-fast` in Termux on Android (#174, thanks `@ngewa`), registered it in installer/updater optional file lists, documented `swarm-brief` (`--tools`, `--profile`, `--target`) and `AGY_FAST_SEARCH_ENGINE` across all 4 READMEs, and synced `main` README updates (#164–#167).
+  - Added `docs/TERMUX.md` for running `universal-fast` in Termux on Android (#174, thanks `@ngewa`), registered it in installer/updater optional file lists, documented `swarm-brief` (`--tools`, `--profile`, `--target`) and `UNIVERSAL_FAST_SEARCH_ENGINE` across all 4 READMEs, and synced `main` README updates (#164–#167).
 
 ### 简体中文摘要（v0.3.5）
 
-- **`batch_search` 智能化与健壮性全面升级（#154、#148 Closes #136、#156、#132、#172、#173、#35）**：新增 `symbol` 定义优先检索、`related` 关联发现与 `enclosing: true` 上下文展开；默认跳过 lockfile / `*.min.*` / `*.map`（显式 `glob` 或单文件 `path` 自动放行），扩展只读 `git ls-tree`/`grep`/`rev-list`/`cat-file` 与 `contextLines <= 20`；新增 `walkFiles` 并发共享 `dirCache`（#132 感谢 `@1-pluto1`）、`AGY_FAST_SEARCH_ENGINE=auto|rg|node` 引擎路由与断链/多语言 `EACCES`/`EPERM` 部分结果保护（#172/#173 感谢 `@ngewa`）。
+- **`batch_search` 智能化与健壮性全面升级（#154、#148 Closes #136、#156、#132、#172、#173、#35）**：新增 `symbol` 定义优先检索、`related` 关联发现与 `enclosing: true` 上下文展开；默认跳过 lockfile / `*.min.*` / `*.map`（显式 `glob` 或单文件 `path` 自动放行），扩展只读 `git ls-tree`/`grep`/`rev-list`/`cat-file` 与 `contextLines <= 20`；新增 `walkFiles` 并发共享 `dirCache`（#132 感谢 `@1-pluto1`）、`UNIVERSAL_FAST_SEARCH_ENGINE=auto|rg|node` 引擎路由与断链/多语言 `EACCES`/`EPERM` 部分结果保护（#172/#173 感谢 `@ngewa`）。
 - **大纲、切片与 `read_file` 规则全面提效（#105、#34、#151 Closes #135、#168 Closes #152）**：`read_slices` 支持 `symbols` 直读函数/类体（#105 感谢 `@lnb-git`）与多语言模块化大纲（#34 感谢 `@wathing-wind`）；`quick_outline` 新增签名 `mode: "skeleton"`、1 行截断摘要并将推荐批次下调为 `5–8`（#151）；`rules/AGENTS.md` 拆分 `<=800` 行整文件读与 `<=200` 精准 / `400–800` 连续切片，消除中等文件跨轮分段回读（#168 感谢 `@UnnamedPeople-Chin`）。
 - **`run_checks` 与 Swarm CLI 易用性升级（#133、#161、#150、#175 Closes #169、#170、#176）**：`run_checks` 新增 `failFast` 中断（#133）、默认 `CI=1` 与 watch 超时提示（#161）、失败错误聚合与 exit-0 信号提示（#150），并收紧工具描述与轻提示将单命令/stdout 探测引导回 `run_command`（#175 感谢 `@UnnamedPeople-Chin`）；新增 `< 1 KB` `swarm-brief` 生成器（#170 感谢 `@f22363712-dotcom`）以及 `--cli` 的 `--json-b64` 和 `--cli edit` 内联 `--path`/`--old`/`--new` 参数（#176 感谢 `@UnnamedPeople-Chin`）。
-- **安装器、Windows/GB18030/Termux 兼容与 `benchmark` 诊断（#153、#162、#125、#134、#149、#155 Closes #137、#158–#163、#178、#179、#126、#131、#177 Closes #171、#174）**：新增 `--profile full|readonly|minimal`、`--spill` 持久化、`doctor --json` 与 `rules/*.local.md` 体检（#125/#134）；`SessionStart` 补齐目录缓存、`Env` 锚点、`git status -uno` 超时降级与 `pyproject.toml`/`Cargo.toml` 表头锚定防误报（#149/#179）；`readTextFile()` 补齐 GB18030 只读回退并保持 `apply_edits` UTF-8 护栏；加固 Windows 多行 `cmd`/PowerShell 路由、ACP 目录复制以及更新器无 tag/`main` 渠道校验与大小写 `AGY_FAST_TOOLS` 清理（#178）；`benchmark` 新增相对时间窗、按会话类型分表与双条件量率 `Actionable Diagnostics`（#177 感谢 `@UnnamedPeople-Chin`）；新增 Android Termux 指南 `docs/TERMUX.md`（#174 感谢 `@ngewa`）。
+- **安装器、Windows/GB18030/Termux 兼容与 `benchmark` 诊断（#153、#162、#125、#134、#149、#155 Closes #137、#158–#163、#178、#179、#126、#131、#177 Closes #171、#174）**：新增 `--profile full|readonly|minimal`、`--spill` 持久化、`doctor --json` 与 `rules/*.local.md` 体检（#125/#134）；`SessionStart` 补齐目录缓存、`Env` 锚点、`git status -uno` 超时降级与 `pyproject.toml`/`Cargo.toml` 表头锚定防误报（#149/#179）；`readTextFile()` 补齐 GB18030 只读回退并保持 `apply_edits` UTF-8 护栏；加固 Windows 多行 `cmd`/PowerShell 路由、ACP 目录复制以及更新器无 tag/`main` 渠道校验与大小写 `UNIVERSAL_FAST_TOOLS` 清理（#178）；`benchmark` 新增相对时间窗、按会话类型分表与双条件量率 `Actionable Diagnostics`（#177 感谢 `@UnnamedPeople-Chin`）；新增 Android Termux 指南 `docs/TERMUX.md`（#174 感谢 `@ngewa`）。
 
 ---
 
@@ -96,18 +96,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Security & Reliability
 
 - **Notify-only background update checks by default (`src/utils/updater-core.ts`, `scripts/install.mjs`)**
-  - Changed the default `autoUpdate` mode from `auto` to `notify` so background checks only inspect GitHub release tags and surface a one-time session notice without silently replacing local executable files (`dist/*.mjs` / `rules/AGENTS.md`). Users who want background auto-apply can opt in explicitly via `config --auto-update auto` or `AGY_FAST_AUTO_UPDATE=auto` (existing explicit `config.json` preferences are preserved).
+  - Changed the default `autoUpdate` mode from `auto` to `notify` so background checks only inspect GitHub release tags and surface a one-time session notice without silently replacing local executable files (`dist/*.mjs` / `rules/AGENTS.md`). Users who want background auto-apply can opt in explicitly via `config --auto-update auto` or `UNIVERSAL_FAST_AUTO_UPDATE=auto` (existing explicit `config.json` preferences are preserved).
 - **Default workspace `cwd` write boundary for `apply_edits` & Plan Mode guard (`src/tools/apply-edits.ts`, `rules/AGENTS.md`, `scripts/install.mjs`)**
-  - Rejected `apply_edits` file writes and `verify.cwd` targets that escape workspace `cwd` (including `../`, out-of-workspace absolute paths, and symlink/directory-symlink escapes) by default with `0` files modified, while preserving in-workspace symlinks and `..hidden` filenames and supporting explicit opt-out via `AGY_FAST_ALLOW_OUTSIDE_CWD=1` (`0 B` MCP schema cost).
+  - Rejected `apply_edits` file writes and `verify.cwd` targets that escape workspace `cwd` (including `../`, out-of-workspace absolute paths, and symlink/directory-symlink escapes) by default with `0` files modified, while preserving in-workspace symlinks and `..hidden` filenames and supporting explicit opt-out via `UNIVERSAL_FAST_ALLOW_OUTSIDE_CWD=1` (`0 B` MCP schema cost).
   - Explicitly instructed agents in `rules/AGENTS.md` and `mcp-config --rules` never to invoke `apply_edits` (or write-side `run_checks`) during read-only Plan Mode.
 - **Anti-tag-hijacking, `SHA256SUMS.txt` integrity checks, SLSA provenance & pinned Action SHAs (`src/utils/updater-core.ts`, `scripts/install.mjs`, `.github/workflows/release.yml`, `.github/workflows/ci.yml`, `.gitattributes`, `SECURITY.md`, `CONTRIBUTING.md`)**
-  - Fixed annotated-tag commit SHA peeling (`git ls-remote --tags` + `^{}` resolution in `pickLatestSemverTag`), persisted `knownTagCommits` in `update-state.json` to hard-refuse force re-tagged / hijacked release tags (even under `--force`, with safe pre-`v0.3.4` unpeeled annotated tag object SHA migration), verified cloned `stagingDir` `HEAD` equals the observed commit SHA fail-closed (blocking fetch-time TOCTOU hijacking), enforced LF checkouts (`-c core.autocrlf=false -c core.eol=lf` + root `.gitattributes`) so Windows hosts with default `core.autocrlf=true` match Linux-generated `SHA256SUMS.txt` digests verified via constant-time `timingSafeEqual` (strict opt-in via `AGY_FAST_REQUIRE_CHECKSUMS=1`), and printed target commit SHA + GitHub compare diff URL in `update --prompt` / `update --check`.
+  - Fixed annotated-tag commit SHA peeling (`git ls-remote --tags` + `^{}` resolution in `pickLatestSemverTag`), persisted `knownTagCommits` in `update-state.json` to hard-refuse force re-tagged / hijacked release tags (even under `--force`, with safe pre-`v0.3.4` unpeeled annotated tag object SHA migration), verified cloned `stagingDir` `HEAD` equals the observed commit SHA fail-closed (blocking fetch-time TOCTOU hijacking), enforced LF checkouts (`-c core.autocrlf=false -c core.eol=lf` + root `.gitattributes`) so Windows hosts with default `core.autocrlf=true` match Linux-generated `SHA256SUMS.txt` digests verified via constant-time `timingSafeEqual` (strict opt-in via `UNIVERSAL_FAST_REQUIRE_CHECKSUMS=1`), and printed target commit SHA + GitHub compare diff URL in `update --prompt` / `update --check`.
   - Pinned all GitHub Actions in `ci.yml` and `release.yml` to immutable 40-char commit SHAs, enforced `package-lock.json` and `SERVER_VERSION` parity in `release.yml`, added `SHA256SUMS.txt` release assets + `actions/attest-build-provenance` SLSA attestations, added an opt-in zero-token npm OIDC `--provenance` publish job (`vars.NPM_TRUSTED_PUBLISHING == 'true'`), and expanded `SECURITY.md` with a 2-minute independent supply-chain audit guide.
 
 ### Added
 
 - **Opt-in `--bin-shim` / `--bin-shim-dir` CLI shims (`scripts/install.mjs`, `test/bin-shim.test.ts`, #111, thanks `@1-pluto1`, Closes #96)**
-  - Added opt-in `--bin-shim` / `--bin-shim-dir <dir>` installation support creating `agy-fast` and `agy-fast-mcp` shims on `PATH` (POSIX symlinks + Windows `.cmd` trampolines supporting non-ASCII paths), with ownership safety guards and full `doctor` / `update` / `uninstall` lifecycle wiring.
+  - Added opt-in `--bin-shim` / `--bin-shim-dir <dir>` installation support creating `universal-fast` and `universal-fast-mcp` shims on `PATH` (POSIX symlinks + Windows `.cmd` trampolines supporting non-ASCII paths), with ownership safety guards and full `doctor` / `update` / `uninstall` lifecycle wiring.
 - **Compact 1-line trailing pass summaries in `run_checks` (`src/tools/run-checks.ts`, `src/utils/output-filter.ts`, `src/mcp-server-core.ts`, #112, thanks `@1-pluto1`, Closes #59)**
   - Preserved compact 1-line trailing pass summaries (test counts, build/typecheck output summaries) in `run_checks` `compact` mode with water-fill shrinking and spill integration within the `8,800 B` UTF-8 budget.
 - **Python decorator metadata in `quick_outline` / `read_slices` (`src/tools/read-slices.ts`, #106, thanks `@lnb-git`)**
@@ -142,9 +142,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - Added `<1 ms` pure-`stat` detection in `SessionStart` (`detectOversizedWorkspaceRuleFiles` / `formatRuleLimitNotice`) warning only when a workspace rule file exceeds Antigravity's `24,000 B` silent truncation cap (`rules.go:736` on Desktop `v2.34–v2.36` / CLI `v1.5.x`, `0 B` overhead otherwise).
   - Extended explicit `doctor` with read-only `24,000 B` rule-cap checks and Desktop/CLI MCP schema size + disabled-plugin residue checks.
   - Extended `benchmark` with Turn-1 main-session baseline context, visible thinking-summary empty rate vs. estimated hidden reasoning tokens, solo `update_steps`/`update_focus` turn tracking, and `compare --surfaces` (Desktop 2.0 vs. CLI).
-  - Tightened `rules/AGENTS.md` (with explicit Antigravity `Desktop v2.34–v2.36 / CLI v1.5.x` applicability annotations) to warn against mid-session model/effort/Plan-Mode toggling and solo UI-progress turns, and published a sanitized empirical audit report covering the 3-tier official safety monitor (`agy_tool_safety` → `sir_flash_lite` → `severe_internal_risks_agy`) and `agy-fast`'s compliant batching advantages.
+  - Tightened `rules/AGENTS.md` (with explicit Antigravity `Desktop v2.34–v2.36 / CLI v1.5.x` applicability annotations) to warn against mid-session model/effort/Plan-Mode toggling and solo UI-progress turns, and published a sanitized empirical audit report covering the 3-tier official safety monitor (`agy_tool_safety` → `sir_flash_lite` → `severe_internal_risks_agy`) and `universal-fast`'s compliant batching advantages.
 - **Transparent trade-offs, security boundaries, 628-session Prompt Cache alignment audit & community Awesome Acknowledgments (`README.md`, `README.zh-CN.md`, `README.zh-TW.md`, `README.ja.md`, `docs/ANALYSIS_REPORT*.md`)**
-  - Clarified that while Antigravity's Git/filesystem modified-files list and Git diff viewer work normally, `apply_edits` writes via the external MCP Node process and does not attach to built-in `edit_file` per-step inline diff cards or tool-level checkpoints; explicitly noted `quick_outline` is a zero-dep regex/lexical heuristic index (not a full AST/LSP); added a candid trade-offs FAQ covering least-privilege read-only mode (`--tools batch_search,quick_outline,read_slices`), `--project` per-repo installation for non-coding chat hygiene, and `notify`-by-default update security; added 628-session Prompt Cache prefix alignment tables (including parallel image + text turns); and added a bottom Acknowledgments section featuring community Awesome lists that curated `agy-fast`.
+  - Clarified that while Antigravity's Git/filesystem modified-files list and Git diff viewer work normally, `apply_edits` writes via the external MCP Node process and does not attach to built-in `edit_file` per-step inline diff cards or tool-level checkpoints; explicitly noted `quick_outline` is a zero-dep regex/lexical heuristic index (not a full AST/LSP); added a candid trade-offs FAQ covering least-privilege read-only mode (`--tools batch_search,quick_outline,read_slices`), `--project` per-repo installation for non-coding chat hygiene, and `notify`-by-default update security; added 628-session Prompt Cache prefix alignment tables (including parallel image + text turns); and added a bottom Acknowledgments section featuring community Awesome lists that curated `universal-fast`.
 
 ### 简体中文摘要（v0.3.4）
 
@@ -161,7 +161,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - **Zero-dep spill-on-overflow at tool boundaries (`src/utils/spill.ts`, `src/tools/run-checks.ts`, `src/tools/apply-edits.ts`, `src/tools/batch-search.ts`, #113, thanks `@1-pluto1`, Closes #80)**
-  - When `run_checks`, `apply_edits` inline `verify`, or `batch_search` exceeds the inline `<= 8,800 B` UTF-8 budget, full untruncated output is now automatically saved to a private `0o700`/`0o600` spill file under `<cache>/spills/` (capped at 2 MiB/file with 20-file FIFO rotation, strict symlink/owner guards, and a trailing `Full output saved:` footer preserved even when paired with passing `diff: true`; disable via `AGY_FAST_SPILL=0`/`off`).
+  - When `run_checks`, `apply_edits` inline `verify`, or `batch_search` exceeds the inline `<= 8,800 B` UTF-8 budget, full untruncated output is now automatically saved to a private `0o700`/`0o600` spill file under `<cache>/spills/` (capped at 2 MiB/file with 20-file FIFO rotation, strict symlink/owner guards, and a trailing `Full output saved:` footer preserved even when paired with passing `diff: true`; disable via `UNIVERSAL_FAST_SPILL=0`/`off`).
 - **Compact `+-2`-line `diff: true` output for `apply_edits` (`src/tools/apply-edits.ts`, `src/mcp-server-core.ts`, `src/cli-runner.ts`, #78, thanks `@acrot0`)**
   - Added optional `diff: true` (and `--cli edit --diff`) emitting compact unified `+-2`-line diff hunks within leftover inline budget without crowding out applied summaries, `verify` diagnostics, or trailing spill footers.
 - **Benchmark Issue #59 hygiene, multimodal split, logical-op packing, and session-kind stratification (`src/benchmark-core.ts`, #93, thanks `@1-pluto1`)**
@@ -171,7 +171,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **`--file` / `--from-file <path>` JSON input & actionable CLI flags (`src/cli-runner.ts`, `src/benchmark-core.ts`)**
   - Added `--file` / `--from-file <path>` JSON payload input (with bounded `fs.open` reads, UTF-8 BOM tolerance, UTF-16 BOM guidance, regular-file validation, duplicate/mixed-flag rejection, and normalized `~/` / relative `--cwd` resolution) across `--cli` subcommands, silently aliased `--query`/`-q` → `--pattern` and `--paths` → `--path` in `--cli search`, fixed `--context <0..10>` usage text, and appended a 1-line `Valid flags:` list to `Unknown option` errors.
 - **Trilingual documentation sync, eager `toolSummary` / portable MCP docs & long-SSE proxy templates (`README.md`, `README.zh-CN.md`, `README.zh-TW.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/ANALYSIS_REPORT*.md`, #91 thanks `@Komorebi-GZM`, #95 thanks `@1-pluto1`)**
-  - Documented Antigravity eager `toolSummary` requirements and canonical `npx -y agy-fast mcp` / `mcp-config --rules` workflows across all three READMEs (#91), synchronized trilingual READMEs, CI/security metadata, and analysis reports (#95), and added copyable static-TCP routing templates (Clash/Mihomo `prepend-rules:` Merge Override, Surge, sing-box) for Antigravity API endpoints to prevent mid-stream `unexpected EOF` / `broken pipe` drops without touching third-party proxy configs.
+  - Documented Antigravity eager `toolSummary` requirements and canonical `npx -y universal-fast mcp` / `mcp-config --rules` workflows across all three READMEs (#91), synchronized trilingual READMEs, CI/security metadata, and analysis reports (#95), and added copyable static-TCP routing templates (Clash/Mihomo `prepend-rules:` Merge Override, Surge, sing-box) for Antigravity API endpoints to prevent mid-stream `unexpected EOF` / `broken pipe` drops without touching third-party proxy configs.
 
 ### Performance & Reliability
 
@@ -200,10 +200,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### 简体中文摘要（v0.3.3）
 
-- **工具边界零依赖超限溢写（#113 感谢 `@1-pluto1`，Closes #80）**：`run_checks`、`apply_edits` 内联 `verify`（含 `diff: true` 通过时保持 footer 末尾锚定）与 `batch_search` 超出 `8.8 KB` 内联上限时，自动将完整输出写入私有 `0o700`/`0o600` 缓存文件（单文件上限 2 MiB、20 份 FIFO 轮转、严格防 symlink/越权校验），并在末尾附带 `Full output saved:` 路径提示（可通过 `AGY_FAST_SPILL=0`/`off` 关闭）。
+- **工具边界零依赖超限溢写（#113 感谢 `@1-pluto1`，Closes #80）**：`run_checks`、`apply_edits` 内联 `verify`（含 `diff: true` 通过时保持 footer 末尾锚定）与 `batch_search` 超出 `8.8 KB` 内联上限时，自动将完整输出写入私有 `0o700`/`0o600` 缓存文件（单文件上限 2 MiB、20 份 FIFO 轮转、严格防 symlink/越权校验），并在末尾附带 `Full output saved:` 路径提示（可通过 `UNIVERSAL_FAST_SPILL=0`/`off` 关闭）。
 - **`apply_edits` 紧凑差异 `diff: true`、批次报错可操作化与行号微漂移自动纠偏（#78 感谢 `@acrot0`；#100 感谢 `@iazrael`）**：新增可选 `+-2` 行紧凑 `diff: true`；优化 `bestEffort` 重试提示与 EOF `startLine` 诊断并修复 0 字节文件行号计数；非 `replaceAll` 且全文件存在唯一精确匹配、偏移 `≤ 50` 行且行号合法无重叠时自动应用并标注 `auto-shifted L...->L...`（`0 B` Schema 成本）。
 - **`walkFiles` 预算截断保底与双平台安装/测试/CI 加固（#108、#107 感谢 `@1-pluto1`）**：`walkFiles` 触发 `maxDirs` 或超时预算时保留连续 DFS 已扫描结果；`install.sh` 与 `install.ps1` 均支持 `mcp`/`mcp-config` 直通、`plugin.json` 身份校验（阻止 `irm | iex` 误执行工作区同名脚本）与空 `HOME`/`USERPROFILE` 防护；`scripts/test.mjs` 隔离宿主环境变量；CI 新增 Windows `install.ps1` PowerShell AST 校验。
-- **常驻规则瘦身 ~26% + v2.36 路由、前端读图分级与三语文档同步（#97/#95 感谢 `@1-pluto1`；#91 感谢 `@Komorebi-GZM`）**：将 `rules/AGENTS.md` 从 `8,466 B`（`v0.3.2`）精简至 `6,236 B`；单文件 `quick_outline` 门槛上调至 `>800` 行对齐免审 `read_file`，抑制低效 `batch=1` 调用并强调唯一代码块免传行号与溢写文件读取指引；Rule 3 改为按上下文与场景分级（`<150k` 允许前端直读 1–2 张像素级 UI/设计稿截图，`>150k` 或批量巡检/OCR 仍委派纯文本子代理）；同步三语 README/分析报告、急加载 `toolSummary` 与标准 `npx -y agy-fast mcp` 文档，并新增 Clash/Mihomo `prepend-rules:`、Surge 与 sing-box 长 SSE 静态分流模板及 v2.36 4x/安全复审 FAQ。
+- **常驻规则瘦身 ~26% + v2.36 路由、前端读图分级与三语文档同步（#97/#95 感谢 `@1-pluto1`；#91 感谢 `@Komorebi-GZM`）**：将 `rules/AGENTS.md` 从 `8,466 B`（`v0.3.2`）精简至 `6,236 B`；单文件 `quick_outline` 门槛上调至 `>800` 行对齐免审 `read_file`，抑制低效 `batch=1` 调用并强调唯一代码块免传行号与溢写文件读取指引；Rule 3 改为按上下文与场景分级（`<150k` 允许前端直读 1–2 张像素级 UI/设计稿截图，`>150k` 或批量巡检/OCR 仍委派纯文本子代理）；同步三语 README/分析报告、急加载 `toolSummary` 与标准 `npx -y universal-fast mcp` 文档，并新增 Clash/Mihomo `prepend-rules:`、Surge 与 sing-box 长 SSE 静态分流模板及 v2.36 4x/安全复审 FAQ。
 - **Swarm `--cli` 防呆增强、动态截断提示与全绝对路径免 `cwd` 误报**：`--cli` 新增 `--file` / `--from-file <path>` JSON 输入（有界安全读取、UTF-8 BOM 兼容、Windows UTF-16 BOM 提示与相对 `--cwd` 归一化），静默兼容 `--query`/`-q` 与 `--paths` 并附带 1 行 `Valid flags:` 提示；`batch_search` / `run_checks` 截断自动附带紧凑调优提示；无 `roots/list` 宿主在全部路径均为显式绝对路径时免报 `'cwd' is required`。
 - **多实例更新隔离与 `SessionStart`/PowerShell 加固（#101 感谢 `@1-pluto1`；#81 感谢 `@yzd05`）**：按规范安装目录隔离自动更新状态与锁文件（兼容 Windows 8.3 路径）；优先采用有效 `workspacePaths` 并在 Windows 下透传 PowerShell `-NoProfile`。
 - **`benchmark` 指标升级与 `doctor` 存储盘点（#93 感谢 `@1-pluto1`）**：新增 Issue #59 专项指标（`run_checks` 规范度、工具/用户多模态拆分、逻辑操作打包率与 `main/subagent/swarm` 会话分层），同时修复首位 `update_focus`/`update_steps` 导致的 `streamWaitSec` 虚高并新增 `>=300k` 上下文、长 SSE（`>=60s / >=120s`）与网络断流指标；显式 `doctor` 新增只读并发限时本地存储盘点（覆盖 `antigravity*`、ACP 与 T3）。
@@ -214,10 +214,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- **Selective tool exposure (`--tools` / `AGY_FAST_TOOLS`), minimal JSON Schema subset switch, and portable MCP entrypoints (`src/mcp-server-core.ts`, `src/mcp-server.ts`, `scripts/build.mjs`, `scripts/install.mjs`, `package.json`, #64, thanks `@acrot0`, Refs #61, #74)**
-  - Added `--tools <list>` / `AGY_FAST_TOOLS` so standalone MCP hosts can expose only the needed tool subset (e.g. `batch_search,quick_outline,run_checks`) and cut fixed schema token overhead, while rejecting excluded tools with `-32602` and isolating ambient `AGY_FAST_TOOLS` in installer/updater/stress smoke checks.
-  - Added `--schema-compat <standard|minimal>` / `AGY_FAST_SCHEMA_COMPAT=minimal` to recursively strip numeric/array range constraint keywords (`minimum`/`maximum`/`minItems`/`maxItems`) for strict JSON Schema subset hosts (preserving property names such as `batch_search.queries[].pattern` and keeping all runtime validation unchanged).
-  - Added executable `#!/usr/bin/env node` shebang to `dist/mcp-server.mjs`, exposed `agy-fast-mcp` in `package.json` `bin` (with public npmjs `publishConfig`), and added `agy-fast mcp [args...]` in-process passthrough in `scripts/install.mjs`.
+- **Selective tool exposure (`--tools` / `UNIVERSAL_FAST_TOOLS`), minimal JSON Schema subset switch, and portable MCP entrypoints (`src/mcp-server-core.ts`, `src/mcp-server.ts`, `scripts/build.mjs`, `scripts/install.mjs`, `package.json`, #64, thanks `@acrot0`, Refs #61, #74)**
+  - Added `--tools <list>` / `UNIVERSAL_FAST_TOOLS` so standalone MCP hosts can expose only the needed tool subset (e.g. `batch_search,quick_outline,run_checks`) and cut fixed schema token overhead, while rejecting excluded tools with `-32602` and isolating ambient `UNIVERSAL_FAST_TOOLS` in installer/updater/stress smoke checks.
+  - Added `--schema-compat <standard|minimal>` / `UNIVERSAL_FAST_SCHEMA_COMPAT=minimal` to recursively strip numeric/array range constraint keywords (`minimum`/`maximum`/`minItems`/`maxItems`) for strict JSON Schema subset hosts (preserving property names such as `batch_search.queries[].pattern` and keeping all runtime validation unchanged).
+  - Added executable `#!/usr/bin/env node` shebang to `dist/mcp-server.mjs`, exposed `universal-fast-mcp` in `package.json` `bin` (with public npmjs `publishConfig`), and added `universal-fast mcp [args...]` in-process passthrough in `scripts/install.mjs`.
 - **Standard MCP config snippet generator & host-agnostic rules template (`scripts/install.mjs`, #72, thanks `@acrot0`, Refs #61, #74)**
   - Added `mcp-config` subcommand supporting `--host <mcp-only|json|generic|antigravity>`, `--tools <list>`, `--schema-compat=minimal`, `--tool-loading eager|lazy`, and `--rules` for generating standard JSON snippets, strict-validated Antigravity `mcp_config.json`, and trimmed host-agnostic routing rules.
 - **Zero-schema-cost boundary coercion & 1-line validation examples (`src/utils/arg-validation.ts`, `src/tools/*.ts`, #77, thanks `@acrot0`, Refs #74)**
@@ -243,22 +243,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Reject `apply_edits` hunk edits on non-UTF-8 files (`src/tools/apply-edits.ts`, #68, thanks `@ErrantSnow`)**
   - Validated raw file bytes with Node's SIMD `isUtf8()` before applying hunks so non-UTF-8 legacy encodings are never silently corrupted with `\uFFFD`, while keeping UTF-8 BOM/CJK/CRLF and `create+overwrite: true` intact.
 - **Windows `EBUSY` atomic in-place installer/updater fallback & dev-source updates (`scripts/install.mjs`, `src/utils/updater-core.ts`, #69, thanks `@acrot0`, Fixes #65)**
-  - Added atomic in-place file swap fallback when Windows holds directory locks on `plugins/agy-fast`, evacuated targets via atomic rename into dot-prefixed trash before deletion, wrapped `uninstall` lock errors cleanly, and allowed dev-source `plugins/agy-fast` directories to update safely.
+  - Added atomic in-place file swap fallback when Windows holds directory locks on `plugins/universal-fast`, evacuated targets via atomic rename into dot-prefixed trash before deletion, wrapped `uninstall` lock errors cleanly, and allowed dev-source `plugins/universal-fast` directories to update safely.
 - **Nested workspace `git status` scoping & timeout/rename hardening (`src/utils/snapshot.ts`, #79, thanks `@lymTudou`)**
   - Scoped `SessionStart` `git status` to nested workspaces, skipped enclosing repos that do not track them, distinguished `rev-parse` timeouts from unborn `HEAD`, guarded `" -> "` splitting to `R`/`C` rename/copy entries, and resolved canonical git entries for branch reads.
 - **Compact test-failure header preservation in `output-filter` (`src/utils/output-filter.ts`, #73, thanks `@ErrantSnow`)**
   - Preserved failing test headers (`not ok`, `✖`/`✕`/`✘`/`✗`/`×`, Jest `●` while excluding benign `● Console` and Next.js build bullets) and colon-scoped monorepo prefixes when compacting test logs.
 - **Hermetic, Windows-compatible test runner (`scripts/test.mjs`, `test/*.test.ts`, #70, thanks `@acrot0`; #89, thanks `@lymTudou`)**
-  - Isolated Windows non-admin `EPERM` symlink tests, gated `--test-concurrency` on Node `>=20.10.0`, stripped `NODE_USE_ENV_PROXY`, and isolated every `npm test` run inside a temporary `HOME` with `GIT_CONFIG_NOSYSTEM=1` and scrubbed `GIT_CONFIG_*`/`AGY_FAST_*` env vars.
+  - Isolated Windows non-admin `EPERM` symlink tests, gated `--test-concurrency` on Node `>=20.10.0`, stripped `NODE_USE_ENV_PROXY`, and isolated every `npm test` run inside a temporary `HOME` with `GIT_CONFIG_NOSYSTEM=1` and scrubbed `GIT_CONFIG_*`/`UNIVERSAL_FAST_*` env vars.
 
 ### 简体中文摘要（v0.3.2）
 
-- **按需暴露工具（`--tools`）、精简 Schema 子集与可移植 MCP 入口（#64 感谢 `@acrot0`，Refs #61/#74）**：新增 `--tools` / `AGY_FAST_TOOLS` 裁剪工具集合；新增 `--schema-compat=minimal` / `AGY_FAST_SCHEMA_COMPAT=minimal` 剥离数值/数组范围关键字以适配严格 JSON Schema 子集宿主（运行时校验不变）；为 `dist/mcp-server.mjs` 补齐 shebang、`package.json` 新增 `agy-fast-mcp` 入口与官方 npmjs `publishConfig`，`install.mjs` 新增进程内 `mcp` 透传子命令。
+- **按需暴露工具（`--tools`）、精简 Schema 子集与可移植 MCP 入口（#64 感谢 `@acrot0`，Refs #61/#74）**：新增 `--tools` / `UNIVERSAL_FAST_TOOLS` 裁剪工具集合；新增 `--schema-compat=minimal` / `UNIVERSAL_FAST_SCHEMA_COMPAT=minimal` 剥离数值/数组范围关键字以适配严格 JSON Schema 子集宿主（运行时校验不变）；为 `dist/mcp-server.mjs` 补齐 shebang、`package.json` 新增 `universal-fast-mcp` 入口与官方 npmjs `publishConfig`，`install.mjs` 新增进程内 `mcp` 透传子命令。
 - **标准 `mcp-config` 片段生成与通用精简规则（#72，感谢 `@acrot0`）**：新增 `mcp-config` 子命令，支持标准 JSON、通过严格校验的原生 Antigravity 配置与按 `--tools` 裁剪的宿主无关路由规则。
 - **零 Schema 成本入口容错与 1 行报错示例（#77，感谢 `@acrot0`，Refs #74）**：`paths`/`outlines`/`lineRanges` 支持干净裸字符串自动包数组，`apply_edits` 内部静默兼容 `oldText`/`newText` 别名（冲突显式报错且严守 `8,800 B` 上限），校验报错附带 1 行最小合法 JSON `Example:`。
 - **繁體中文 README（#87，感谢 `@popuchoco`）**：新增 `README.zh-TW.md` 并同步纳入打包、安装器与自动更新清单。
 - **防卡死预算、流式基准解析与规则/门禁优化（#49 感谢 `@wathing-wind`；#86 感谢 `@liuye0209`；Refs #83/#59）**：为 `walkFiles`/`batch_search` 加上时间与目录数上限、将 MCP 预算收紧至 `150 s`、`contextLines` 上限提至 `10`；`benchmark` 改为逐行流式解析 JSONL；优化 `rules/AGENTS.md`；新增零依赖、`bin` 打包与 `512 KB` 产物体积确定性门禁。
-- **Windows 与核心稳定性六连修（#76 感谢 `@BLACK-BIRTHDAY`；#68/#73 感谢 `@ErrantSnow`；#69/#70 感谢 `@acrot0`；#79/#89 感谢 `@lymTudou`）**：Windows 未加引号 `;` 路由至 PowerShell 并修复连字符命令误判；`apply_edits` 拒改非 UTF-8 文件；Windows `EBUSY` 原子就地更新回退；嵌套工作区 `snapshot` 范围与超时/重命名加固；`output-filter` 紧凑模式保留失败测试标题；测试运行器全面隔离本机 `git` 配置、代理与 `AGY_FAST_*` 环境变量。
+- **Windows 与核心稳定性六连修（#76 感谢 `@BLACK-BIRTHDAY`；#68/#73 感谢 `@ErrantSnow`；#69/#70 感谢 `@acrot0`；#79/#89 感谢 `@lymTudou`）**：Windows 未加引号 `;` 路由至 PowerShell 并修复连字符命令误判；`apply_edits` 拒改非 UTF-8 文件；Windows `EBUSY` 原子就地更新回退；嵌套工作区 `snapshot` 范围与超时/重命名加固；`output-filter` 紧凑模式保留失败测试标题；测试运行器全面隔离本机 `git` 配置、代理与 `UNIVERSAL_FAST_*` 环境变量。
 
 ---
 
@@ -320,16 +320,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - Added structured `cacheMissAttribution` to `benchmark.mjs analyze` / `compare` / `--split-usage`, distinguishing true prefix misses (`activeSlowGap`, `idleOrWaitGap`, `planModeSwitch`, `errorRetry`, `asyncWakeupFast`, `modelSwitch`, `fastReplicaOrPrefixMiss`) from expected `compactionResets` and `contextDilutionTurns`, plus `>=3`-turn sustained cache collapse tracking (`sustainedCollapseRuns`, `sustainedCollapseTurns`, `maxConsecutiveMisses`).
   - Added empirically grounded edit-loop cache hygiene guidance to `rules/AGENTS.md` Rule 4 (prefer `<45s` targeted checks inside edit-verify loops; keep `<=10s` commands synchronous via `WaitMsBeforeAsync` instead of early backgrounding).
 - **Persistent `--tool-loading eager|lazy` installer option (#25)**
-  - Added `--tool-loading eager|lazy` in `scripts/install.mjs` (`install` / `config`) persisted in `~/.gemini/cache/agy-fast/config.json` and preserved across auto-updates for hosts or setups that need lazy loading.
+  - Added `--tool-loading eager|lazy` in `scripts/install.mjs` (`install` / `config`) persisted in `~/.gemini/cache/universal-fast/config.json` and preserved across auto-updates for hosts or setups that need lazy loading.
 - **Multi-branch CI & automated GitHub Release workflow (`.github/workflows/ci.yml`, `.github/workflows/release.yml`, `CONTRIBUTING.md`)**
   - Added cross-platform CI (`verify (ubuntu-latest)`, `verify (windows-latest)`, `stress`), `dev` + `main` branching guide, PR template, and automated `v*` tag release publishing verified against `origin/main`, `package.json`, `plugin.json`, `dist/`, and `CHANGELOG.md`.
 
 ### Security & Reliability
 
 - **Trusted `hooks.json` path precedence & isolated `GEMINI_HOME` support (#30, thanks `@ErrantSnow`)**
-  - Reordered `hooks.json` plugin resolution to check `PLUGIN_ROOT` → `AGY_PLUGIN_ROOT` → `$GEMINI_HOME/config/plugins/agy-fast` → `~/.gemini/config/plugins/agy-fast` before workspace-local `.agents/plugins/agy-fast` / `.`, preventing untrusted workspaces from hijacking `SessionStart`.
+  - Reordered `hooks.json` plugin resolution to check `PLUGIN_ROOT` → `AGY_PLUGIN_ROOT` → `$GEMINI_HOME/config/plugins/universal-fast` → `~/.gemini/config/plugins/universal-fast` before workspace-local `.agents/plugins/universal-fast` / `.`, preventing untrusted workspaces from hijacking `SessionStart`.
 - **POSIX piped installer isolation (#36, thanks `@0x7b1e`)**
-  - Prevented `curl ... | sh` from inferring or executing a workspace-local decoy `scripts/install.mjs` in CWD, verifying `plugin.json` identity (`name === "agy-fast"`) before local execution and handling root-level `/install.sh` safely.
+  - Prevented `curl ... | sh` from inferring or executing a workspace-local decoy `scripts/install.mjs` in CWD, verifying `plugin.json` identity (`name === "universal-fast"`) before local execution and handling root-level `/install.sh` safely.
 - **MCP NDJSON `64 MiB` frame size cap (#42, thanks `@wathing-wind`)**
   - Enforced a `64 MiB` frame cap on NDJSON stdio framing matching `Content-Length` mode, returning `-32600`, releasing large buffers, and discarding oversized lines with `O(chunk)` memory without corrupting subsequent frames.
 - **Block accidental writes inside `.git` internal metadata (#41, thanks `@wathing-wind`)**
@@ -369,21 +369,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 
 - **Prevent silent `PLUGIN_ROOT` fallback when `cwd` is omitted without MCP `roots/list` (#22, thanks `@GoodCoder666`)**
-  - On hosts such as **Antigravity Desktop 2.0 Hub** (`--standalone --subclient_type hub`) where the MCP server starts in `~/.gemini/config/plugins/agy-fast` and the client reports no (or empty) MCP `roots/list`, omitting `cwd` or passing a relative `cwd` previously fell back to `process.cwd()` inside the plugin directory.
+  - On hosts such as **Antigravity Desktop 2.0 Hub** (`--standalone --subclient_type hub`) where the MCP server starts in `~/.gemini/config/plugins/universal-fast` and the client reports no (or empty) MCP `roots/list`, omitting `cwd` or passing a relative `cwd` previously fell back to `process.cwd()` inside the plugin directory.
   - `src/mcp-server.ts` now detects when `process.cwd()` resides inside the installed plugin directory (via `PLUGIN_ROOT`/`AGY_PLUGIN_ROOT`, standard `.gemini/.../plugins/*` / `.agents/plugins/*` paths, or runtime-only plugin installs) and immediately fails fast with an actionable `isError: true` message instructing the caller to pass the active workspace root in `cwd`, while keeping explicit `cwd`, valid MCP `roots/list`, and local dev checkouts unaffected.
   - Reinforced explicit `cwd` guidance across all 5 MCP tool schemas and `rules/AGENTS.md` Rule 6, with end-to-end regression tests in `test/mcp-protocol.test.ts`.
 
 ### Changed
 
 - **Faster default background update check interval (`12 h` → `4 h`)**
-  - Lowered `DEFAULT_CHECK_INTERVAL_HOURS` from `12` to `4` (keeping the detached `0 ms` startup design, 5-minute concurrent debounce, `git ls-remote` priority, and `AGY_FAST_UPDATE_INTERVAL_HOURS` / `config --interval` overrides) so active users receive hotfixes within half a day instead of waiting overnight.
+  - Lowered `DEFAULT_CHECK_INTERVAL_HOURS` from `12` to `4` (keeping the detached `0 ms` startup design, 5-minute concurrent debounce, `git ls-remote` priority, and `UNIVERSAL_FAST_UPDATE_INTERVAL_HOURS` / `config --interval` overrides) so active users receive hotfixes within half a day instead of waiting overnight.
 - **HOL Registry verified badge & Dependabot hygiene (#24)**
   - Moved the HOL Registry verified badge into the hero badge strip across both `README.md` and `README.zh-CN.md` using the live `metric=score` endpoint, and configured `.github/dependabot.yml` to skip pre-1.0 `esbuild` minor jumps.
 
 ### 简体中文摘要（v0.2.10）
 
-- **根治 Antigravity Desktop 2.0 Hub 漏传 `cwd` 静默回退到插件目录的问题（#22，感谢 `@GoodCoder666`）**：当宿主未通过 MCP `roots/list` 上报工作区（或返回空 `roots: []`）且 MCP 服务进程位于已安装插件目录内时，若工具调用省略 `cwd` 或传入相对路径，现立即 Fail-Fast 报错提示补传当前工作区根目录，彻底避免误搜或误改 `~/.gemini/config/plugins/agy-fast`；显式绝对路径 `cwd`、正常回报 `roots/list` 的宿主与本地开发态均零影响。
-- **后台自动更新默认检查周期由 `12 小时` 调整为 `4 小时`**：在保持 0ms 启动阻塞、5 分钟防抖与优先 `git ls-remote` 不占 GitHub API 限额的前提下，让高频迭代期的热修半天内即可无感触达（仍支持 `--interval` / `AGY_FAST_UPDATE_INTERVAL_HOURS` 自定义）。
+- **根治 Antigravity Desktop 2.0 Hub 漏传 `cwd` 静默回退到插件目录的问题（#22，感谢 `@GoodCoder666`）**：当宿主未通过 MCP `roots/list` 上报工作区（或返回空 `roots: []`）且 MCP 服务进程位于已安装插件目录内时，若工具调用省略 `cwd` 或传入相对路径，现立即 Fail-Fast 报错提示补传当前工作区根目录，彻底避免误搜或误改 `~/.gemini/config/plugins/universal-fast`；显式绝对路径 `cwd`、正常回报 `roots/list` 的宿主与本地开发态均零影响。
+- **后台自动更新默认检查周期由 `12 小时` 调整为 `4 小时`**：在保持 0ms 启动阻塞、5 分钟防抖与优先 `git ls-remote` 不占 GitHub API 限额的前提下，让高频迭代期的热修半天内即可无感触达（仍支持 `--interval` / `UNIVERSAL_FAST_UPDATE_INTERVAL_HOURS` 自定义）。
 - **HOL Registry 认证徽章对齐与 Dependabot 降噪（#24）**：将 HOL 官方认证徽章统一移至中英文 README 顶部徽章栏并修复可用端点，同时优化 `.github/dependabot.yml` 过滤规则。
 
 ---
@@ -409,7 +409,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 
 - **Windows `SessionStart` hook path mismatch across real workspaces (#17, thanks `@757530253`)**
-  - Replaced the CWD-dependent `node dist/session-start.mjs` command in `hooks.json` with a zero-metacharacter cross-platform `node -e` loader that resolves `PLUGIN_ROOT` → `AGY_PLUGIN_ROOT` → `.` → `.agents/plugins/agy-fast` → `~/.gemini/config/plugins/agy-fast` via `pathToFileURL`, fixing `Cannot find module '<WORKSPACE_ROOT>\dist\session-start.mjs'` on Windows CLI builds where `cmd /c` starts in the project workspace.
+  - Replaced the CWD-dependent `node dist/session-start.mjs` command in `hooks.json` with a zero-metacharacter cross-platform `node -e` loader that resolves `PLUGIN_ROOT` → `AGY_PLUGIN_ROOT` → `.` → `.agents/plugins/universal-fast` → `~/.gemini/config/plugins/universal-fast` via `pathToFileURL`, fixing `Cannot find module '<WORKSPACE_ROOT>\dist\session-start.mjs'` on Windows CLI builds where `cmd /c` starts in the project workspace.
 - **Lazy on-demand MCP `roots/list` handshake isolation (#17, thanks `@757530253`)**
   - Stopped emitting server-initiated `roots/list` requests inside `notifications/initialized`; `initialize → notifications/initialized → tools/list` is now 100% unidirectional, and `roots/list` is requested lazily (bounded at `1000 ms`, skipped entirely when an explicit absolute `cwd` is passed) only on the first `tools/call` that needs a workspace root.
 - **Clean Windows MCP process teardown (`0xc000013a`) (#17, thanks `@757530253`)**
@@ -435,17 +435,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added & Improved
 
 - **Eager MCP tool loading in `mcp_config.json` (#13, thanks `@kf953741`)**
-  - Enabled Antigravity's official per-tool `"eager": true` loading setting in `mcp_config.json` for all 4 tools (`batch_search`, `apply_edits`, `read_slices`, `run_checks`), registering typed native tool declarations (`mcp_agy-fast_fast_*`) upfront (~7.2 KB / ~1.9K cached input tokens total).
+  - Enabled Antigravity's official per-tool `"eager": true` loading setting in `mcp_config.json` for all 4 tools (`batch_search`, `apply_edits`, `read_slices`, `run_checks`), registering typed native tool declarations (`mcp_universal-fast_fast_*`) upfront (~7.2 KB / ~1.9K cached input tokens total).
   - Bypasses untyped lazy `call_mcp_tool` completely across both **Antigravity Desktop 2.0** and **Antigravity CLI ≥1.5.8**, eliminating nested-array serialization corruption (`edits: []` / `[null]` / `[-1]` / `[true]`) at the root cause while preserving token-saving native array `edits` (~3× fewer output tokens than double-escaped JSON strings).
-  - Updated `rules/AGENTS.md` Rule 1 & Rule 6 to invoke `mcp_agy-fast_fast_*` directly when eagerly loaded while keeping the direct lazy `call_mcp_tool` + quick-schema fallback intact for older hosts, and verified `"eager": true` persistence in `test/installer.test.ts`.
+  - Updated `rules/AGENTS.md` Rule 1 & Rule 6 to invoke `mcp_universal-fast_fast_*` directly when eagerly loaded while keeping the direct lazy `call_mcp_tool` + quick-schema fallback intact for older hosts, and verified `"eager": true` persistence in `test/installer.test.ts`.
 - **Host compatibility controller alignment for eager CLI ≥1.5.8 (`src/utils/host-compat.ts`)**
   - Capped the default `agy-cli-1.5-call-mcp-tool-empty-edits` rule at `maxVersionExclusive: "1.5.8"` so eager-capable Antigravity CLI `≥1.5.8` (including `1.5.12–1.5.14`), Desktop 2.0, IDE, and third-party hosts uniformly receive the typed native `array` `apply_edits` schema and `0` extra `SessionStart` bytes—preventing any split-brain mismatch between eager typed declarations and `SessionStart` hints.
-  - Preserved automatic JSON-string fallback for pre-eager CLI `1.5.0–1.5.7`, explicit `AGY_FAST_EDITS_FORMAT` / `config.json` overrides, dual-format runtime acceptance, and corrupted-argument circuit-breakers.
+  - Preserved automatic JSON-string fallback for pre-eager CLI `1.5.0–1.5.7`, explicit `UNIVERSAL_FAST_EDITS_FORMAT` / `config.json` overrides, dual-format runtime acceptance, and corrupted-argument circuit-breakers.
 
 ### 简体中文摘要（v0.2.8）
 
-- **启用官方 `"eager": true` 急加载彻底根治 `call_mcp_tool` 参数损坏（#13，感谢 `@kf953741`）**：在 `mcp_config.json` 为 4 个工具启用官方 `"eager": true` 急加载，直接注册强类型原生声明 `mcp_agy-fast_fast_*`（总 Schema 仅 ~7.2 KB / ~1.9K 可缓存输入 tokens），在 **Antigravity 桌面端 2.0** 与 **CLI ≥1.5.8** 上彻底绕过无类型 `call_mcp_tool`，从根因消除 `edits: []`/`[null]`/`[-1]`/`[true]` 嵌套参数损坏并保留省 3× 输出 token 的原生数组传参；同时更新 `rules/AGENTS.md` 优先急加载直调并保留老宿主懒加载回退。
-- **宿主兼容控制器与急加载边界对齐（`src/utils/host-compat.ts`）**：为 `agy-cli-1.5-call-mcp-tool-empty-edits` 补齐 `maxVersionExclusive: "1.5.8"`，使支持急加载的 CLI ≥1.5.8、桌面端 2.0、IDE 与第三方客户端统一走强类型原生数组且 `SessionStart` 保持 0 额外字节（避免急加载 Schema 与启动提示脑裂），同时保留旧版懒加载 CLI `1.5.0–1.5.7` 的自动保护与 `AGY_FAST_EDITS_FORMAT` / `config.json` 覆盖。
+- **启用官方 `"eager": true` 急加载彻底根治 `call_mcp_tool` 参数损坏（#13，感谢 `@kf953741`）**：在 `mcp_config.json` 为 4 个工具启用官方 `"eager": true` 急加载，直接注册强类型原生声明 `mcp_universal-fast_fast_*`（总 Schema 仅 ~7.2 KB / ~1.9K 可缓存输入 tokens），在 **Antigravity 桌面端 2.0** 与 **CLI ≥1.5.8** 上彻底绕过无类型 `call_mcp_tool`，从根因消除 `edits: []`/`[null]`/`[-1]`/`[true]` 嵌套参数损坏并保留省 3× 输出 token 的原生数组传参；同时更新 `rules/AGENTS.md` 优先急加载直调并保留老宿主懒加载回退。
+- **宿主兼容控制器与急加载边界对齐（`src/utils/host-compat.ts`）**：为 `agy-cli-1.5-call-mcp-tool-empty-edits` 补齐 `maxVersionExclusive: "1.5.8"`，使支持急加载的 CLI ≥1.5.8、桌面端 2.0、IDE 与第三方客户端统一走强类型原生数组且 `SessionStart` 保持 0 额外字节（避免急加载 Schema 与启动提示脑裂），同时保留旧版懒加载 CLI `1.5.0–1.5.7` 的自动保护与 `UNIVERSAL_FAST_EDITS_FORMAT` / `config.json` 覆盖。
 
 ---
 
@@ -455,8 +455,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **Antigravity host surface & version compatibility controller (#10, building on `@fwyc0573`)**
   - Added a declarative host compatibility controller (`src/utils/host-compat.ts`) that detects Antigravity **CLI**, **Desktop 2.0**, **IDE**, and third-party MCP hosts via MCP `initialize` `clientInfo`, `SessionStart` `.gemini/antigravity*` paths, and `ANTIGRAVITY_LS_VERSION` (supporting 4-part builds and SemVer 2.0 prerelease precedence with strict cross-surface and third-party client isolation).
-  - Defaults to **token-saving native `array` edits** (~2.6x–3.3x fewer output tokens, 0 extra `SessionStart` bytes) on Desktop 2.0, IDE, third-party MCP hosts, and unaffected CLI versions; automatically activates JSON array string `apply_edits` schemas and a compact 1-line `[agy-fast compat]` SessionStart directive on affected Antigravity CLI 1.5.x builds to prevent lazy `call_mcp_tool` `edits: []` payload drops (server runtime always accepts both formats).
-  - Added explicit overrides via `AGY_FAST_EDITS_FORMAT=auto|array|string`, `AGY_FAST_HOST`, and `scripts/install.mjs config/install --edits-format`, plus live `Host compat` diagnostics in `scripts/install.mjs doctor`.
+  - Defaults to **token-saving native `array` edits** (~2.6x–3.3x fewer output tokens, 0 extra `SessionStart` bytes) on Desktop 2.0, IDE, third-party MCP hosts, and unaffected CLI versions; automatically activates JSON array string `apply_edits` schemas and a compact 1-line `[universal-fast compat]` SessionStart directive on affected Antigravity CLI 1.5.x builds to prevent lazy `call_mcp_tool` `edits: []` payload drops (server runtime always accepts both formats).
+  - Added explicit overrides via `UNIVERSAL_FAST_EDITS_FORMAT=auto|array|string`, `UNIVERSAL_FAST_HOST`, and `scripts/install.mjs config/install --edits-format`, plus live `Host compat` diagnostics in `scripts/install.mjs doctor`.
 - **Workspace root as default `cwd` & MCP `roots/list` hardening (#9, thanks `@fwyc0573`)**
   - Queries MCP `roots/list` after `notifications/initialized` and `notifications/roots/list_changed`, resolving omitted and relative tool `cwd` values against the first valid workspace root without mutating global `process.cwd()`.
   - Hardened `src/protocol/mcp.ts` with bounded wait timeouts, stdin EOF/error unblocking, monotonic sequence deduplication, a 64-entry `knownRootsIds` cap, per-dispatch outgoing queues that flush before `waitForRoots()` to avoid batch self-deadlocks, mixed `\n\r\n` `Content-Length` framing, and graceful `stdout` `EPIPE` handling.
@@ -478,7 +478,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### 简体中文摘要（v0.2.7）
 
-- **Antigravity 宿主端与版本检查控制器（#10，基于 `@fwyc0573` 贡献扩展）**：新增 `src/utils/host-compat.ts` 识别 CLI / 桌面端 2.0 / IDE / 第三方客户端及版本（支持 4 段版本号、SemVer 2.0 预发布比较与跨端/第三方严格隔离）；默认采用省 token 的原生数组参数（桌面端/IDE/其他客户端 0 额外 `SessionStart` 字节），仅在受影响的 Antigravity CLI 1.5.x 自动切换 `apply_edits.edits` 为 JSON 数组字符串以规避 `call_mcp_tool` `[]` 丢参；支持 `AGY_FAST_EDITS_FORMAT`、`AGY_FAST_HOST`、`install.mjs config/install --edits-format` 覆盖与 `doctor` 实时诊断。
+- **Antigravity 宿主端与版本检查控制器（#10，基于 `@fwyc0573` 贡献扩展）**：新增 `src/utils/host-compat.ts` 识别 CLI / 桌面端 2.0 / IDE / 第三方客户端及版本（支持 4 段版本号、SemVer 2.0 预发布比较与跨端/第三方严格隔离）；默认采用省 token 的原生数组参数（桌面端/IDE/其他客户端 0 额外 `SessionStart` 字节），仅在受影响的 Antigravity CLI 1.5.x 自动切换 `apply_edits.edits` 为 JSON 数组字符串以规避 `call_mcp_tool` `[]` 丢参；支持 `UNIVERSAL_FAST_EDITS_FORMAT`、`UNIVERSAL_FAST_HOST`、`install.mjs config/install --edits-format` 覆盖与 `doctor` 实时诊断。
 - **工作区默认 `cwd` 与 MCP `roots/list` 协议加固（#9，感谢 `@fwyc0573`）**：通过 `roots/list` 自动将省略/相对 `cwd` 解析至工作区根目录（不修改全局 `process.cwd()`），补齐超时/EOF/乱序防死锁、`knownRootsIds` 上限、批处理队列防自死锁、混合 `\n\r\n` 分帧与 `EPIPE` 优雅退出。
 - **`run_checks` / `apply_edits` 170s 共享调用预算（#9）**：适配 Antigravity 180s MCP 超时上限，采用单调时钟 `performance.now()` 共享预算并明确标记 `[NOT RUN]`；拦截布尔/非数值超时强转与非字符串 `commands[i].cwd`。
 - **Windows 选择性 PowerShell 路由与多代码页解码（#1，感谢 `@BLACK-BIRTHDAY`）**：仅对含 PowerShell 语法的命令按 `pwsh -> powershell.exe -> cmd.exe` 路由并强制 UTF-8 输出，同时无乱码解码 GBK/CP936、Big5、Shift_JIS、EUC-KR 及 CP1250–1258 等控制台编码。
@@ -532,7 +532,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Installer source-repo protection & `--target` ownership verification (#5, thanks `@ErrantSnow`)**
   - Resolves `fs.realpath` with case folding on `win32`/`darwin` in `scripts/install.mjs` to prevent same-repo deletion across symlinked paths or case variants.
   - Blocks deleting `REPO_ROOT` or any strict ancestor directory of `REPO_ROOT`.
-  - Requires non-empty, non-symlink target directories to contain `plugin.json` with `"name": "agy-fast"` before deletion, and unlinks symlinks/junctions (including broken links) directly without touching link targets.
+  - Requires non-empty, non-symlink target directories to contain `plugin.json` with `"name": "universal-fast"` before deletion, and unlinks symlinks/junctions (including broken links) directly without touching link targets.
 - **`apply_edits` Phase-2 fallback truncation & `create` rollback safety (#5, thanks `@ErrantSnow`)**
   - Isolates temp-file `writeFile`/`chmod` failures in `src/tools/apply-edits.ts` (cleans up the temp file and rethrows without falling back to `O_TRUNC` direct writes on the target).
   - Records the file in `written` before the rename-fallback direct write so mid-write failures roll back original content/permissions or remove a newly created file.
@@ -541,7 +541,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### 简体中文摘要（v0.2.5）
 
 - **封堵只读 `git branch`/`tag` 沙箱绕过（#5，感谢 `@ErrantSnow`）**：将 `--merged`/`--no-merged`/`--abbrev`/`--color`/`--column` 拆入可选值白名单，不再误消费下一个空格参数，彻底拦截 `branch --color -D ...`、`branch --color -m ...`、`tag --color -d ...` 等绕过，并同步修正 `benchmark-core.ts`。
-- **安装器防误删源仓库与 `--target` 归属校验（#5）**：改用 `fs.realpath` 与 `win32`/`darwin` 大小写归一化对比；拦截对源仓库及任意祖先目录的删除；非空非软链目录删除前强制校验 `plugin.json` 归属为 `agy-fast`；软链/Windows junction/死链直接 `fs.unlink` 不触碰目标。
+- **安装器防误删源仓库与 `--target` 归属校验（#5）**：改用 `fs.realpath` 与 `win32`/`darwin` 大小写归一化对比；拦截对源仓库及任意祖先目录的删除；非空非软链目录删除前强制校验 `plugin.json` 归属为 `universal-fast`；软链/Windows junction/死链直接 `fs.unlink` 不触碰目标。
 - **修复 `apply_edits` 写盘截断与 `create` 回滚误删（#5）**：隔离临时文件写/`chmod` 失败与 `rename` 回退路径，避免 `ENOSPC`/`EIO` 误触发直写截断原文件；回退直写前先加入回滚队列；Phase-1 `create` 仅将 `ENOENT` 视作文件不存在，遇 `EACCES`/`EBUSY` 快速失败，防止回滚误删已有文件。
 
 ---
@@ -620,14 +620,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - Tuned `perFileSymbolLimit` for larger batches (`11–20` files: `16` symbols; `>20` files: `10` depth-0-prioritized symbols) and shortened per-file omission footers (`... (+N more symbols)`) so 30–40 file calls spend less of the 8.8 KB cap on truncation boilerplate.
   - Appends a 1-line batching tip when outlining `>20` files exceeds the 8.8 KB inline budget, steering callers toward 10–20 files per batch.
 - **Swarm worker & schema guidance (`rules/AGENTS.md`, `src/mcp-server.ts`)**
-  - Added concise guidance in Rule 6 to remind swarm workers in their brief to batch searches/edits via `agy-fast_fast` (if available) or parallel ranged `read_file` instead of serial `ls`/`grep` shell calls, since swarm workers do not receive the `SessionStart` snapshot.
+  - Added concise guidance in Rule 6 to remind swarm workers in their brief to batch searches/edits via `universal-fast_fast` (if available) or parallel ranged `read_file` instead of serial `ls`/`grep` shell calls, since swarm workers do not receive the `SessionStart` snapshot.
   - Clarified `batch_search` glob syntax (`*`/`{a,b}`, not regex `|`) and recommended `read_slices` outline batch sizes (`10–20` files, max 40) in both `AGENTS.md` and MCP tool schemas.
 
 ### 简体中文摘要（v0.2.2）
 
 - **`batch_search` 的 `glob` 智能容错与提示**：精确匹配优先不变；仅在精确命中为 0 时，自动恢复实测对话中常见的两类误传——正则交替符 `|`（如 `test|smoke|live`）与无通配符/扩展名的裸关键词（如 `proxy`），并在输出头部附带简短语法提示，同时保持明确缺失文件名（如 `missing.ts`）的原样空结果。
 - **`read_slices` 大批量大纲预算优化**：收紧 `11–20` 文件（16 符号）与 `>20` 文件（10 顶层优先符号）的单文件上限并精简省略提示，减少 8.8 KB 上限内被截断尾注吃掉的字节；一次请求 `>20` 文件超预算时尾部提示改用 10–20 文件分批。
-- **Swarm Worker 路由与 Schema 补充**：在 `rules/AGENTS.md` 补充协调者拉起 swarm worker 时在 `brief` 中提示使用 `agy-fast_fast` 或并行带行号 `read_file`（避免因缺少 `SessionStart` 快照而退化为串行 `ls`/`grep`），并在规则与 MCP Schema 同步注明 `glob` 语法及大纲推荐批量。
+- **Swarm Worker 路由与 Schema 补充**：在 `rules/AGENTS.md` 补充协调者拉起 swarm worker 时在 `brief` 中提示使用 `universal-fast_fast` 或并行带行号 `read_file`（避免因缺少 `SessionStart` 快照而退化为串行 `ls`/`grep`），并在规则与 MCP Schema 同步注明 `glob` 语法及大纲推荐批量。
 
 ---
 
@@ -640,10 +640,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - Uses `git ls-remote --tags --refs` (avoiding GitHub REST API rate limits and respecting native git/system proxy settings) with automatic fallback to the GitHub Releases API.
   - Stages downloads in an isolated temp directory, validates all runtime files and runs a **live MCP 4-tool handshake smoke test** before atomically replacing live files (`tmp -> rename`); broken staged releases are rejected without touching the existing install.
   - Protects `--link` dev symlinks, local source directories, and dirty git clones from overwriting (notify-only), while auto-updating standard copied installs and clean direct `git clone` installs safely.
-  - Concurrency lock (`~/.gemini/cache/agy-fast/update.lock` with 10-minute stale recovery) prevents duplicate parallel updates across subagents; surfaces a one-time notice in the next `SessionStart` snapshot.
+  - Concurrency lock (`~/.gemini/cache/universal-fast/update.lock` with 10-minute stale recovery) prevents duplicate parallel updates across subagents; surfaces a one-time notice in the next `SessionStart` snapshot.
 - **Manual `update` & `config` CLI subcommands (`scripts/install.mjs`, `install.sh`, `install.ps1`)**
   - Added `update [--check] [--force] [--channel release|main] [--repo <url>]` and `config --auto-update auto|notify|off --interval <hours> --channel release|main --repo <url>`.
-  - Added environment variable overrides (`AGY_FAST_AUTO_UPDATE`, `AGY_FAST_UPDATE_INTERVAL_HOURS`, `AGY_FAST_UPDATE_CHANNEL`, `AGY_FAST_REPO`) and `npm run update:plugin`.
+  - Added environment variable overrides (`UNIVERSAL_FAST_AUTO_UPDATE`, `UNIVERSAL_FAST_UPDATE_INTERVAL_HOURS`, `UNIVERSAL_FAST_UPDATE_CHANNEL`, `UNIVERSAL_FAST_REPO`) and `npm run update:plugin`.
   - Updated `doctor` to display installed version, auto-update mode/interval/channel, and last check status (with background checks disabled during `doctor` smoke tests).
 
 ### 简体中文摘要（v0.2.1）
@@ -671,7 +671,7 @@ Production-hardening release driven by real-world Antigravity CLI & Desktop 2.0 
 - **`batch_search` glob truncation directory summary**
   - Deterministic sorted glob results with an `omitted dirs:` per-directory breakdown when matches exceed `maxResults`.
 - **Inlined MCP tool schemas & multimodal/long-context TTFT hygiene in `rules/AGENTS.md`**
-  - Inlined compact tool schemas directly in `AGENTS.md` to eliminate the lazy-load schema-read turn (`mcp/agy-fast_fast/*.json`).
+  - Inlined compact tool schemas directly in `AGENTS.md` to eliminate the lazy-load schema-read turn (`mcp/universal-fast_fast/*.json`).
   - Added empirical routing & TTFT hygiene rules: outline via `read_slices({ outlines })` then read known ranges via parallel built-in `read_file(StartLine, EndLine)` (~7 ms, 46 KB/call inline, 0 remote check); keep screenshots/images in dedicated subagents returning text-only findings to avoid the 3–7× multimodal TTFT cliff (>180k context); pack `>=2` independent non-interactive shell commands into `run_checks` (`compact` for build/test, `full` for diagnostic scripts).
 - **Enhanced `benchmark` CLI & health diagnostics**
   - Added `--since <ISO>`, `--until <ISO>`, and `--split-usage` flags plus tracking for lazy-loaded `call_mcp_tool` invocations and async idle waits.
@@ -711,4 +711,4 @@ Production-hardening release driven by real-world Antigravity CLI & Desktop 2.0 
 
 ### Added
 
-- Initial release of `agy-fast`: zero-dependency single-file ESM local Stdio MCP server (`batch_search`, `apply_edits`, `read_slices`, `run_checks`), `SessionStart` workspace snapshot hook, `AGENTS.md` routing rules, cross-platform installers (`install.sh`, `install.ps1`, `scripts/install.mjs`), transcript benchmark CLI, and sanitized latency analysis reports (EN / ZH-CN).
+- Initial release of `universal-fast`: zero-dependency single-file ESM local Stdio MCP server (`batch_search`, `apply_edits`, `read_slices`, `run_checks`), `SessionStart` workspace snapshot hook, `AGENTS.md` routing rules, cross-platform installers (`install.sh`, `install.ps1`, `scripts/install.mjs`), transcript benchmark CLI, and sanitized latency analysis reports (EN / ZH-CN).

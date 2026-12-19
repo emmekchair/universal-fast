@@ -68,7 +68,7 @@ function instrumentReaddir(
 
 describe("walkFiles budget & concurrency invariants", () => {
   it("preserves files from scanned sibling directories when maxDirs is hit in a sibling batch", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-fsutils-maxdirs-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-fsutils-maxdirs-"));
     try {
       for (let i = 0; i < 8; i++) {
         const sub = path.join(root, `d${i}`);
@@ -134,7 +134,7 @@ describe("walkFiles budget & concurrency invariants", () => {
   });
 
   it("handles exact maxDirs boundaries without false truncation across flat, nested, and maxDepth trees", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-fsutils-exactdirs-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-fsutils-exactdirs-"));
     try {
       await fs.writeFile(path.join(root, "root.ts"), "export const r = 0;\n", "utf8");
       for (const name of ["c", "a", "b"]) {
@@ -184,7 +184,7 @@ describe("walkFiles budget & concurrency invariants", () => {
   });
 
   it("maintains strict deterministic lexicographical DFS order and bounded visitedDirs on nested trees with tight and large maxDirs", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-fsutils-nested-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-fsutils-nested-"));
     try {
       // Tree with deep first branch + 7 sibling dirs:
       // root (#1) -> d0 (#2) -> d0/sub (#3) -> d0/sub/deeper (#4) -> d1 (#5) -> d2 (#6) ...
@@ -225,7 +225,7 @@ describe("walkFiles budget & concurrency invariants", () => {
 
       // Larger multi-level tree (100 dirs total) exercising concurrent sibling
       // prefetching at root while d0 has a large nested subtree.
-      const bigRoot = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-fsutils-bignested-"));
+      const bigRoot = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-fsutils-bignested-"));
       try {
         // 1 (bigRoot) + 1 (d0) + 90 (d0/s00..s89) + 8 (d1..d8) = 100 dirs
         await fs.mkdir(path.join(bigRoot, "d0"), { recursive: true });
@@ -278,7 +278,7 @@ describe("walkFiles budget & concurrency invariants", () => {
   });
 
   it("preserves already-scanned files when timeoutMs fires mid-batch without exceeding maxFiles or leaving in-flight readdirs", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-fsutils-timeout-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-fsutils-timeout-"));
     try {
       for (let i = 0; i < 16; i++) {
         const sub = path.join(root, `d${String(i).padStart(2, "0")}`);
@@ -335,7 +335,7 @@ describe("walkFiles budget & concurrency invariants", () => {
 
       // Timeout mid-batch on nested dirs must preserve already-scanned parent files
       // without creating DFS holes by skipping unscanned child subdirs.
-      const nestedRoot = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-fsutils-timeout-nested-"));
+      const nestedRoot = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-fsutils-timeout-nested-"));
       try {
         await fs.mkdir(path.join(nestedRoot, "d0", "child"), { recursive: true });
         await fs.writeFile(path.join(nestedRoot, "d0", "parent.ts"), "1\n", "utf8");
@@ -372,7 +372,7 @@ describe("walkFiles budget & concurrency invariants", () => {
   });
 
   it("enforces exact maxFiles boundaries, avoids false dirsTruncated when maxFiles stops first, and caps concurrent readdirs <= 16", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-fsutils-maxfiles-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-fsutils-maxfiles-"));
     try {
       await fs.mkdir(path.join(root, "d00"), { recursive: true });
       await fs.writeFile(path.join(root, "d00", "f1.ts"), "1\n", "utf8");
@@ -404,7 +404,7 @@ describe("walkFiles budget & concurrency invariants", () => {
       assert.equal(zeroNonEmpty.truncated, true);
       assert.deepEqual(zeroNonEmpty.files, []);
 
-      const emptyDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-fsutils-empty-"));
+      const emptyDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-fsutils-empty-"));
       try {
         const zeroEmpty = await walkFiles(emptyDir, { maxFiles: 0 });
         assert.equal(zeroEmpty.truncated, false);
@@ -452,7 +452,7 @@ describe("walkFiles budget & concurrency invariants", () => {
   });
 
   it("deduplicates fs.readdir across concurrent walks sharing dirCache while preserving includeHidden, ignoreDirs, and normalized paths", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-fsutils-dircache-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-fsutils-dircache-"));
     try {
       await fs.mkdir(path.join(root, "a", "sub"), { recursive: true });
       await fs.mkdir(path.join(root, "b", "sub"), { recursive: true });
@@ -522,7 +522,7 @@ describe("walkFiles budget & concurrency invariants", () => {
   });
 
   it("preserves maxDirs, timeoutMs, unreadable-dir errors, and waiter wakeup without poisoning shared dirCache", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-fsutils-cache-budget-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-fsutils-cache-budget-"));
     try {
       for (let i = 0; i < 24; i++) {
         const sub = path.join(root, `d${String(i).padStart(2, "0")}`);
@@ -608,7 +608,7 @@ describe("walkFiles budget & concurrency invariants", () => {
 
         // True >16 concurrent fan-out (3-level tree: b0..b7 -> b0/m0..m7 -> b0/m0/l0..l7)
         // exercises waitQueue saturation (16 active + 6 queued) and waitedCached + wakeNextWaiter()
-        const wideRoot = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-fsutils-cache-wide-"));
+        const wideRoot = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-fsutils-cache-wide-"));
         try {
           const gatedDirs = new Set<string>();
           const depth3Dirs: string[] = [];
@@ -727,7 +727,7 @@ describe("walkFiles budget & concurrency invariants", () => {
 
 describe("readTextFile & decodeTextBuffer encoding fallback", () => {
   it("keeps strict UTF-8 fast path, supports opt-in GB18030 read-only fallback, and preserves UTF-16 & binary checks", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-fsutils-enc-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-fsutils-enc-"));
     try {
       // Exact GB18030 bytes: "测试" = B2 E2 CA D4, "计算" = BC C6 CB E3
       const gbkBytes = Buffer.concat([

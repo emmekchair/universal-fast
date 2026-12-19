@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
-const PLUGIN_NAME = "agy-fast";
+const PLUGIN_NAME = "universal-fast";
 const EXPECTED_MCP_TOOLS = [
   "batch_search",
   "apply_edits",
@@ -29,11 +29,11 @@ const SUPPORTED_MCP_CONFIG_HOSTS = [
   "antigravity",
 ];
 const MAX_LOCAL_RULE_BYTES = 256 * 1024;
-const BIN_SHIM_MARKER = "agy-fast-bin-shim";
+const BIN_SHIM_MARKER = "universal-fast-bin-shim";
 const MAX_BIN_SHIM_WRAPPER_BYTES = 8 * 1024;
 const BIN_SHIM_SPECS = [
-  { name: "agy-fast", relTarget: path.join("scripts", "install.mjs") },
-  { name: "agy-fast-mcp", relTarget: path.join("dist", "mcp-server.mjs") },
+  { name: "universal-fast", relTarget: path.join("scripts", "install.mjs") },
+  { name: "universal-fast-mcp", relTarget: path.join("dist", "mcp-server.mjs") },
 ];
 const SPILL_FILENAME_RE = /^spill-\d+-[a-z0-9_-]+-[0-9a-f]+\.txt$/;
 const SPILL_TTL_MS = 24 * 60 * 60 * 1000;
@@ -41,13 +41,13 @@ const SPILL_SCAN_MAX_ENTRIES = 200;
 const SPILL_CONFIG_MAX_BYTES = 64 * 1024;
 const SPILL_DISABLED_VALUES = new Set(["0", "off", "false", "no"]);
 const SPILL_ENABLED_VALUES = new Set(["1", "on", "true", "yes"]);
-const SWARM_RULES_START_MARKER = "<!-- agy-fast:swarm-cli:start -->";
-const SWARM_RULES_END_MARKER = "<!-- agy-fast:swarm-cli:end -->";
-const SWARM_RULES_EXCLUDE_START = "# agy-fast:swarm-cli:start";
-const SWARM_RULES_EXCLUDE_END = "# agy-fast:swarm-cli:end";
+const SWARM_RULES_START_MARKER = "<!-- universal-fast:swarm-cli:start -->";
+const SWARM_RULES_END_MARKER = "<!-- universal-fast:swarm-cli:end -->";
+const SWARM_RULES_EXCLUDE_START = "# universal-fast:swarm-cli:start";
+const SWARM_RULES_EXCLUDE_END = "# universal-fast:swarm-cli:end";
 const SWARM_RULES_STATE_FILENAME = "swarm-rules-state.json";
 const STAGING_DIR_RE = /^staging-\d+-\d+$/;
-const DEFAULT_REPO_URL = "https://github.com/INK-Q/agy-fast.git";
+const DEFAULT_REPO_URL = "https://github.com/emmekchair/universal-fast.git";
 const DEFAULT_CHECK_INTERVAL_HOURS = 4;
 const CONTROL_CHAR_RE = /[\0\r\n]/;
 const REPO_RESET_TOKENS = new Set(["default", "none", "clear", "reset"]);
@@ -92,6 +92,7 @@ const RUNTIME_FILES = [
   "dist/session-start.mjs",
   "dist/benchmark.mjs",
   "dist/updater.mjs",
+  "dist/host-adapters.mjs",
   "scripts/install.mjs",
   "LICENSE",
 ];
@@ -145,14 +146,14 @@ function getGlobalPluginDir() {
 }
 
 function getUpdaterCacheDir() {
-  const custom = process.env.AGY_FAST_CACHE_DIR?.trim();
+  const custom = process.env.UNIVERSAL_FAST_CACHE_DIR?.trim();
   return custom
     ? path.resolve(custom)
     : path.join(getHomeDir(), ".gemini", "cache", PLUGIN_NAME);
 }
 
 async function getUpdaterStatePath(targetDir) {
-  const custom = process.env.AGY_FAST_CACHE_DIR?.trim();
+  const custom = process.env.UNIVERSAL_FAST_CACHE_DIR?.trim();
   const cacheDir = getUpdaterCacheDir();
   if (custom || !targetDir || !String(targetDir).trim()) {
     return path.join(cacheDir, "update-state.json");
@@ -767,13 +768,13 @@ function assertSafeConfigEntry(st, targetPath, kind) {
   }
   if (!isOwnedByCurrentUser(st)) {
     throw new Error(
-      `Refusing to write agy-fast config: ${targetPath} is not owned by the current user.`,
+      `Refusing to write universal-fast config: ${targetPath} is not owned by the current user.`,
     );
   }
 }
 
 function resolveSpillCachePaths() {
-  const customCache = process.env.AGY_FAST_CACHE_DIR?.trim();
+  const customCache = process.env.UNIVERSAL_FAST_CACHE_DIR?.trim();
   if (customCache) {
     if (CONTROL_CHAR_RE.test(customCache)) return null;
     const cacheDir = path.resolve(customCache);
@@ -922,21 +923,21 @@ function resolveEffectiveConfig(cfg = {}, env = process.env) {
   const savedSpill = parseSpillConfigValue(cfg.spill);
   const savedSwarmRules = parseSwarmRulesConfigValue(cfg.swarmRules);
 
-  const envAutoUpdate = parseAutoUpdateMode(env.AGY_FAST_AUTO_UPDATE);
-  const envInterval = parseIntervalHours(env.AGY_FAST_UPDATE_INTERVAL_HOURS, {
+  const envAutoUpdate = parseAutoUpdateMode(env.UNIVERSAL_FAST_AUTO_UPDATE);
+  const envInterval = parseIntervalHours(env.UNIVERSAL_FAST_UPDATE_INTERVAL_HOURS, {
     allowString: true,
   });
-  const envChannel = parseUpdateChannel(env.AGY_FAST_UPDATE_CHANNEL);
-  const envRepoUrl = parseRepoUrlValue(env.AGY_FAST_REPO);
-  const envEditsFormat = parseEditsFormat(env.AGY_FAST_EDITS_FORMAT);
-  const envToolLoading = parseToolLoadingValue(env.AGY_FAST_TOOL_LOADING);
-  const envToolProfile = parseToolProfileValue(env.AGY_FAST_PROFILE);
-  const envRulesProfile = parseRulesProfileValue(env.AGY_FAST_RULES_PROFILE);
-  const envNodePath = parseNodePathValue(env.AGY_FAST_NODE_PATH, env);
-  const rawEnvSpill = typeof env.AGY_FAST_SPILL === "string" ? env.AGY_FAST_SPILL.trim() : "";
+  const envChannel = parseUpdateChannel(env.UNIVERSAL_FAST_UPDATE_CHANNEL);
+  const envRepoUrl = parseRepoUrlValue(env.UNIVERSAL_FAST_REPO);
+  const envEditsFormat = parseEditsFormat(env.UNIVERSAL_FAST_EDITS_FORMAT);
+  const envToolLoading = parseToolLoadingValue(env.UNIVERSAL_FAST_TOOL_LOADING);
+  const envToolProfile = parseToolProfileValue(env.UNIVERSAL_FAST_PROFILE);
+  const envRulesProfile = parseRulesProfileValue(env.UNIVERSAL_FAST_RULES_PROFILE);
+  const envNodePath = parseNodePathValue(env.UNIVERSAL_FAST_NODE_PATH, env);
+  const rawEnvSpill = typeof env.UNIVERSAL_FAST_SPILL === "string" ? env.UNIVERSAL_FAST_SPILL.trim() : "";
   const envSpill = rawEnvSpill ? !SPILL_DISABLED_VALUES.has(rawEnvSpill.toLowerCase()) : null;
   const rawEnvSwarmRules =
-    typeof env.AGY_FAST_SWARM_RULES === "string" ? env.AGY_FAST_SWARM_RULES.trim() : "";
+    typeof env.UNIVERSAL_FAST_SWARM_RULES === "string" ? env.UNIVERSAL_FAST_SWARM_RULES.trim() : "";
   const envSwarmRules = rawEnvSwarmRules ? parseSwarmRulesFlagValue(rawEnvSwarmRules) : null;
 
   const saved = {
@@ -969,29 +970,29 @@ function resolveEffectiveConfig(cfg = {}, env = process.env) {
   };
 
   const envOverrides = {};
-  if (envAutoUpdate) envOverrides.autoUpdate = "AGY_FAST_AUTO_UPDATE";
-  if (envInterval !== null) envOverrides.checkIntervalHours = "AGY_FAST_UPDATE_INTERVAL_HOURS";
-  if (envChannel) envOverrides.channel = "AGY_FAST_UPDATE_CHANNEL";
-  if (envRepoUrl) envOverrides.repoUrl = "AGY_FAST_REPO";
-  if (envEditsFormat) envOverrides.editsFormat = "AGY_FAST_EDITS_FORMAT";
-  if (envToolLoading) envOverrides.toolLoading = "AGY_FAST_TOOL_LOADING";
-  if (envToolProfile) envOverrides.toolProfile = "AGY_FAST_PROFILE";
-  if (envRulesProfile) envOverrides.rulesProfile = "AGY_FAST_RULES_PROFILE";
-  if (envNodePath) envOverrides.nodePath = "AGY_FAST_NODE_PATH";
-  if (envSpill !== null) envOverrides.spill = "AGY_FAST_SPILL";
-  if (envSwarmRules !== null) envOverrides.swarmRules = "AGY_FAST_SWARM_RULES";
+  if (envAutoUpdate) envOverrides.autoUpdate = "UNIVERSAL_FAST_AUTO_UPDATE";
+  if (envInterval !== null) envOverrides.checkIntervalHours = "UNIVERSAL_FAST_UPDATE_INTERVAL_HOURS";
+  if (envChannel) envOverrides.channel = "UNIVERSAL_FAST_UPDATE_CHANNEL";
+  if (envRepoUrl) envOverrides.repoUrl = "UNIVERSAL_FAST_REPO";
+  if (envEditsFormat) envOverrides.editsFormat = "UNIVERSAL_FAST_EDITS_FORMAT";
+  if (envToolLoading) envOverrides.toolLoading = "UNIVERSAL_FAST_TOOL_LOADING";
+  if (envToolProfile) envOverrides.toolProfile = "UNIVERSAL_FAST_PROFILE";
+  if (envRulesProfile) envOverrides.rulesProfile = "UNIVERSAL_FAST_RULES_PROFILE";
+  if (envNodePath) envOverrides.nodePath = "UNIVERSAL_FAST_NODE_PATH";
+  if (envSpill !== null) envOverrides.spill = "UNIVERSAL_FAST_SPILL";
+  if (envSwarmRules !== null) envOverrides.swarmRules = "UNIVERSAL_FAST_SWARM_RULES";
 
   const invalidEnvOverrides = {};
-  if (typeof env.AGY_FAST_REPO === "string" && env.AGY_FAST_REPO.trim() && !envRepoUrl) {
+  if (typeof env.UNIVERSAL_FAST_REPO === "string" && env.UNIVERSAL_FAST_REPO.trim() && !envRepoUrl) {
     invalidEnvOverrides.repoUrl = {
-      envVar: "AGY_FAST_REPO",
-      value: env.AGY_FAST_REPO.trim(),
+      envVar: "UNIVERSAL_FAST_REPO",
+      value: env.UNIVERSAL_FAST_REPO.trim(),
     };
   }
-  if (typeof env.AGY_FAST_NODE_PATH === "string" && env.AGY_FAST_NODE_PATH.trim() && !envNodePath) {
+  if (typeof env.UNIVERSAL_FAST_NODE_PATH === "string" && env.UNIVERSAL_FAST_NODE_PATH.trim() && !envNodePath) {
     invalidEnvOverrides.nodePath = {
-      envVar: "AGY_FAST_NODE_PATH",
-      value: env.AGY_FAST_NODE_PATH.trim(),
+      envVar: "UNIVERSAL_FAST_NODE_PATH",
+      value: env.UNIVERSAL_FAST_NODE_PATH.trim(),
     };
   }
 
@@ -1000,7 +1001,7 @@ function resolveEffectiveConfig(cfg = {}, env = process.env) {
 
 async function writeUpdaterConfigFile(patch, { deleteKeys = [] } = {}) {
   const cacheDir = getUpdaterCacheDir();
-  if (!process.env.AGY_FAST_CACHE_DIR?.trim()) {
+  if (!process.env.UNIVERSAL_FAST_CACHE_DIR?.trim()) {
     const cacheParent = path.dirname(cacheDir);
     assertSafeConfigEntry(await lstatSafe(cacheParent), cacheParent, "dir");
   }
@@ -1110,6 +1111,7 @@ function parseArgs(argv) {
   let spill = null;
   let swarmRules = null;
   let mcpHost = "";
+  let hostRaw = "";
   let mcpToolsRaw = null;
   let schemaCompat = "";
   let printRules = false;
@@ -1345,16 +1347,11 @@ function parseArgs(argv) {
         i,
         "--host",
         false,
-        `Missing value after --host (expected: ${SUPPORTED_MCP_CONFIG_HOSTS.join(" | ")})`,
+        `Missing value after --host (expected: ${SUPPORTED_MCP_CONFIG_HOSTS.join(" | ")} or an adapter ID: antigravity | claude-code | pi | codex | opencode | oh-my-pi | hermes)`,
       );
       i = nextIdx;
-      const normalizedHost = value.trim().toLowerCase();
-      if (!SUPPORTED_MCP_CONFIG_HOSTS.includes(normalizedHost)) {
-        throw new Error(
-          `Invalid value after --host '${value}' (expected: ${SUPPORTED_MCP_CONFIG_HOSTS.join(" | ")})`,
-        );
-      }
-      mcpHost = normalizedHost;
+      hostRaw = value.trim().toLowerCase();
+      mcpHost = hostRaw;
     } else if (matchFlag(a, "--tools")) {
       const { value, nextIdx } = consumeFlagValue(
         args,
@@ -1454,6 +1451,7 @@ function parseArgs(argv) {
   return {
     command,
     targetDir,
+    projectDir,
     isProject: Boolean(projectDir),
     isCustomTarget,
     useLink,
@@ -1479,6 +1477,7 @@ function parseArgs(argv) {
     nodePath,
     spill,
     swarmRules,
+    hostRaw,
     mcpHost,
     mcpToolsRaw,
     schemaCompat,
@@ -1488,19 +1487,68 @@ function parseArgs(argv) {
   };
 }
 
-function validateCommandOptions(opts) {
+const HOST_AWARE_COMMANDS = new Set([
+  "install",
+  "update",
+  "config",
+  "status",
+  "doctor",
+  "uninstall",
+]);
+
+const HOST_ALLOWED_DESCRIPTION =
+  "antigravity | claude-code | claude | pi | codex | opencode | oh-my-pi | omp | hermes";
+
+async function validateCommandOptions(opts) {
   if (!KNOWN_COMMANDS.has(opts.command)) {
     throw new Error(`Unknown command: ${opts.command}. Run with --help for usage.`);
   }
 
+  const rawHost = (opts.hostRaw || opts.mcpHost || "").trim().toLowerCase();
+  const isLegacyMcpHost = SUPPORTED_MCP_CONFIG_HOSTS.includes(rawHost);
+  const isLegacyOnlyHost = ["mcp-only", "json", "generic"].includes(rawHost);
+  if (rawHost) {
+    if (opts.command === "mcp-config") {
+      if (!isLegacyMcpHost) {
+        const mod = await loadHostAdapters();
+        const resolved = mod.resolveHostIdStrict(rawHost);
+        if (!resolved) {
+          throw new Error(
+            `Invalid value after --host '${rawHost}' (expected: ${SUPPORTED_MCP_CONFIG_HOSTS.join(" | ")} or adapter: ${HOST_ALLOWED_DESCRIPTION})`,
+          );
+        }
+      }
+    } else if (HOST_AWARE_COMMANDS.has(opts.command)) {
+      if (isLegacyOnlyHost) {
+        throw new Error(
+          `--host '${rawHost}' is a legacy mcp-config value and is only supported with the 'mcp-config' command; use an adapter host ID: ${HOST_ALLOWED_DESCRIPTION}.`,
+        );
+      }
+      const mod = await loadHostAdapters();
+      const resolved = mod.resolveHostIdStrict(rawHost);
+      if (!resolved) {
+        throw new Error(
+          `Invalid value after --host '${rawHost}' (expected adapter: ${HOST_ALLOWED_DESCRIPTION})`,
+        );
+      }
+    } else if (opts.command === "swarm-brief") {
+      throw new Error(
+        "--host is only supported with the 'mcp-config' command (and install/update/config/status/doctor/uninstall with an adapter host ID); swarm-brief accepts --tools instead.",
+      );
+    } else {
+      throw new Error(
+        `--host is only supported with the 'mcp-config' command or host-aware commands (${[...HOST_AWARE_COMMANDS].join(", ")}).`,
+      );
+    }
+  }
+
   const isMcpCfgFlag =
-    opts.mcpHost ||
     opts.schemaCompat ||
     opts.printRules ||
     (opts.mcpToolsRaw !== null && opts.command !== "swarm-brief");
   if (opts.command !== "mcp-config" && isMcpCfgFlag) {
     throw new Error(
-      "--host, --tools, --schema-compat, and --rules are only supported with the 'mcp-config' command (swarm-brief also accepts --tools).",
+      "--tools, --schema-compat, and --rules are only supported with the 'mcp-config' command (swarm-brief also accepts --tools).",
     );
   }
 
@@ -1630,27 +1678,27 @@ function validateCommandOptions(opts) {
 }
 
 function printHelp() {
-  console.log(`agy-fast installer
+  console.log(`universal-fast installer
 
 Usage:
   node scripts/install.mjs [command] [options]
 
 Commands:
-  install      Install agy-fast plugin (default)
+  install      Install universal-fast plugin (default)
   update       Check for and apply plugin updates from GitHub releases
   config       View, persist, or reset preferences
   mcp-config   Print standard MCP JSON config snippet (or generic rules via --rules)
-  swarm-brief  Print compact agy-fast --cli snippet for worker / Swarm briefs
-  uninstall    Remove installed agy-fast plugin
+  swarm-brief  Print compact universal-fast --cli snippet for worker / Swarm briefs
+  uninstall    Remove installed universal-fast plugin
   status       Check installation and run live health checks
   doctor       Alias for status
   mcp          Start standalone MCP stdio server (forwards extra args)
 
 Options (all value flags accept both '--flag value' and '--flag=value'):
-  --project [dir]               Install/update <dir>/.agents/plugins/agy-fast
+  --project [dir]               Install/update <dir>/.agents/plugins/universal-fast
   --target <dir>                Use a custom plugin directory
   --link                        (install) Create a symlink to this repository (dev mode)
-  --bin-shim                    (install, update) Expose agy-fast & agy-fast-mcp in an existing user PATH dir (e.g. ~/.local/bin)
+  --bin-shim                    (install, update) Expose universal-fast & universal-fast-mcp in an existing user PATH dir (e.g. ~/.local/bin)
   --bin-shim-dir <dir>          Install, inspect, or remove bin shims in <dir> (implies --bin-shim)
   --no-enable                   (install, uninstall) Skip running 'agy plugin enable/disable'
   --no-acp                      Skip syncing isolated T3 Code ACP / GEMINI_HOME profiles
@@ -1674,7 +1722,9 @@ Options (all value flags accept both '--flag value' and '--flag=value'):
   --swarm-rules on|off          Inject compact Swarm worker CLI rules into workspace GEMINI.md on SessionStart (default off; git-safe via .git/info/exclude, skips tracked GEMINI.md)
   --reset                       (config) Clear persisted preferences in config.json
   --json                        (doctor, status, config) Emit structured JSON output
-  --host <target>               (mcp-config) Target JSON format: mcp-only | json | generic | antigravity
+  --host <target>               (mcp-config) Target format: mcp-only | json | generic | antigravity,
+                                or adapter ID/alias (claude-code|claude|pi|codex|opencode|oh-my-pi|omp|hermes)
+                                (install|update|config|status|doctor|uninstall) Adapter ID/alias only
   --schema-compat standard|minimal
                                 (mcp-config) Include --schema-compat=minimal in emitted args
   --tools <list>                (mcp-config/swarm-brief) Comma-separated tool subset for args, rules, or brief
@@ -1850,7 +1900,7 @@ function renderPosixShimWrapper(targetScriptPath) {
   return [
     "#!/usr/bin/env sh",
     `# ${BIN_SHIM_MARKER}`,
-    `# agy-fast-target: ${JSON.stringify(targetScriptPath)}`,
+    `# universal-fast-target: ${JSON.stringify(targetScriptPath)}`,
     `exec node ${quotedTarget} "$@"`,
     "",
   ].join("\n");
@@ -1896,7 +1946,7 @@ function renderWindowsCmdShim(targetScriptPath) {
   // Emit an ASCII-only node -e trampoline when targetScriptPath contains non-ASCII
   // characters (e.g. CJK %USERPROFILE%) so cmd.exe OEM codepages cannot mangle UTF-8.
   // Keep @node as the final line without trailing @endlocal so exit codes and
-  // self-uninstall (deleting agy-fast.cmd while running) work cleanly.
+  // self-uninstall (deleting universal-fast.cmd while running) work cleanly.
   if (/[^\x20-\x7e]/.test(raw)) {
     const jsEscaped = toWindowsCmdJsString(raw);
     const trampoline =
@@ -1906,7 +1956,7 @@ function renderWindowsCmdShim(targetScriptPath) {
       ".catch(function(e){console.error(e);process.exit(1);});";
     return [
       `@rem ${BIN_SHIM_MARKER}`,
-      `@rem agy-fast-target: ${toAsciiJsonString(raw)}`,
+      `@rem universal-fast-target: ${toAsciiJsonString(raw)}`,
       "@setlocal DisableDelayedExpansion",
       `@node -e "${trampoline}" -- %*`,
       "",
@@ -2007,7 +2057,7 @@ function renderWindowsPs1Shim(targetScriptPath, nodeExecutable = null) {
   const pinNode = Boolean(rawNode && isAbsoluteAnyPlatform(rawNode));
   const lines = [
     `# ${BIN_SHIM_MARKER}`,
-    `# agy-fast-target: ${toAsciiJsonString(raw)}`,
+    `# universal-fast-target: ${toAsciiJsonString(raw)}`,
   ];
   if (pinNode) {
     lines.push(`$nodeBin = ${toWindowsPs1StringExpr(rawNode)}`);
@@ -2036,7 +2086,7 @@ function probeWindowsPowerShellExecutionPolicy({
   env = process.env,
   platform = process.platform,
 } = {}) {
-  const override = String(env.AGY_FAST_BIN_SHIM_PS1 || "").trim().toLowerCase();
+  const override = String(env.UNIVERSAL_FAST_BIN_SHIM_PS1 || "").trim().toLowerCase();
   if (override === "1" || override === "true" || override === "on") {
     return { allowed: true, policy: "env-override", source: "env" };
   }
@@ -2078,14 +2128,14 @@ function parseShimWrapper(content) {
   const lines = content.split(/\r?\n/).map((l) => l.trim());
   const hasMarker = lines.some(
     (l) =>
-      /^#[ \t]*agy-fast-bin-shim$/i.test(l) ||
-      /^@?rem[ \t]+agy-fast-bin-shim$/i.test(l),
+      /^#[ \t]*universal-fast-bin-shim$/i.test(l) ||
+      /^@?rem[ \t]+universal-fast-bin-shim$/i.test(l),
   );
   if (!hasMarker) {
     return { hasMarker: false, targetPath: null };
   }
   for (const line of lines) {
-    const targetMetaMatch = /^(?:#|@?rem)[ \t]+agy-fast-target:/i.exec(line);
+    const targetMetaMatch = /^(?:#|@?rem)[ \t]+universal-fast-target:/i.exec(line);
     if (targetMetaMatch) {
       const rawJson = line.slice(targetMetaMatch[0].length).trim();
       try {
@@ -2160,11 +2210,11 @@ function pathMatchesRelTarget(candidatePath, relTarget) {
 async function inspectPluginDirOwnership(pluginRoot) {
   const manifest = await readJsonSafe(path.join(pluginRoot, "plugin.json"));
   if (manifest && typeof manifest.name === "string") {
-    return manifest.name === PLUGIN_NAME ? "agy-fast" : "other";
+    return manifest.name === PLUGIN_NAME ? "universal-fast" : "other";
   }
   const pkg = await readJsonSafe(path.join(pluginRoot, "package.json"));
   if (pkg && typeof pkg.name === "string") {
-    return pkg.name === PLUGIN_NAME ? "agy-fast" : "other";
+    return pkg.name === PLUGIN_NAME ? "universal-fast" : "other";
   }
   return (await isDirSafe(pluginRoot)) ? "unknown-dir" : "missing";
 }
@@ -2251,7 +2301,7 @@ async function inspectBinShim(binDir, spec, variant = "default") {
     const isExecutable =
       process.platform === "win32" ||
       Boolean(targetStat && (targetStat.mode & 0o111) !== 0);
-    const ok = ownership === "agy-fast" && Boolean(targetStat?.isFile()) && isExecutable;
+    const ok = ownership === "universal-fast" && Boolean(targetStat?.isFile()) && isExecutable;
     return {
       spec,
       fileName,
@@ -2561,7 +2611,7 @@ async function installBinShims(resolvedPluginDir, opts) {
     }
     if (opts.binShimDir && !onPath) {
       console.log(
-        `Note: ${binDir} is not currently on PATH; add it to PATH or invoke ${path.join(binDir, getBinShimFileName("agy-fast"))} directly.`,
+        `Note: ${binDir} is not currently on PATH; add it to PATH or invoke ${path.join(binDir, getBinShimFileName("universal-fast"))} directly.`,
       );
     }
   }
@@ -2747,7 +2797,7 @@ async function removeTargetPath(targetPath, stat, { quiet = false } = {}) {
 
 async function verifyMcpServerLive(mcpScriptPath, extraArgs = [], nodeExecutable = process.execPath) {
   const cleanMcpEnv = { ...process.env };
-  delete cleanMcpEnv.AGY_FAST_TOOLS;
+  delete cleanMcpEnv.UNIVERSAL_FAST_TOOLS;
   return new Promise((resolve, reject) => {
     const spawnArgs = [mcpScriptPath, ...extraArgs];
     const baseSpawnOpts = {
@@ -2771,6 +2821,7 @@ async function verifyMcpServerLive(mcpScriptPath, extraArgs = [], nodeExecutable
 
     let stdout = "";
     let stderr = "";
+    child.stdin.on("error", () => {});
     const timer = setTimeout(() => {
       child.kill("SIGKILL");
       reject(new Error("MCP server smoke test timed out after 5s"));
@@ -2831,7 +2882,7 @@ async function verifyMcpServerLive(mcpScriptPath, extraArgs = [], nodeExecutable
         params: {
           protocolVersion: "2025-03-26",
           capabilities: {},
-          clientInfo: { name: "agy-fast-doctor", version: "1.0" },
+          clientInfo: { name: "universal-fast-doctor", version: "1.0" },
         },
       }) + "\n",
     );
@@ -2845,15 +2896,20 @@ async function verifyMcpServerLive(mcpScriptPath, extraArgs = [], nodeExecutable
   });
 }
 
-async function verifySessionStartLive(hookScriptPath, sampleWorkspace) {
+async function verifySessionStartLive(hookScriptPath, sampleWorkspace, hostId = "antigravity") {
   const start = Date.now();
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [hookScriptPath], {
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
-      env: { ...process.env, AGY_FAST_AUTO_UPDATE: "off" },
+      env: {
+        ...process.env,
+        UNIVERSAL_FAST_AUTO_UPDATE: "off",
+        UNIVERSAL_FAST_HOST: hostId,
+      },
     });
     let stdout = "";
+    child.stdin.on("error", () => {});
     const timer = setTimeout(() => {
       child.kill("SIGKILL");
       reject(new Error("SessionStart hook smoke test timed out after 5s"));
@@ -2875,7 +2931,29 @@ async function verifySessionStartLive(hookScriptPath, sampleWorkspace) {
       }
       try {
         const parsed = JSON.parse(stdout.trim());
-        const msg = parsed?.injectSteps?.[0]?.systemMessage?.systemMessage || "";
+        let msg;
+        if (hostId === "antigravity") {
+          msg = parsed?.injectSteps?.[0]?.systemMessage?.systemMessage;
+        } else if (hostId === "claude-code" || hostId === "codex") {
+          if (parsed?.hookSpecificOutput?.hookEventName === "SessionStart") {
+            msg = parsed.hookSpecificOutput.additionalContext;
+          }
+        } else if (hostId === "hermes") {
+          msg = parsed?.context;
+        } else if (
+          hostId === "pi" ||
+          hostId === "oh-my-pi" ||
+          hostId === "opencode"
+        ) {
+          if (parsed?.unsupported === true && typeof parsed?.reason === "string") {
+            msg = parsed.text;
+          }
+        }
+        if (typeof msg !== "string") {
+          throw new Error(
+            `SessionStart hook output did not match the ${hostId} host contract`,
+          );
+        }
         resolve({
           durationMs: Date.now() - start,
           bytes: Buffer.byteLength(msg, "utf8"),
@@ -2979,7 +3057,7 @@ function parseToolLoadingValue(raw) {
   return v === "eager" || v === "lazy" ? v : "";
 }
 
-const COMPACT_RULES_MARKER = "<!-- agy-fast:rules-profile=compact -->";
+const COMPACT_RULES_MARKER = "<!-- universal-fast:rules-profile=compact -->";
 
 function parseToolProfileValue(raw) {
   if (typeof raw !== "string") return "";
@@ -3002,25 +3080,25 @@ function detectInstalledRulesProfile(content) {
 
 function renderCompactPluginRules() {
   return [
-    "# agy-fast Compact Rules",
+    "# universal-fast Compact Rules",
     COMPACT_RULES_MARKER,
     "",
-    "Every extra round-trip replays context and adds ~1.1-1.5s cloud review per MCP/edit/shell call (`read_file` is local, ~7ms, 46 KB/800 lines). Minimize turns, batch work, keep outputs tight.",
+    "Extra round-trips replay context, adding ~1.1-1.5s review per MCP/edit/shell call (`read_file` local, ~7ms, 46 KB/800 lines). Minimize turns; batch work; keep outputs tight.",
     "",
     "## 1. Parallelism & Hygiene",
-    "- **Parallelize & reuse snapshot**: Issue independent reads/searches/checks in one turn. Reuse `[agy-fast startup snapshot]` instead of `ls`/`git status`. Merge shell probes into one compound or inline heredoc `run_command` (no write-then-run).",
+    "- **Parallelize & reuse snapshot**: Issue independent reads/searches/checks in one turn. Reuse `[universal-fast startup snapshot]`, not `ls`/`git status`. Merge shell probes into one compound or inline heredoc `run_command` (no write-then-run).",
     "- **Avoid spills & empty turns**: Print counts/failure summaries (`git status --short && git diff --stat`). Read `Full output saved:` spill paths via ranged `read_file`/`batch_search`. Piggyback `update_steps` on real tool calls (never solo turns) and stop once checks pass.",
     "",
-    "## 2. `agy-fast` Routing (8800B cap)",
-    'Call `mcp_agy-fast_fast_*` directly with brief `toolSummary` when eager (or `call_mcp_tool` with `ServerName: "agy-fast_fast"` when lazy; never read `mcp/agy-fast_fast/*.json`). Pass abs `cwd`; avoid 2 parallel calls to the same tool:',
+    "## 2. `universal-fast` Routing (8800B cap)",
+    'Call `mcp_universal-fast_fast_*` directly with brief `toolSummary` when eager (or `call_mcp_tool` with `ServerName: "universal-fast_fast"` when lazy; never read `mcp/universal-fast_fast/*.json`). Pass abs `cwd`; avoid 2 parallel calls to the same tool:',
     '- **`batch_search`**: Pack `>=2` text/regex/symbol/related/glob/fuzzy/read-only git queries. Use `files_with_matches`/`count` for broad scans, `type: "symbol"` (`enclosing: true` for defs), `type: "related"` for importers/tests.',
     '- **`quick_outline` + `read_file`**: Known-small `<=800`-line files (cap `<=3`, no `glob` fan-out) -> parallel whole `read_file`. Unknown/`>800`-line/`>=3` files -> `quick_outline(mode: "skeleton")` or `batch_search` first, then ranged `read_file` (`<=200` pinpoint, `400-800` contiguous; no re-reads). `read_slices` only for `symbols` or `<=120`-line slices.',
-    "- **`apply_edits`**: Pack `>=2` files, `>=2` hunks, or edit + `<=45s` `verify`. **Omit `startLine`/`endLine` on unique targets** (bounds only for duplicates). `bestEffort: true` for `>=3` files; skip in Plan Mode; 1 small edit -> `edit_file`. On nested corruption (`boolean`/`null`/empty `edits`), **do NOT retry**—fall back to `edit_file`/`write_file`.",
+    "- **`apply_edits`**: Pack `>=2` files, `>=2` hunks, or edit + `<=45s` `verify`. **Omit `startLine`/`endLine` on unique targets** (bounds only for duplicates). `bestEffort: true` for `>=3` files; skip in Plan Mode; 1 small edit -> `edit_file`. On nested corruption (`boolean`/`null`/empty `edits`), **do NOT retry**—use `edit_file`/`write_file`.",
     "- **`run_checks`**: Pack `>=2` independent non-interactive checks (`compact`, `CI=1`, `<=45s`). Single cmds / stdout probes -> `run_command`.",
     "",
     "## 3. Images & Subagents",
     "- **`>150k` / bulk images**: Delegate image audits to a subagent returning text-only findings.",
-    "- **Subagents / Swarm (no MCP/rules)**: In every read/edit/QA brief, pass `agy-fast-mcp --cli <search|outline|slice|edit|check>` (never MCP names alone; `outline --skeleton`/`search` first).",
+    "- **Subagents / Swarm (no MCP/rules)**: In every read/edit/QA brief, pass `universal-fast-mcp --cli <search|outline|slice|edit|check>` (never MCP names alone; `outline --skeleton`/`search` first).",
     "",
     "> Personal overrides: `rules/AGENTS.local.md` (`---\\ntrigger: always_on\\n---`, preserved on updates).",
     "",
@@ -3030,7 +3108,7 @@ function renderCompactPluginRules() {
 async function resolveEffectiveRulesProfile(explicitOverride = "") {
   const explicit = parseRulesProfileValue(explicitOverride);
   if (explicit) return explicit;
-  const fromEnv = parseRulesProfileValue(process.env.AGY_FAST_RULES_PROFILE || "");
+  const fromEnv = parseRulesProfileValue(process.env.UNIVERSAL_FAST_RULES_PROFILE || "");
   if (fromEnv) return fromEnv;
   const cfgPath = path.join(getUpdaterCacheDir(), "config.json");
   const cfg = (await readJsonSafe(cfgPath)) || {};
@@ -3040,7 +3118,7 @@ async function resolveEffectiveRulesProfile(explicitOverride = "") {
 async function resolveEffectiveToolLoading(explicitOverride = "") {
   const explicit = parseToolLoadingValue(explicitOverride);
   if (explicit) return explicit;
-  const fromEnv = parseToolLoadingValue(process.env.AGY_FAST_TOOL_LOADING || "");
+  const fromEnv = parseToolLoadingValue(process.env.UNIVERSAL_FAST_TOOL_LOADING || "");
   if (fromEnv) return fromEnv;
   const cfgPath = path.join(getUpdaterCacheDir(), "config.json");
   const cfg = (await readJsonSafe(cfgPath)) || {};
@@ -3050,9 +3128,9 @@ async function resolveEffectiveToolLoading(explicitOverride = "") {
 async function resolveEffectiveNodePath(explicitOverride = "", env = process.env) {
   const explicit = parseNodePathValue(explicitOverride, env);
   if (explicit) return explicit;
-  const fromEnv = parseNodePathValue(env.AGY_FAST_NODE_PATH || "", env);
+  const fromEnv = parseNodePathValue(env.UNIVERSAL_FAST_NODE_PATH || "", env);
   if (fromEnv) return fromEnv;
-  const customCache = typeof env.AGY_FAST_CACHE_DIR === "string" ? env.AGY_FAST_CACHE_DIR.trim() : "";
+  const customCache = typeof env.UNIVERSAL_FAST_CACHE_DIR === "string" ? env.UNIVERSAL_FAST_CACHE_DIR.trim() : "";
   const cfgPath = path.join(customCache ? path.resolve(customCache) : getUpdaterCacheDir(), "config.json");
   const cfg = (await readJsonSafe(cfgPath)) || {};
   return parseNodePathValue(cfg.nodePath, env) || "auto";
@@ -3070,7 +3148,7 @@ async function resolveWindowsPs1NodeExecutable(explicitNodePath = "", env = proc
 async function resolveEffectiveToolProfile(explicitOverride = "") {
   const explicit = parseToolProfileValue(explicitOverride);
   if (explicit) return explicit;
-  const fromEnv = parseToolProfileValue(process.env.AGY_FAST_PROFILE || "");
+  const fromEnv = parseToolProfileValue(process.env.UNIVERSAL_FAST_PROFILE || "");
   if (fromEnv) return fromEnv;
   const cfgPath = path.join(getUpdaterCacheDir(), "config.json");
   const cfg = (await readJsonSafe(cfgPath)) || {};
@@ -3094,8 +3172,8 @@ function extractConfiguredMcpTools(installedMcpCfg) {
       }
     }
   }
-  if (!rawTools && fast.env && typeof fast.env === "object" && typeof fast.env.AGY_FAST_TOOLS === "string") {
-    rawTools = fast.env.AGY_FAST_TOOLS;
+  if (!rawTools && fast.env && typeof fast.env === "object" && typeof fast.env.UNIVERSAL_FAST_TOOLS === "string") {
+    rawTools = fast.env.UNIVERSAL_FAST_TOOLS;
   }
   if (!rawTools || !rawTools.trim()) {
     return { configuredTools: null, mcpServerArgs: [] };
@@ -3212,7 +3290,7 @@ async function applyNodeCommandToCopiedHooks(pluginDir, nodeCommand) {
   if (reason) return { applied: false, reason };
   const hooksPath = path.join(pluginDir, "hooks.json");
   const cfg = await readJsonSafe(hooksPath);
-  const sessionStart = cfg?.["agy-fast-snapshot"]?.SessionStart;
+  const sessionStart = cfg?.["universal-fast-snapshot"]?.SessionStart;
   if (!Array.isArray(sessionStart) || sessionStart.length === 0) {
     return { applied: false, reason: "invalid-hooks-config" };
   }
@@ -3794,7 +3872,7 @@ async function syncIsolatedPluginDir(resolvedSrc, primaryGlobalDir, isolated, op
   }
 
   // Link directly to resolvedSrc in --link dev mode (avoids chained NTFS junctions on Windows),
-  // otherwise on POSIX link to primaryRealPath so auto-updates to ~/.gemini/config/plugins/agy-fast
+  // otherwise on POSIX link to primaryRealPath so auto-updates to ~/.gemini/config/plugins/universal-fast
   // propagate immediately to every isolated ACP profile. On Windows, non---link installs copy a
   // real directory so agy.exe discovers the plugin via os.ReadDir().
   const linkSource = opts.useLink ? resolvedSrc : primaryRealPath;
@@ -4282,7 +4360,7 @@ async function isExecutableFile(filePath) {
 }
 
 async function findBundledRipgrep() {
-  if (process.env.AGY_FAST_DISABLE_BUNDLED_RG === "1") {
+  if (process.env.UNIVERSAL_FAST_DISABLE_BUNDLED_RG === "1") {
     return null;
   }
   const home = getHomeDir();
@@ -4294,7 +4372,7 @@ async function findBundledRipgrep() {
     path.join("app", "node_modules.asar.unpacked", "@vscode", "ripgrep", "bin", rgName),
   ];
   const roots = [];
-  if (process.env.AGY_FAST_IDE_ROOT?.trim()) roots.push(process.env.AGY_FAST_IDE_ROOT.trim());
+  if (process.env.UNIVERSAL_FAST_IDE_ROOT?.trim()) roots.push(process.env.UNIVERSAL_FAST_IDE_ROOT.trim());
   if (process.platform === "darwin") {
     for (const base of ["/Applications", path.join(home, "Applications")]) {
       for (const app of ["Antigravity IDE.app", "Antigravity.app", "Visual Studio Code.app", "Cursor.app"]) {
@@ -4335,14 +4413,14 @@ async function findBundledRipgrep() {
 
 async function inspectSpillCache() {
   const paths = resolveSpillCachePaths();
-  const rawEnv = process.env.AGY_FAST_SPILL?.trim() || "";
-  const customCache = process.env.AGY_FAST_CACHE_DIR?.trim() || "";
+  const rawEnv = process.env.UNIVERSAL_FAST_SPILL?.trim() || "";
+  const customCache = process.env.UNIVERSAL_FAST_CACHE_DIR?.trim() || "";
   const geminiHome = process.env.GEMINI_HOME?.trim() || "";
   const result = {
     enabled: true,
     source: "default",
     envValue: null,
-    ...(rawEnv ? { envOverride: "AGY_FAST_SPILL" } : {}),
+    ...(rawEnv ? { envOverride: "UNIVERSAL_FAST_SPILL" } : {}),
     cacheDir: paths?.cacheDir ?? null,
     spillDir: paths?.spillDir ?? null,
     fileCount: 0,
@@ -4552,14 +4630,14 @@ async function removeManagedGitInfoExcludeEntry(excludePath, entry) {
 
 async function inspectSwarmRulesStatus() {
   const paths = resolveSpillCachePaths();
-  const rawEnv = process.env.AGY_FAST_SWARM_RULES?.trim() || "";
-  const customCache = process.env.AGY_FAST_CACHE_DIR?.trim() || "";
+  const rawEnv = process.env.UNIVERSAL_FAST_SWARM_RULES?.trim() || "";
+  const customCache = process.env.UNIVERSAL_FAST_CACHE_DIR?.trim() || "";
   const geminiHome = process.env.GEMINI_HOME?.trim() || "";
   const result = {
     enabled: false,
     source: "default",
     envValue: null,
-    ...(rawEnv ? { envOverride: "AGY_FAST_SWARM_RULES" } : {}),
+    ...(rawEnv ? { envOverride: "UNIVERSAL_FAST_SWARM_RULES" } : {}),
     trackedCount: 0,
     activeCount: 0,
     statePath: paths?.cacheDir ? path.join(paths.cacheDir, SWARM_RULES_STATE_FILENAME) : null,
@@ -4700,7 +4778,7 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
   const emitJson = Boolean(doctorOpts.json);
   const printText = !quiet && !emitJson;
   const nodeVer = checkNodeVersion();
-  const explicitRgRaw = process.env.AGY_FAST_RG_PATH?.trim() || "";
+  const explicitRgRaw = process.env.UNIVERSAL_FAST_RG_PATH?.trim() || "";
   const explicitRg =
     explicitRgRaw && (await isExecutableFile(explicitRgRaw))
       ? path.resolve(explicitRgRaw)
@@ -4760,11 +4838,25 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
     localRules: null,
   };
 
+  let hostIntegration = null;
+  if (
+    doctorOpts.hostSelection &&
+    doctorOpts.hostSelection.hostId !== "antigravity" &&
+    doctorOpts.hostSelection.adapter
+  ) {
+    hostIntegration = await inspectHostIntegration(
+      doctorOpts.hostSelection.adapter,
+      doctorOpts.hostBaseOpts || {},
+      targetDir,
+    );
+    Object.assign(report, hostReportFields(hostIntegration));
+  }
+
   if (!dstLstat) {
     if (emitJson) {
       process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     } else if (printText) {
-      console.log(`agy-fast is not installed at: ${targetDir}`);
+      console.log(`universal-fast is not installed at: ${targetDir}`);
     }
     return { ok: false, report };
   }
@@ -4796,7 +4888,7 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
     if (emitJson) {
       process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     } else if (printText) {
-      console.log(`agy-fast installation is broken at: ${targetDir}`);
+      console.log(`universal-fast installation is broken at: ${targetDir}`);
       console.log(`  - Error       : ${report.error}`);
     }
     return { ok: false, report };
@@ -4808,7 +4900,7 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
     if (emitJson) {
       process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     } else if (printText) {
-      console.log(`agy-fast installation is invalid at: ${targetDir}`);
+      console.log(`universal-fast installation is invalid at: ${targetDir}`);
       console.log(`  - Error       : ${report.error}`);
     }
     return { ok: false, report };
@@ -4850,7 +4942,8 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
 
   let hookCheck = { durationMs: null, bytes: 0 };
   let hookNodeMissing = "";
-  const hookCmd = installedHooksCfg?.["agy-fast-snapshot"]?.SessionStart?.[0]?.command;
+  const selectedHostId = doctorOpts.hostSelection?.hostId || "antigravity";
+  const hookCmd = installedHooksCfg?.["universal-fast-snapshot"]?.SessionStart?.[0]?.command;
   const pinnedHookNode = typeof hookCmd === "string" ? extractPinnedHookNodePath(hookCmd) : null;
   try {
     const hookStat = await fs.stat(hookPath);
@@ -4861,10 +4954,10 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
         report.hookError = `Configured SessionStart Node.js executable not found or not executable: ${pinnedHookNode}`;
       } else {
         hookNodeMissing = pinnedHookNode;
-        hookCheck = await verifySessionStartLive(hookPath, targetDir);
+        hookCheck = await verifySessionStartLive(hookPath, targetDir, selectedHostId);
       }
     } else {
-      hookCheck = await verifySessionStartLive(hookPath, targetDir);
+      hookCheck = await verifySessionStartLive(hookPath, targetDir, selectedHostId);
     }
   } catch (err) {
     if (err?.code === "ENOENT" || err?.code === "ENOTDIR") {
@@ -4946,7 +5039,7 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
   const profileMismatch =
     !sameToolSet(effectiveProfileTools, mcpConfigTools) ||
     (!report.mcpError && !sameToolSet(effectiveProfileTools, mcpCheck.tools));
-  const rawHostOverride = process.env.AGY_FAST_HOST?.trim() || "";
+  const rawHostOverride = process.env.UNIVERSAL_FAST_HOST?.trim() || "";
   const validHostOverride =
     /^(?:cli|desktop|app|antigravity|ide|unknown)(?:[@\-/\s]v?\d+\.\d+\.\d+(?:\.\d+)?(?:-[0-9A-Za-z.-]+)?)?$/i.test(
       rawHostOverride,
@@ -5123,16 +5216,46 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
     hookCheck.bytes > 0 &&
     !hasBrokenIsolated &&
     !hasBrokenBinShims &&
-    (report.agyValidated === null || report.agyValidated === true);
+    (report.agyValidated === null || report.agyValidated === true) &&
+    (!hostIntegration || hostIntegration.ok);
   report.ok = ok;
 
   if (emitJson) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } else if (printText) {
-    console.log("agy-fast health check:");
+    console.log("universal-fast health check:");
     console.log(`  - Plugin path : ${targetDir}`);
     console.log(`  - Version     : v${installedVersion}`);
     console.log(`  - Node.js     : v${nodeVer} (OK)`);
+    if (hostIntegration) {
+      console.log(
+        `  - Host        : ${hostIntegration.hostDisplayName} (${hostIntegration.hostId}, tier=${hostIntegration.hostTier})`,
+      );
+      console.log(
+        `  - Host MCP    : ${hostIntegration.mcpConfigPresent && !hostIntegration.mcpConfigError ? `OK (${hostIntegration.mcpConfigPath})` : `FAILED (${hostIntegration.mcpConfigError || "missing"})`}`,
+      );
+      console.log(
+        `  - Host rules  : ${hostIntegration.rulesOk ? `OK (${hostIntegration.rulesPaths[0]})` : `FAILED (${hostIntegration.errors.find((e) => /rules/i.test(e)) || "missing markers"})`}`,
+      );
+      if (!hostIntegration.hooksSupported) {
+        console.log(
+          "  - Host hooks  : NOT WRITTEN (extension hook delivery is host-specific and unverified; MCP config + rules blocks only)",
+        );
+      } else {
+        console.log(
+          `  - Host hooks  : ${hostIntegration.hookPresent && !hostIntegration.hookError ? `OK (${hostIntegration.hookPath})` : `FAILED (${hostIntegration.hookError || "missing"})`}`,
+        );
+      }
+      console.log(
+        `  - Host runtime: unverified${hostIntegration.validation.suggestedCommand ? ` (suggested check: ${hostIntegration.validation.suggestedCommand})` : ""}`,
+      );
+      for (const caveat of hostIntegration.validation.caveats) {
+        console.log(`      Caveat: ${caveat}`);
+      }
+      for (const warning of hostIntegration.warnings) {
+        console.log(`      Warning: ${warning}`);
+      }
+    }
     const installerScriptPath = path.join(targetDir, "scripts", "install.mjs");
     const targetFlag = isNonGlobalTarget ? ` --target "${targetDir}"` : "";
     if (configuredMcpCommand) {
@@ -5144,7 +5267,7 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
       if (configuredMcpCommand === "node" && (effective.nodePath || "auto") === "auto") {
         if (installKind === "copied") {
           console.log(
-            `      Hint: mcp_config.json uses bare "node"; run 'node "${installerScriptPath}" config --node-path auto${targetFlag}' so GUI hosts without shell PATH can launch agy-fast.`,
+            `      Hint: mcp_config.json uses bare "node"; run 'node "${installerScriptPath}" config --node-path auto${targetFlag}' so GUI hosts without shell PATH can launch universal-fast.`,
           );
         } else if (
           process.platform !== "win32" &&
@@ -5161,13 +5284,13 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
     if (invalidEnvOverrides.nodePath) {
       const compactBadNode = invalidEnvOverrides.nodePath.value.replace(/\s+/g, " ").slice(0, 80);
       console.log(
-        `      Warning: AGY_FAST_NODE_PATH="${compactBadNode}" is invalid (expected: auto | node | absolute path).`,
+        `      Warning: UNIVERSAL_FAST_NODE_PATH="${compactBadNode}" is invalid (expected: auto | node | absolute path).`,
       );
     }
     console.log(
       `  - ripgrep (rg): ${
         explicitRg
-          ? `available via AGY_FAST_RG_PATH (${explicitRg})`
+          ? `available via UNIVERSAL_FAST_RG_PATH (${explicitRg})`
           : hasPathRg
             ? "available (fast search active)"
             : bundledRg
@@ -5208,11 +5331,11 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
       if (envOverrides.toolLoading) {
         if (installKind === "symlink" || installKind === "git-clone") {
           console.log(
-            `      Hint: AGY_FAST_TOOL_LOADING=${effectiveToolLoading} differs from mcp_config.json (${installKind} install is not rewritten automatically; unset env or edit mcp_config.json manually).`,
+            `      Hint: UNIVERSAL_FAST_TOOL_LOADING=${effectiveToolLoading} differs from mcp_config.json (${installKind} install is not rewritten automatically; unset env or edit mcp_config.json manually).`,
           );
         } else {
           console.log(
-            `      Hint: AGY_FAST_TOOL_LOADING=${effectiveToolLoading} overrides mcp_config.json; unset it or run 'node "${installerScriptPath}" config --tool-loading ${effectiveToolLoading}${targetFlag}' to persist & sync.`,
+            `      Hint: UNIVERSAL_FAST_TOOL_LOADING=${effectiveToolLoading} overrides mcp_config.json; unset it or run 'node "${installerScriptPath}" config --tool-loading ${effectiveToolLoading}${targetFlag}' to persist & sync.`,
           );
         }
       } else if (installKind === "symlink" || installKind === "git-clone") {
@@ -5228,11 +5351,11 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
     if (acpEagerRisk && !toolLoadingMismatch) {
       if (installKind === "symlink" || installKind === "git-clone") {
         console.log(
-          '      Warning: Antigravity ACP (1.5.25+) may fail to load eager MCP tools ("tool ... is not enabled for server agy-fast_fast"); remove the "tools": { ... "eager": true } block in mcp_config.json manually if affected.',
+          '      Warning: Antigravity ACP (1.5.25+) may fail to load eager MCP tools ("tool ... is not enabled for server universal-fast_fast"); remove the "tools": { ... "eager": true } block in mcp_config.json manually if affected.',
         );
       } else if (detectedCliSemver !== null) {
         console.log(
-          `      Warning: Antigravity ACP (1.5.25+) may fail to load eager MCP tools ("tool ... is not enabled for server agy-fast_fast"); if affected, run 'node "${installerScriptPath}" config --tool-loading lazy${targetFlag}'.`,
+          `      Warning: Antigravity ACP (1.5.25+) may fail to load eager MCP tools ("tool ... is not enabled for server universal-fast_fast"); if affected, run 'node "${installerScriptPath}" config --tool-loading lazy${targetFlag}'.`,
         );
       } else {
         console.log(
@@ -5245,11 +5368,11 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
       if (envOverrides.toolProfile) {
         if (installKind === "symlink" || installKind === "git-clone") {
           console.log(
-            `      Hint: AGY_FAST_PROFILE=${effectiveToolProfile} differs from mcp_config.json (${installedDesc}; ${installKind} install is not rewritten automatically; unset env or edit mcp_config.json manually).`,
+            `      Hint: UNIVERSAL_FAST_PROFILE=${effectiveToolProfile} differs from mcp_config.json (${installedDesc}; ${installKind} install is not rewritten automatically; unset env or edit mcp_config.json manually).`,
           );
         } else {
           console.log(
-            `      Hint: AGY_FAST_PROFILE=${effectiveToolProfile} overrides mcp_config.json (${installedDesc}); unset it or run 'node "${installerScriptPath}" config --profile ${effectiveToolProfile}${targetFlag}' to persist & sync.`,
+            `      Hint: UNIVERSAL_FAST_PROFILE=${effectiveToolProfile} overrides mcp_config.json (${installedDesc}); unset it or run 'node "${installerScriptPath}" config --profile ${effectiveToolProfile}${targetFlag}' to persist & sync.`,
           );
         }
       } else if (installKind === "symlink" || installKind === "git-clone") {
@@ -5322,14 +5445,14 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
       if (sc.spillDir && (sc.enabled || sc.fileCount > 0 || sc.orphanedStagingCount > 0)) {
         spillParts.push(`dir: ${formatDisplayPath(sc.spillDir)}`);
       }
-      const spillEnvTag = sc.source === "env" ? " [env: AGY_FAST_SPILL]" : "";
+      const spillEnvTag = sc.source === "env" ? " [env: UNIVERSAL_FAST_SPILL]" : "";
       console.log(
         `  - Spill cache : ${sc.enabled ? "on" : "off"} (${spillParts.join("; ")})${spillEnvTag}`,
       );
     }
     const sr = report.swarmRules;
     if (sr) {
-      const srEnvTag = sr.source === "env" ? " [env: AGY_FAST_SWARM_RULES]" : "";
+      const srEnvTag = sr.source === "env" ? " [env: UNIVERSAL_FAST_SWARM_RULES]" : "";
       const srDetail = sr.enabled
         ? `workspace GEMINI.md via SessionStart; ${sr.activeCount} active workspace(s)`
         : sr.activeCount > 0
@@ -5377,7 +5500,7 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
     if (invalidEnvOverrides.repoUrl) {
       const compactBadRepo = invalidEnvOverrides.repoUrl.value.replace(/\s+/g, " ").slice(0, 80);
       console.log(
-        `      Warning: AGY_FAST_REPO="${compactBadRepo}" is invalid (updater checks will fail until unset or fixed).`,
+        `      Warning: UNIVERSAL_FAST_REPO="${compactBadRepo}" is invalid (updater checks will fail until unset or fixed).`,
       );
     }
     if (
@@ -5431,7 +5554,7 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
       if (shimDirReport.status === "none") {
         const foreignNote =
           shimDirReport.foreign.length > 0
-            ? ` (non-agy-fast present: ${shimDirReport.foreign.map((f) => f.fileName).join(", ")})`
+            ? ` (non-universal-fast present: ${shimDirReport.foreign.map((f) => f.fileName).join(", ")})`
             : "";
         console.log(`  - Bin shims   : none in ${shimDirReport.binDir}${foreignNote}`);
         continue;
@@ -5454,7 +5577,7 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
           : "";
       const foreignSuffix =
         shimDirReport.foreign.length > 0
-          ? `; non-agy-fast skipped: ${shimDirReport.foreign.map((f) => f.fileName).join(", ")}`
+          ? `; non-universal-fast skipped: ${shimDirReport.foreign.map((f) => f.fileName).join(", ")}`
           : "";
       console.log(
         `  - Bin shims   : OK (${okNames} in ${shimDirReport.binDir}${targetSuffix}${foreignSuffix})`,
@@ -5472,7 +5595,7 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
       );
       if (stg.totalTrackedBytes >= STORAGE_WARN_BYTES || stg.staleSessions60d >= 50) {
         console.log(
-          "      Tip: archive or prune old local Antigravity conversations/brain sessions (e.g. ~/.gemini/antigravity* or custom GEMINI_HOME) periodically to keep disk & benchmark scans lean (read-only notice; agy-fast never deletes your history).",
+          "      Tip: archive or prune old local Antigravity conversations/brain sessions (e.g. ~/.gemini/antigravity* or custom GEMINI_HOME) periodically to keep disk & benchmark scans lean (read-only notice; universal-fast never deletes your history).",
         );
       }
     }
@@ -5630,7 +5753,7 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
       const briefTargetFlag = isNonGlobalTarget ? ` --target "${targetRef}"` : "";
       const swarmBriefCmd = (await pathExists(installedScript))
         ? `node "${scriptRef}" swarm-brief${briefTargetFlag}`
-        : `npx -y agy-fast swarm-brief${briefTargetFlag}`;
+        : `git clone https://github.com/emmekchair/universal-fast.git && cd universal-fast && node scripts/install.mjs swarm-brief${briefTargetFlag}`;
       console.log(`  - Swarm brief : ${swarmBriefCmd}`);
     }
   }
@@ -5638,8 +5761,2117 @@ async function runDoctor(targetDir, quiet = false, doctorOpts = {}) {
   return { ok, report };
 }
 
+let cachedHostAdaptersModule = null;
+
+async function loadHostAdapters() {
+  if (cachedHostAdaptersModule) return cachedHostAdaptersModule;
+  const adapterPath = path.join(REPO_ROOT, "dist", "host-adapters.mjs");
+  if (!(await pathExists(adapterPath))) {
+    throw new Error(
+      `Missing host adapter registry at ${adapterPath}. Run 'npm run build' first.`,
+    );
+  }
+  cachedHostAdaptersModule = await import(pathToFileURL(adapterPath).href);
+  return cachedHostAdaptersModule;
+}
+
+async function resolveHostSelection(opts) {
+  const raw = (opts?.hostRaw || opts?.mcpHost || "").trim().toLowerCase();
+  if (!raw) {
+    return { raw: "", hostId: "antigravity", adapter: null, module: null };
+  }
+  if (SUPPORTED_MCP_CONFIG_HOSTS.includes(raw) && raw !== "antigravity") {
+    throw new Error(
+      `--host '${raw}' is a legacy mcp-config value and is not valid for '${opts.command}'.`,
+    );
+  }
+  const mod = await loadHostAdapters();
+  const hostId = mod.resolveHostIdStrict(raw);
+  if (!hostId) {
+    throw new Error(
+      `Invalid value after --host '${raw}' (expected adapter: ${HOST_ALLOWED_DESCRIPTION})`,
+    );
+  }
+  return { raw, hostId, adapter: mod.HOST_ADAPTERS[hostId], module: mod };
+}
+
+function getDefaultHostRuntimeDir(hostId) {
+  return path.join(getHomeDir(), ".universal-fast", hostId);
+}
+
+async function applyHostTargetDefault(opts) {
+  if (
+    !["install", "update", "config", "uninstall", "status", "doctor"].includes(
+      opts.command,
+    )
+  ) {
+    return;
+  }
+  if (opts.isCustomTarget || opts.isProject) return;
+  const raw = String(opts.hostRaw || opts.mcpHost || "").trim().toLowerCase();
+  if (!raw || SUPPORTED_MCP_CONFIG_HOSTS.includes(raw)) return;
+  const selection = await resolveHostSelection(opts);
+  if (selection.hostId && selection.hostId !== "antigravity") {
+    opts.targetDir = getDefaultHostRuntimeDir(selection.hostId);
+  }
+}
+
+function resolveEnvDirPath(name) {
+  const raw = process.env[name];
+  return typeof raw === "string" && raw.trim() ? path.resolve(raw.trim()) : null;
+}
+
+function resolveOpencodeConfigPath(dir) {
+  const jsonc = path.join(dir, "opencode.jsonc");
+  const json = path.join(dir, "opencode.json");
+  if (fsSync.existsSync(jsonc)) return jsonc;
+  if (fsSync.existsSync(json)) return json;
+  return jsonc;
+}
+
+function resolveHostPaths(adapter, opts, pluginDir) {
+  const home = getHomeDir();
+  const projectDir = path.resolve(opts.projectDir || process.cwd());
+  const isProject = Boolean(opts.isProject);
+  if (isProject && adapter.id === "hermes") {
+    throw new Error(
+      "Hermes integration supports global installs only (MCP config and hooks live under HERMES_HOME). Omit --project for --host hermes.",
+    );
+  }
+  let baseDir = home;
+  let mcpWriteRoot = home;
+  let mcpPath;
+  let rulesPaths = [];
+  let hookPath;
+  let wrapperPath = null;
+  let extensionPath = null;
+  let allowlistPath = null;
+
+  switch (adapter.id) {
+    case "claude-code": {
+      const override = resolveEnvDirPath("CLAUDE_CONFIG_DIR");
+      const configDir = override || path.join(home, ".claude");
+      if (isProject) {
+        baseDir = projectDir;
+        mcpWriteRoot = projectDir;
+        mcpPath = path.join(projectDir, ".mcp.json");
+        rulesPaths = [
+          path.join(projectDir, "CLAUDE.md"),
+          path.join(projectDir, ".claude", "rules", "universal-fast.md"),
+        ];
+        hookPath = path.join(projectDir, ".claude", "settings.json");
+      } else {
+        baseDir = configDir;
+        mcpWriteRoot = override || home;
+        mcpPath = path.join(mcpWriteRoot, ".claude.json");
+        rulesPaths = [
+          path.join(configDir, "CLAUDE.md"),
+          path.join(configDir, "rules", "universal-fast.md"),
+        ];
+        hookPath = path.join(configDir, "settings.json");
+      }
+      break;
+    }
+    case "pi": {
+      const agentDir = resolveEnvDirPath("PI_CODING_AGENT_DIR");
+      if (isProject) {
+        baseDir = projectDir;
+        mcpWriteRoot = projectDir;
+        mcpPath = path.join(projectDir, ".pi", "mcp.json");
+        rulesPaths = [path.join(projectDir, "AGENTS.md")];
+        extensionPath = path.join(projectDir, ".pi", "extensions", "universal-fast.ts");
+      } else {
+        const dir = agentDir || path.join(home, ".pi", "agent");
+        baseDir = dir;
+        mcpWriteRoot = dir;
+        mcpPath = path.join(dir, "mcp.json");
+        rulesPaths = [
+          path.join(dir, "AGENTS.md"),
+          path.join(dir, "APPEND_SYSTEM.md"),
+        ];
+        extensionPath = path.join(dir, "extensions", "universal-fast.ts");
+      }
+      hookPath = extensionPath;
+      break;
+    }
+    case "codex": {
+      const codexHome = resolveEnvDirPath("CODEX_HOME") || path.join(home, ".codex");
+      if (isProject) {
+        baseDir = projectDir;
+        mcpWriteRoot = projectDir;
+        mcpPath = path.join(projectDir, ".codex", "config.toml");
+        rulesPaths = [path.join(projectDir, "AGENTS.md")];
+        hookPath = path.join(projectDir, ".codex", "hooks.json");
+      } else {
+        baseDir = codexHome;
+        mcpWriteRoot = codexHome;
+        mcpPath = path.join(codexHome, "config.toml");
+        rulesPaths = [
+          path.join(codexHome, "AGENTS.md"),
+          path.join(codexHome, "AGENTS.override.md"),
+        ];
+        hookPath = path.join(codexHome, "hooks.json");
+      }
+      break;
+    }
+    case "opencode": {
+      const xdg = resolveEnvDirPath("XDG_CONFIG_HOME") || path.join(home, ".config");
+      const globalDir = path.join(xdg, "opencode");
+      const dir = isProject ? projectDir : globalDir;
+      baseDir = dir;
+      mcpWriteRoot = dir;
+      mcpPath = resolveOpencodeConfigPath(dir);
+      rulesPaths = [path.join(dir, "AGENTS.md")];
+      extensionPath = isProject
+        ? path.join(projectDir, ".opencode", "plugins", "universal-fast.ts")
+        : path.join(globalDir, "plugins", "universal-fast.ts");
+      hookPath = extensionPath;
+      break;
+    }
+    case "oh-my-pi": {
+      const agentDir =
+        resolveEnvDirPath("PI_CODING_AGENT_DIR") ||
+        path.join(home, ".omp", "agent");
+      if (isProject) {
+        baseDir = projectDir;
+        mcpWriteRoot = projectDir;
+        mcpPath = path.join(projectDir, ".omp", "mcp.json");
+        rulesPaths = [
+          path.join(projectDir, "AGENTS.md"),
+          path.join(projectDir, ".omp", "AGENTS.md"),
+        ];
+        extensionPath = path.join(
+          projectDir,
+          ".omp",
+          "extensions",
+          "universal-fast.ts",
+        );
+      } else {
+        baseDir = agentDir;
+        mcpWriteRoot = agentDir;
+        mcpPath = path.join(agentDir, "mcp.json");
+        rulesPaths = [
+          path.join(agentDir, "AGENTS.md"),
+          path.join(agentDir, "RULES.md"),
+        ];
+        extensionPath = path.join(agentDir, "extensions", "universal-fast.ts");
+      }
+      hookPath = extensionPath;
+      break;
+    }
+    case "hermes": {
+      const hermesHome =
+        resolveEnvDirPath("HERMES_HOME") || path.join(home, ".hermes");
+      baseDir = hermesHome;
+      mcpWriteRoot = hermesHome;
+      mcpPath = path.join(hermesHome, "config.yaml");
+      rulesPaths = [path.join(hermesHome, "SOUL.md")];
+      wrapperPath = path.join(
+        hermesHome,
+        "hooks",
+        process.platform === "win32"
+          ? "universal-fast-session-start.cmd"
+          : "universal-fast-session-start.sh",
+      );
+      allowlistPath = path.join(hermesHome, "shell-hooks-allowlist.json");
+      hookPath = mcpPath;
+      break;
+    }
+  }
+  return {
+    baseDir,
+    mcpPath,
+    mcpWriteRoot,
+    rulesPaths,
+    hookPath,
+    wrapperPath,
+    extensionPath,
+    allowlistPath,
+  };
+}
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+async function assertSafeHostTarget(rootDir, targetPath) {
+  const root = path.resolve(rootDir);
+  const target = path.resolve(targetPath);
+  const rel = path.relative(root, target);
+  if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) {
+    throw new Error(
+      `Refusing to write host config outside base directory ${root}: ${target}`,
+    );
+  }
+  const rootStat = await lstatSafe(root);
+  if (rootStat?.isSymbolicLink()) {
+    throw new Error(`Refusing to write through symlinked host path: ${root}`);
+  }
+  if (rootStat && !rootStat.isDirectory()) {
+    throw new Error(`Refusing to write host config under non-directory: ${root}`);
+  }
+  const parts = rel.split(path.sep);
+  let cur = root;
+  for (let i = 0; i < parts.length; i++) {
+    cur = path.join(cur, parts[i]);
+    const st = await lstatSafe(cur);
+    if (!st) break;
+    if (st.isSymbolicLink()) {
+      throw new Error(`Refusing to write through symlinked host path: ${cur}`);
+    }
+    if (i < parts.length - 1 && !st.isDirectory()) {
+      throw new Error(`Refusing to write host config under non-directory: ${cur}`);
+    }
+    if (i === parts.length - 1 && st.isDirectory()) {
+      throw new Error(`Refusing to overwrite host config directory: ${cur}`);
+    }
+  }
+  return target;
+}
+
+function createHostTransaction() {
+  const backups = new Map();
+  return {
+    async backup(filePath) {
+      if (backups.has(filePath)) return;
+      const st = await lstatSafe(filePath);
+      if (st?.isSymbolicLink()) {
+        throw new Error(`Refusing to overwrite symlinked host config: ${filePath}`);
+      }
+      if (st && !st.isFile()) {
+        throw new Error(`Refusing to overwrite non-file host config: ${filePath}`);
+      }
+      if (st) {
+        const content = await fs.readFile(filePath);
+        backups.set(filePath, {
+          existed: true,
+          content,
+          mode: st.mode & 0o777,
+        });
+      } else {
+        backups.set(filePath, { existed: false, content: null, mode: null });
+      }
+    },
+    snapshot() {
+      return [...backups.entries()].map(([filePath, info]) => ({
+        path: filePath,
+        existed: info.existed,
+      }));
+    },
+    async rollback() {
+      const entries = [...backups.entries()].reverse();
+      for (const [filePath, info] of entries) {
+        try {
+          if (info.existed) {
+            await fs.mkdir(path.dirname(filePath), { recursive: true });
+            await writeFileAtomically(filePath, info.content, info.mode);
+          } else {
+            await fs.rm(filePath, { force: true });
+          }
+        } catch {
+          // Best-effort rollback; preserve the original error.
+        }
+      }
+    },
+  };
+}
+
+async function writeHostFile(tx, filePath, content, mode = null) {
+  await tx.backup(filePath);
+  await fs.mkdir(path.dirname(filePath), { recursive: true });
+  await writeFileAtomically(filePath, content, mode);
+}
+
+async function readTextIfExists(filePath) {
+  const st = await lstatSafe(filePath);
+  if (!st) return null;
+  if (st.isSymbolicLink()) {
+    throw new Error(`Refusing to read symlinked host config: ${filePath}`);
+  }
+  if (!st.isFile()) {
+    throw new Error(`Host config path is not a file: ${filePath}`);
+  }
+  return fs.readFile(filePath, "utf8");
+}
+
+function markerRanges(text, markers) {
+  const ranges = [];
+  let pos = 0;
+  while (pos <= text.length) {
+    const start = text.indexOf(markers.start, pos);
+    const strayEnd = text.indexOf(markers.end, pos);
+    if (start === -1) {
+      if (strayEnd !== -1) {
+        throw new Error(`Malformed managed block: found end marker without start marker ('${markers.end}').`);
+      }
+      break;
+    }
+    if (strayEnd !== -1 && strayEnd < start) {
+      throw new Error(`Malformed managed block: end marker before start marker ('${markers.end}').`);
+    }
+    const endStart = text.indexOf(markers.end, start + markers.start.length);
+    if (endStart === -1) {
+      throw new Error(`Malformed managed block: missing end marker ('${markers.end}').`);
+    }
+    ranges.push({ start, end: endStart + markers.end.length });
+    pos = ranges[ranges.length - 1].end;
+  }
+  return ranges;
+}
+
+function mergeMarkedBlock(text, block, markers) {
+  const ranges = markerRanges(text, markers || {});
+  const rendered = `${markers.start}\n${String(block).replace(/\r\n/g, "\n").trimEnd()}\n${markers.end}`;
+  if (ranges.length === 0) {
+    const prefix = text.length > 0 && !text.endsWith("\n") ? `${text}\n` : text;
+    return `${prefix}${rendered}\n`;
+  }
+  const first = ranges[0];
+  let out = `${text.slice(0, first.start)}${rendered}${text.slice(first.end)}`;
+  const shift = rendered.length - (first.end - first.start);
+  const later = ranges.slice(1).map((r) => ({ start: r.start + shift, end: r.end + shift }));
+  for (let i = later.length - 1; i >= 0; i--) {
+    out = `${out.slice(0, later[i].start)}${out.slice(later[i].end)}`;
+  }
+  return out;
+}
+
+function removeMarkedBlock(text, markers) {
+  const ranges = markerRanges(text, markers);
+  let out = text;
+  for (let i = ranges.length - 1; i >= 0; i--) {
+    let start = ranges[i].start;
+    let end = ranges[i].end;
+    if (out[start - 1] === "\n" && out[end] === "\n") end += 1;
+    out = `${out.slice(0, start)}${out.slice(end)}`;
+  }
+  return out;
+}
+
+function buildHostMcpArgs(entryPosix, params, { includeSchemaCompat = false } = {}) {
+  const args = [entryPosix];
+  if (Array.isArray(params.tools) && params.tools.length > 0) {
+    args.push("--tools", params.tools.join(","));
+  }
+  if (includeSchemaCompat && params.schemaCompat === "minimal") {
+    args.push("--schema-compat=minimal");
+  }
+  return args;
+}
+
+function buildHostMcpEntry(adapter, nodeCommand, args) {
+  switch (adapter.id) {
+    case "claude-code":
+      return { type: "stdio", command: nodeCommand, args, alwaysLoad: true };
+    case "pi":
+      return { command: nodeCommand, args, exposure: "direct" };
+    case "oh-my-pi":
+      return { type: "stdio", command: nodeCommand, args };
+    case "opencode":
+      return {
+        type: "local",
+        command: [nodeCommand, ...args],
+        disabled: false,
+        codemode: false,
+      };
+    default:
+      return { command: nodeCommand, args };
+  }
+}
+
+function tomlString(value) {
+  return JSON.stringify(String(value));
+}
+
+function yamlScalar(value) {
+  return JSON.stringify(String(value));
+}
+
+function renderHostTomlMcpBlock(nodeCommand, args) {
+  return [
+    "[mcp_servers.universal-fast]",
+    `command = ${tomlString(nodeCommand)}`,
+    `args = [${args.map(tomlString).join(", ")}]`,
+  ].join("\n");
+}
+
+function renderHostYamlMcpBlock(nodeCommand, args, indent = "  ") {
+  const lines = [`${indent}universal-fast:`, `${indent}  command: ${yamlScalar(nodeCommand)}`];
+  if (args.length === 0) {
+    lines.push(`${indent}  args: []`);
+  } else {
+    lines.push(`${indent}  args:`);
+    for (const arg of args) lines.push(`${indent}    - ${yamlScalar(arg)}`);
+  }
+  return lines.join("\n");
+}
+
+function renderHostMcpConfigSnippet(
+  adapter,
+  mcpEntryPosix,
+  opts,
+  selectedTools = null,
+  nodeCommand = "node",
+) {
+  const params = {
+    tools: selectedTools,
+    schemaCompat: opts.schemaCompat,
+  };
+  const args = buildHostMcpArgs(mcpEntryPosix, params, { includeSchemaCompat: true });
+  if (adapter.mcpFormat === "json") {
+    const entry = buildHostMcpEntry(adapter, nodeCommand, args);
+    if (adapter.id === "opencode") {
+      return `${JSON.stringify({ mcp: { servers: { "universal-fast": entry } } }, null, 2)}\n`;
+    }
+    return `${JSON.stringify({ mcpServers: { "universal-fast": entry } }, null, 2)}\n`;
+  }
+  if (adapter.mcpFormat === "toml") {
+    return `${renderHostTomlMcpBlock(nodeCommand, args)}\n`;
+  }
+  return `mcp_servers:\n${renderHostYamlMcpBlock(nodeCommand, args, "  ")}\n`;
+}
+
+function assertBalancedConfigText(text, format, filePath) {
+  const stack = [];
+  let quote = null;
+  let line = 1;
+  const pairs = { "]": "[", "}": "{" };
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "\n") {
+      line++;
+      if (quote === null) continue;
+    }
+    if (quote !== null) {
+      if (quote === '"' && ch === "\\") {
+        i++;
+        continue;
+      }
+      if (ch === quote) {
+        if (quote === "'" && text[i + 1] === "'") {
+          i++;
+          continue;
+        }
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === "#") {
+      while (i < text.length && text[i] !== "\n") i++;
+      line++;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      if (format === "YAML") {
+        let p = i - 1;
+        while (p >= 0 && (text[p] === " " || text[p] === "\t")) p--;
+        const prev = p >= 0 ? text[p] : "";
+        if (prev && prev !== "\n" && !":-[{,?".includes(prev)) continue;
+      }
+      quote = ch;
+      continue;
+    }
+    if (ch === "[" || ch === "{") {
+      stack.push({ ch, line });
+      continue;
+    }
+    if (ch === "]" || ch === "}") {
+      const top = stack.pop();
+      if (!top || top.ch !== pairs[ch]) {
+        throw new Error(`Malformed ${format} in ${filePath} at line ${line}: unbalanced '${ch}'.`);
+      }
+    }
+  }
+  if (quote !== null) {
+    throw new Error(`Malformed ${format} in ${filePath}: unterminated string literal.`);
+  }
+  if (stack.length > 0) {
+    const top = stack[stack.length - 1];
+    throw new Error(`Malformed ${format} in ${filePath} at line ${top.line}: unclosed '${top.ch}'.`);
+  }
+}
+
+function validateTomlText(text, filePath) {
+  assertBalancedConfigText(text, "TOML", filePath);
+  const lines = text.split(/\r?\n/);
+  const headers = new Set();
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.trim() || line.trim().startsWith("#")) continue;
+    if (line.trimStart().startsWith("[")) {
+      const trimmed = line.trim();
+      if (!/^\[\[?[^\]\n]+\]\]?(\s*#.*)?$/.test(trimmed)) {
+        throw new Error(`Malformed TOML in ${filePath} at line ${i + 1}: invalid table header.`);
+      }
+      const name = trimmed.replace(/\s*#.*$/, "");
+      if (headers.has(name)) {
+        throw new Error(`Malformed TOML in ${filePath} at line ${i + 1}: duplicate table ${name}.`);
+      }
+      headers.add(name);
+    }
+  }
+}
+
+const HOST_TOML_UNIVERSAL_FAST_HEADER =
+  /^\[\s*mcp_servers\s*\.\s*(?:universal-fast|"universal-fast"|'universal-fast')(?:\s*\.|\s*\])/;
+const HOST_YAML_UNIVERSAL_FAST_KEY = /^\s+(?:"universal-fast"|'universal-fast'|universal-fast)\s*:/;
+function validateBasicYamlText(text, filePath) {
+  assertBalancedConfigText(text, "YAML", filePath);
+  const lines = text.split(/\r?\n/);
+  const topKeys = new Set();
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.trim() || line.trim().startsWith("#") || line.trim() === "---") continue;
+    const lead = line.match(/^[ \t]*/)[0];
+    if (lead.includes("\t")) {
+      throw new Error(`Malformed YAML in ${filePath} at line ${i + 1}: tab indentation is not allowed.`);
+    }
+    if (lead.length === 0) {
+      if (!/^[A-Za-z0-9_.-]+\s*:/.test(line)) {
+        throw new Error(`Malformed YAML in ${filePath} at line ${i + 1}: expected top-level mapping key.`);
+      }
+      const key = line.slice(0, line.indexOf(":")).trim();
+      if (topKeys.has(key)) {
+        throw new Error(`Malformed YAML in ${filePath} at line ${i + 1}: duplicate top-level key '${key}'.`);
+      }
+      topKeys.add(key);
+    }
+  }
+}
+
+function countIndent(line) {
+  return line.match(/^ */)[0].length;
+}
+
+function findYamlTopSection(lines, key) {
+  const regex = new RegExp(`^${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*:`);
+  for (let i = 0; i < lines.length; i++) {
+    if (regex.test(lines[i])) {
+      let end = lines.length;
+      for (let j = i + 1; j < lines.length; j++) {
+        const line = lines[j];
+        if (!line.trim() || line.trim().startsWith("#")) continue;
+        if (countIndent(line) === 0) {
+          end = j;
+          break;
+        }
+      }
+      return { header: i, end };
+    }
+  }
+  return null;
+}
+
+function findYamlChildSection(lines, parent, indent, key) {
+  const regex = new RegExp(`^ {${indent}}${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*:`);
+  for (let i = parent.header + 1; i < parent.end; i++) {
+    if (regex.test(lines[i])) {
+      let end = parent.end;
+      for (let j = i + 1; j < parent.end; j++) {
+        const line = lines[j];
+        if (!line.trim() || line.trim().startsWith("#")) continue;
+        if (countIndent(line) <= indent) {
+          end = j;
+          break;
+        }
+      }
+      return { header: i, end };
+    }
+  }
+  return null;
+}
+
+function findYamlMarkerRange(lines, startMarker, endMarker) {
+  const ranges = [];
+  let i = 0;
+  while (i < lines.length) {
+    if (lines[i].trim() === startMarker) {
+      let j = i + 1;
+      while (j < lines.length && lines[j].trim() !== endMarker) j++;
+      if (j >= lines.length) {
+        throw new Error(`Malformed managed YAML block: missing end marker '${endMarker}'.`);
+      }
+      ranges.push({ start: i, end: j + 1 });
+      i = j + 1;
+      continue;
+    }
+    if (lines[i].trim() === endMarker) {
+      throw new Error(`Malformed managed YAML block: unexpected end marker '${endMarker}'.`);
+    }
+    i++;
+  }
+  return ranges;
+}
+
+function replaceYamlMarkerBlocks(lines, startMarker, endMarker, renderedLines) {
+  const ranges = findYamlMarkerRange(lines, startMarker, endMarker);
+  if (ranges.length === 0) return { lines, replaced: false };
+  const out = [...lines];
+  for (let idx = ranges.length - 1; idx >= 1; idx--) {
+    out.splice(ranges[idx].start, ranges[idx].end - ranges[idx].start);
+  }
+  out.splice(ranges[0].start, ranges[0].end - ranges[0].start, ...renderedLines);
+  return { lines: out, replaced: true };
+}
+
+function stripYamlMarkerBlocks(lines, startMarker, endMarker) {
+  const ranges = findYamlMarkerRange(lines, startMarker, endMarker);
+  const out = [...lines];
+  for (let idx = ranges.length - 1; idx >= 0; idx--) {
+    out.splice(ranges[idx].start, ranges[idx].end - ranges[idx].start);
+  }
+  return { lines: out, removed: ranges.length > 0 };
+}
+
+const HOST_TOML_MARKERS = {
+  start: "# >>> universal-fast managed mcp begin >>>",
+  end: "# <<< universal-fast managed mcp end <<<",
+};
+const HOST_YAML_MCP_MARKERS = {
+  start: "# >>> universal-fast managed mcp begin >>>",
+  end: "# <<< universal-fast managed mcp end <<<",
+};
+const HOST_YAML_HOOK_MARKERS = {
+  start: "# >>> universal-fast managed hook begin >>>",
+  end: "# <<< universal-fast managed hook end <<<",
+};
+const HOST_YAML_HOOK_ITEM_MARKERS = {
+  start: "# >>> universal-fast managed hook item begin >>>",
+  end: "# <<< universal-fast managed hook item end <<<",
+};
+
+function buildHostMcpEntryForAdapter(adapter, params) {
+  const args = buildHostMcpArgs(params.entryPosix, params);
+  return buildHostMcpEntry(adapter, params.nodeCommand, args);
+}
+
+function normalizeJsoncText(text) {
+  return text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+}
+
+function parseJsoncDocument(text, filePath) {
+  const source = normalizeJsoncText(text);
+  let i = 0;
+  const len = source.length;
+  const fail = (message, pos = i) => {
+    const line = source.slice(0, pos).split("\n").length;
+    throw new Error(`Malformed JSONC in ${filePath} at line ${line}: ${message}`);
+  };
+  function skipTrivia() {
+    while (i < len) {
+      const ch = source[i];
+      if (ch === " " || ch === "\t" || ch === "\r") {
+        i++;
+        continue;
+      }
+      if (ch === "\n") {
+        i++;
+        continue;
+      }
+      if (ch === "/" && source[i + 1] === "/") {
+        i += 2;
+        while (i < len && source[i] !== "\n") i++;
+        continue;
+      }
+      if (ch === "/" && source[i + 1] === "*") {
+        const start = i;
+        i += 2;
+        let closed = false;
+        while (i < len) {
+          if (source[i] === "*" && source[i + 1] === "/") {
+            i += 2;
+            closed = true;
+            break;
+          }
+          i++;
+        }
+        if (!closed) fail("unterminated block comment", start);
+        continue;
+      }
+      break;
+    }
+  }
+  function parseString() {
+    const start = i;
+    if (source[i] !== '"') fail("expected string");
+    i++;
+    while (i < len) {
+      const ch = source[i];
+      if (ch === "\\") {
+        i += 2;
+        continue;
+      }
+      if (ch === "\n") fail("unterminated string", start);
+      if (ch === '"') {
+        i++;
+        let value;
+        try {
+          value = JSON.parse(source.slice(start, i));
+        } catch {
+          fail("invalid string literal", start);
+        }
+        return { type: "string", start, end: i, value };
+      }
+      i++;
+    }
+    fail("unterminated string", start);
+  }
+  function parseObject() {
+    const start = i;
+    i++;
+    const props = [];
+    const value = Object.create(null);
+    skipTrivia();
+    if (source[i] === "}") {
+      i++;
+      return { type: "object", start, end: i, closeStart: i - 1, props, value };
+    }
+    while (true) {
+      skipTrivia();
+      const keyTok = parseString();
+      skipTrivia();
+      if (source[i] !== ":") fail("expected ':' after object key");
+      i++;
+      const val = parseValue();
+      props.push({
+        key: keyTok.value,
+        keyStart: keyTok.start,
+        keyEnd: keyTok.end,
+        start: keyTok.start,
+        end: val.end,
+        value: val,
+      });
+      value[keyTok.value] = val.value;
+      skipTrivia();
+      const ch = source[i];
+      if (ch === ",") {
+        i++;
+        skipTrivia();
+        if (source[i] === "}") {
+          i++;
+          return { type: "object", start, end: i, closeStart: i - 1, props, value };
+        }
+        continue;
+      }
+      if (ch === "}") {
+        i++;
+        return { type: "object", start, end: i, closeStart: i - 1, props, value };
+      }
+      fail("expected ',' or '}' in object");
+    }
+  }
+  function parseArray() {
+    const start = i;
+    i++;
+    const value = [];
+    skipTrivia();
+    if (source[i] === "]") {
+      i++;
+      return { type: "array", start, end: i, value };
+    }
+    while (true) {
+      const val = parseValue();
+      value.push(val.value);
+      skipTrivia();
+      const ch = source[i];
+      if (ch === ",") {
+        i++;
+        skipTrivia();
+        if (source[i] === "]") {
+          i++;
+          return { type: "array", start, end: i, value };
+        }
+        continue;
+      }
+      if (ch === "]") {
+        i++;
+        return { type: "array", start, end: i, value };
+      }
+      fail("expected ',' or ']' in array");
+    }
+  }
+  function parseValue() {
+    skipTrivia();
+    if (i >= len) fail("unexpected end of input");
+    const ch = source[i];
+    if (ch === "{") return parseObject();
+    if (ch === "[") return parseArray();
+    if (ch === '"') return parseString();
+    const start = i;
+    const slice = source.slice(i);
+    for (const [literal, value] of [
+      ["true", true],
+      ["false", false],
+      ["null", null],
+    ]) {
+      if (slice.startsWith(literal)) {
+        i += literal.length;
+        return { type: "primitive", start, end: i, value };
+      }
+    }
+    const number = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(slice);
+    if (number && number[0].length > 0) {
+      i += number[0].length;
+      const value = Number(number[0]);
+      if (!Number.isFinite(value)) fail("invalid number", start);
+      return { type: "primitive", start, end: i, value };
+    }
+    fail(`unexpected token '${ch}'`);
+  }
+  const root = parseValue();
+  skipTrivia();
+  if (i < len) fail("unexpected trailing content");
+  return { source, root, value: root.value };
+}
+
+function parseJsoncToValue(text, filePath) {
+  const doc = parseJsoncDocument(text, filePath);
+  if (!isPlainObject(doc.root.value) || doc.root.type !== "object") {
+    throw new Error(`Malformed JSON in ${filePath}: expected an object at root.`);
+  }
+  return doc.value;
+}
+
+function jsoncLineIndent(source, pos) {
+  const lineStart = source.lastIndexOf("\n", pos - 1) + 1;
+  return source.slice(lineStart, pos).match(/^[ \t]*/)[0];
+}
+
+function serializeJsoncValue(value, indent) {
+  return JSON.stringify(value, null, 2).replace(/\n/g, `\n${indent}`);
+}
+
+function findJsoncProperty(objectNode, key) {
+  return objectNode.props.find((prop) => prop.key === key) || null;
+}
+
+function setJsoncPathValue(text, pathKeys, value, filePath) {
+  const doc = parseJsoncDocument(text, filePath);
+  if (doc.root.type !== "object") {
+    throw new Error(`Malformed JSON in ${filePath}: expected an object at root.`);
+  }
+  const source = doc.source;
+  const edits = [];
+  function insertProperty(objectNode, key, val) {
+    const closeIndent = jsoncLineIndent(source, objectNode.closeStart);
+    const propIndent = `${closeIndent}  `;
+    const serialized = serializeJsoncValue(val, propIndent);
+    if (objectNode.props.length === 0) {
+      const body = source.slice(objectNode.start + 1, objectNode.closeStart);
+      const innerIndent = `${closeIndent}  `;
+      const rendered = `\n${innerIndent}${JSON.stringify(key)}: ${serializeJsoncValue(val, innerIndent)}\n${closeIndent}`;
+      if (body.trim() === "") {
+        edits.push({
+          start: objectNode.start + 1,
+          end: objectNode.closeStart,
+          text: rendered,
+        });
+      } else {
+        edits.push({
+          start: objectNode.closeStart,
+          end: objectNode.closeStart,
+          text: rendered,
+        });
+      }
+      return;
+    }
+    const lastProp = objectNode.props[objectNode.props.length - 1];
+    let p = lastProp.end;
+    let commaPos = -1;
+    while (p < objectNode.closeStart) {
+      if (source[p] === ",") {
+        commaPos = p;
+        break;
+      }
+      if (source[p] === "/" && source[p + 1] === "/") {
+        while (p < objectNode.closeStart && source[p] !== "\n") p++;
+        continue;
+      }
+      if (source[p] === "/" && source[p + 1] === "*") {
+        p += 2;
+        while (p < objectNode.closeStart && !(source[p] === "*" && source[p + 1] === "/")) p++;
+        p += 2;
+        continue;
+      }
+      p++;
+    }
+    if (commaPos >= 0) {
+      edits.push({
+        start: commaPos + 1,
+        end: commaPos + 1,
+        text: `\n${propIndent}${JSON.stringify(key)}: ${serialized}`,
+      });
+    } else {
+      edits.push({
+        start: lastProp.end,
+        end: lastProp.end,
+        text: `,\n${propIndent}${JSON.stringify(key)}: ${serialized}`,
+      });
+    }
+  }
+  function visit(objectNode, idx) {
+    const key = pathKeys[idx];
+    const prop = findJsoncProperty(objectNode, key);
+    if (prop) {
+      if (idx === pathKeys.length - 1) {
+        const propIndent = jsoncLineIndent(source, prop.keyStart);
+        edits.push({
+          start: prop.value.start,
+          end: prop.value.end,
+          text: serializeJsoncValue(value, propIndent),
+        });
+        return;
+      }
+      if (prop.value.type !== "object") {
+        throw new Error(
+          `Conflicting MCP config in ${filePath}: '${key}' exists but is not an object.`,
+        );
+      }
+      visit(prop.value, idx + 1);
+      return;
+    }
+    let nested = value;
+    for (let j = pathKeys.length - 1; j > idx; j--) {
+      nested = { [pathKeys[j]]: nested };
+    }
+    insertProperty(objectNode, key, nested);
+  }
+  visit(doc.root, 0);
+  let next = source;
+  for (const edit of edits.sort((a, b) => b.start - a.start)) {
+    next = `${next.slice(0, edit.start)}${edit.text}${next.slice(edit.end)}`;
+  }
+  return next;
+}
+
+function removeJsoncPath(text, pathKeys, filePath) {
+  const doc = parseJsoncDocument(text, filePath);
+  if (doc.root.type !== "object") {
+    throw new Error(`Malformed JSON in ${filePath}: expected an object at root.`);
+  }
+  const source = doc.source;
+  let objectNode = doc.root;
+  for (let idx = 0; idx < pathKeys.length - 1; idx++) {
+    const prop = findJsoncProperty(objectNode, pathKeys[idx]);
+    if (!prop) return { text: source, changed: false };
+    if (prop.value.type !== "object") {
+      throw new Error(
+        `Conflicting MCP config in ${filePath}: '${pathKeys[idx]}' exists but is not an object.`,
+      );
+    }
+    objectNode = prop.value;
+  }
+  const lastKey = pathKeys[pathKeys.length - 1];
+  const idx = objectNode.props.findIndex((prop) => prop.key === lastKey);
+  if (idx < 0) return { text: source, changed: false };
+  const prop = objectNode.props[idx];
+  let start = prop.start;
+  let end = prop.value.end;
+  function findComma(from, to) {
+    let p = from;
+    while (p < to) {
+      if (source[p] === ",") return p;
+      if (source[p] === "/" && source[p + 1] === "/") {
+        while (p < to && source[p] !== "\n") p++;
+        continue;
+      }
+      if (source[p] === "/" && source[p + 1] === "*") {
+        p += 2;
+        while (p < to && !(source[p] === "*" && source[p + 1] === "/")) p++;
+        p += 2;
+        continue;
+      }
+      p++;
+    }
+    return -1;
+  }
+  if (idx > 0) {
+    const prev = objectNode.props[idx - 1];
+    const comma = findComma(prev.end, prop.start);
+    if (comma >= 0) start = comma;
+  } else if (objectNode.props.length > 1) {
+    const nextProp = objectNode.props[1];
+    const comma = findComma(prop.value.end, nextProp.start);
+    if (comma >= 0) end = comma + 1;
+  }
+  return { text: `${source.slice(0, start)}${source.slice(end)}`, changed: true };
+}
+
+function getJsonValueAtPath(value, keys) {
+  let current = value;
+  for (const key of keys) {
+    if (!isPlainObject(current) || !Object.prototype.hasOwnProperty.call(current, key)) {
+      return undefined;
+    }
+    current = current[key];
+  }
+  return current;
+}
+
+function removeJsoncMcpEntry(adapter, existing, filePath) {
+  const rootKeys = adapter.mcpRootKey.split(".");
+  const removed = removeJsoncPath(existing, [...rootKeys, "universal-fast"], filePath);
+  if (!removed.changed) return { changed: false, empty: false, text: existing };
+  let text = removed.text;
+  for (let len = rootKeys.length; len >= 1; len--) {
+    const keys = rootKeys.slice(0, len);
+    const doc = parseJsoncDocument(text, filePath);
+    const value = getJsonValueAtPath(doc.value, keys);
+    if (isPlainObject(value) && Object.keys(value).length === 0) {
+      const pruned = removeJsoncPath(text, keys, filePath);
+      if (pruned.changed) text = pruned.text;
+    } else {
+      break;
+    }
+  }
+  const finalDoc = parseJsoncDocument(text, filePath);
+  const empty =
+    finalDoc.root.type === "object" && Object.keys(finalDoc.value).length === 0;
+  return { changed: true, empty, text };
+}
+
+async function mergeHostJsonMcpConfig(adapter, paths, params, tx) {
+  await assertSafeHostTarget(paths.mcpWriteRoot || paths.baseDir, paths.mcpPath);
+  const existing = await readTextIfExists(paths.mcpPath);
+  const entry = buildHostMcpEntryForAdapter(adapter, params);
+  if (adapter.id === "opencode") {
+    const base = existing === null ? "{}\n" : existing;
+    if (existing !== null) {
+      const parsed = parseJsoncDocument(existing, paths.mcpPath);
+      if (parsed.root.type !== "object") {
+        throw new Error(`Malformed JSON in ${paths.mcpPath}: expected an object at root.`);
+      }
+    }
+    let next = setJsoncPathValue(
+      base,
+      [...adapter.mcpRootKey.split("."), "universal-fast"],
+      entry,
+      paths.mcpPath,
+    );
+    if (!next.endsWith("\n")) next += "\n";
+    await writeHostFile(tx, paths.mcpPath, next);
+    return;
+  }
+  let cfg = {};
+  if (existing !== null) {
+    try {
+      cfg = JSON.parse(existing.replace(/^\uFEFF/, ""));
+    } catch (err) {
+      throw new Error(
+        `Malformed JSON in ${paths.mcpPath}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    if (!isPlainObject(cfg)) {
+      throw new Error(`Malformed JSON in ${paths.mcpPath}: expected an object at root.`);
+    }
+  }
+  let root = cfg;
+  for (const key of adapter.mcpRootKey.split(".")) {
+    if (root[key] === undefined) {
+      root[key] = {};
+    } else if (!isPlainObject(root[key])) {
+      throw new Error(
+        `Conflicting MCP config in ${paths.mcpPath}: '${key}' exists but is not an object.`,
+      );
+    }
+    root = root[key];
+  }
+  root["universal-fast"] = entry;
+  await writeHostFile(tx, paths.mcpPath, `${JSON.stringify(cfg, null, 2)}\n`);
+}
+
+async function mergeHostTomlMcpConfig(adapter, paths, params, tx) {
+  await assertSafeHostTarget(paths.baseDir, paths.mcpPath);
+  const existing = (await readTextIfExists(paths.mcpPath)) || "";
+  validateTomlText(existing, paths.mcpPath);
+  const args = buildHostMcpArgs(params.entryPosix, params);
+  const tableBlock = renderHostTomlMcpBlock(params.nodeCommand, args);
+  const existingWithoutManaged = removeMarkedBlock(existing, HOST_TOML_MARKERS);
+  if (
+    existingWithoutManaged
+      .split(/\r?\n/)
+      .some((line) => HOST_TOML_UNIVERSAL_FAST_HEADER.test(line.trim()))
+  ) {
+    throw new Error(
+      `Conflicting TOML table [mcp_servers.universal-fast] already exists in ${paths.mcpPath} outside managed markers.`,
+    );
+  }
+  const ranges = markerRanges(existing, HOST_TOML_MARKERS);
+  let next;
+  if (ranges.length > 0) {
+    next = mergeMarkedBlock(existing, tableBlock, HOST_TOML_MARKERS);
+  } else {
+    const sep = existing.length === 0 ? "" : existing.endsWith("\n\n") ? "" : existing.endsWith("\n") ? "\n" : "\n\n";
+    next = `${existing}${sep}${HOST_TOML_MARKERS.start}\n${tableBlock}\n${HOST_TOML_MARKERS.end}\n`;
+  }
+  await writeHostFile(tx, paths.mcpPath, next);
+}
+
+function ensureYamlInsertedLines(existingLines, insertIndex, newLines) {
+  const out = [...existingLines];
+  out.splice(insertIndex, 0, ...newLines);
+  return out;
+}
+
+function linesToYamlText(lines) {
+  let text = lines.join("\n");
+  text = text.replace(/\n{3,}/g, "\n\n");
+  if (!text.endsWith("\n")) text += "\n";
+  return text;
+}
+
+async function mergeHostYamlMcpConfig(adapter, paths, params, tx) {
+  await assertSafeHostTarget(paths.baseDir, paths.mcpPath);
+  const existing = (await readTextIfExists(paths.mcpPath)) || "";
+  validateBasicYamlText(existing, paths.mcpPath);
+  const args = buildHostMcpArgs(params.entryPosix, params);
+  const block = renderHostYamlMcpBlock(params.nodeCommand, args, "  ").split("\n");
+  const renderedBlock = [
+    `  ${HOST_YAML_MCP_MARKERS.start}`,
+    ...block,
+    `  ${HOST_YAML_MCP_MARKERS.end}`,
+  ];
+  let lines = existing.replace(/\r\n/g, "\n").split("\n");
+  if (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
+  const existingRanges = findYamlMarkerRange(
+    lines,
+    HOST_YAML_MCP_MARKERS.start,
+    HOST_YAML_MCP_MARKERS.end,
+  );
+  if (existingRanges.length > 0) {
+    const withoutManaged = [...lines];
+    for (let i = existingRanges.length - 1; i >= 0; i--) {
+      withoutManaged.splice(
+        existingRanges[i].start,
+        existingRanges[i].end - existingRanges[i].start,
+      );
+    }
+    const existingSection = findYamlTopSection(withoutManaged, "mcp_servers");
+    if (existingSection) {
+      for (let i = existingSection.header + 1; i < existingSection.end; i++) {
+        if (HOST_YAML_UNIVERSAL_FAST_KEY.test(withoutManaged[i])) {
+          throw new Error(
+            `Conflicting YAML server 'universal-fast' already exists in ${paths.mcpPath} outside managed markers.`,
+          );
+        }
+      }
+    }
+  }
+  const replaced = replaceYamlMarkerBlocks(
+    lines,
+    HOST_YAML_MCP_MARKERS.start,
+    HOST_YAML_MCP_MARKERS.end,
+    renderedBlock,
+  );
+  lines = replaced.lines;
+  if (replaced.replaced) {
+    await writeHostFile(tx, paths.mcpPath, linesToYamlText(lines));
+    return;
+  }
+  const section = findYamlTopSection(lines, "mcp_servers");
+  if (!section) {
+    const sep = lines.length === 0 ? [] : [""];
+    const next = [...lines, ...sep, "mcp_servers:", ...renderedBlock];
+    await writeHostFile(tx, paths.mcpPath, linesToYamlText(next));
+    return;
+  }
+  for (let i = section.header + 1; i < section.end; i++) {
+    const line = lines[i];
+    if (!line.trim() || line.trim().startsWith("#")) continue;
+    if (HOST_YAML_UNIVERSAL_FAST_KEY.test(line)) {
+      throw new Error(
+        `Conflicting YAML server 'universal-fast' already exists in ${paths.mcpPath} outside managed markers.`,
+      );
+    }
+  }
+  const next = ensureYamlInsertedLines(lines, section.end, renderedBlock);
+  await writeHostFile(tx, paths.mcpPath, linesToYamlText(next));
+}
+
+function renderHostHookCommand(adapter, nodeCommand, pluginDir, platform = process.platform) {
+  const scriptPath = path.join(pluginDir, "dist", "session-start.mjs");
+  const nodeArgs =
+    platform === "win32"
+      ? `"${scriptPath.replace(/"/g, "")}"`
+      : `'${scriptPath.replace(/'/g, `'\\''`)}'`;
+  const base = renderSessionStartHookCommand(nodeArgs, nodeCommand, platform);
+  if (platform === "win32") {
+    return `set "UNIVERSAL_FAST_HOST=${adapter.id}" && ${base}`;
+  }
+  return `export UNIVERSAL_FAST_HOST=${adapter.id}; ${base}`;
+}
+
+function buildManagedHookEntry(adapter, nodeCommand, pluginDir) {
+  return {
+    matcher: "startup",
+    hooks: [
+      {
+        type: "command",
+        command: renderHostHookCommand(adapter, nodeCommand, pluginDir),
+        timeout: 5,
+      },
+    ],
+  };
+}
+
+function entryIsOwnedHook(entry, adapter) {
+  if (!isPlainObject(entry) || !Array.isArray(entry.hooks)) return false;
+  return entry.hooks.some(
+    (h) =>
+      isPlainObject(h) &&
+      typeof h.command === "string" &&
+      h.command.includes("session-start.mjs") &&
+      h.command.includes(`UNIVERSAL_FAST_HOST=${adapter.id}`),
+  );
+}
+
+async function mergeJsonHooksFile(filePath, adapter, entry, tx, assertRoot) {
+  await assertRoot(filePath);
+  const existing = await readTextIfExists(filePath);
+  let cfg = {};
+  if (existing !== null) {
+    try {
+      cfg = JSON.parse(existing.replace(/^\uFEFF/, ""));
+    } catch (err) {
+      throw new Error(
+        `Malformed JSON in ${filePath}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    if (!isPlainObject(cfg)) {
+      throw new Error(`Malformed JSON in ${filePath}: expected an object at root.`);
+    }
+  }
+  if (cfg.hooks === undefined) cfg.hooks = {};
+  if (!isPlainObject(cfg.hooks)) {
+    throw new Error(`Conflicting hooks config in ${filePath}: 'hooks' is not an object.`);
+  }
+  const event = adapter.hooks.event || "SessionStart";
+  if (cfg.hooks[event] === undefined) cfg.hooks[event] = [];
+  if (!Array.isArray(cfg.hooks[event])) {
+    throw new Error(`Conflicting hooks config in ${filePath}: 'hooks.${event}' is not an array.`);
+  }
+  cfg.hooks[event] = cfg.hooks[event].filter((e) => !entryIsOwnedHook(e, adapter));
+  cfg.hooks[event].push(entry);
+  await writeHostFile(tx, filePath, `${JSON.stringify(cfg, null, 2)}\n`);
+}
+
+async function removeJsonHooksFile(filePath, adapter, tx) {
+  const existing = await readTextIfExists(filePath);
+  if (existing === null) return false;
+  let cfg;
+  try {
+    cfg = JSON.parse(existing.replace(/^\uFEFF/, ""));
+  } catch (err) {
+    throw new Error(
+      `Malformed JSON in ${filePath}: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+  if (!isPlainObject(cfg)) {
+    throw new Error(`Malformed JSON in ${filePath}: expected an object at root.`);
+  }
+  if (cfg.hooks === undefined) return false;
+  if (!isPlainObject(cfg.hooks)) {
+    throw new Error(`Conflicting hooks config in ${filePath}: 'hooks' is not an object.`);
+  }
+  const event = adapter.hooks.event || "SessionStart";
+  if (cfg.hooks[event] === undefined) return false;
+  if (!Array.isArray(cfg.hooks[event])) {
+    throw new Error(`Conflicting hooks config in ${filePath}: 'hooks.${event}' is not an array.`);
+  }
+  const before = cfg.hooks[event].length;
+  cfg.hooks[event] = cfg.hooks[event].filter((e) => !entryIsOwnedHook(e, adapter));
+  if (cfg.hooks[event].length === before) return false;
+  if (cfg.hooks[event].length === 0) delete cfg.hooks[event];
+  const hooksEmpty = Object.keys(cfg.hooks).length === 0;
+  if (hooksEmpty) delete cfg.hooks;
+  if (Object.keys(cfg).length === 0) {
+    await tx.backup(filePath);
+    await fs.rm(filePath, { force: true });
+  } else {
+    await writeHostFile(tx, filePath, `${JSON.stringify(cfg, null, 2)}\n`);
+  }
+  return true;
+}
+
+function shellSingleQuote(value) {
+  return `'${String(value).replace(/'/g, `'\\''`)}'`;
+}
+
+function buildExtensionHookSource(adapter, params, pluginDir) {
+  const nodeCommand = JSON.stringify(params.nodeCommand);
+  const scriptPath = JSON.stringify(
+    path.join(pluginDir, "dist", "session-start.mjs").split(path.sep).join("/"),
+  );
+  if (adapter.id === "opencode") {
+    return `// universal-fast managed extension hook
+import { spawnSync } from "node:child_process";
+import { Plugin } from "@opencode/plugin";
+
+const NODE_COMMAND = ${nodeCommand};
+const SESSION_START_SCRIPT = ${scriptPath};
+const delivered = new Set();
+
+function loadSnapshot() {
+  const res = spawnSync(NODE_COMMAND, [SESSION_START_SCRIPT], {
+    input: JSON.stringify({ cwd: process.cwd() }),
+    encoding: "utf8",
+    env: { ...process.env, UNIVERSAL_FAST_HOST: "opencode" },
+    timeout: 5000,
+  });
+  if (res.status !== 0 || !res.stdout) return "";
+  try {
+    const parsed = JSON.parse(res.stdout);
+    return typeof parsed?.text === "string" ? parsed.text : "";
+  } catch {
+    return "";
+  }
+}
+
+export default Plugin.define({
+  id: "universal-fast",
+  async setup(ctx) {
+    ctx.session.hook("context", (event) => {
+      const sessionId = String(event?.sessionID || "default");
+      if (delivered.has(sessionId)) return;
+      const text = loadSnapshot();
+      if (!text.trim()) return;
+      delivered.add(sessionId);
+      if (delivered.size > 200) {
+        const oldest = delivered.values().next().value;
+        if (oldest !== undefined) delivered.delete(oldest);
+      }
+      event.system.push({ type: "text", text });
+    });
+  },
+});
+`;
+  }
+  const hostId = adapter.id;
+  const delivery = `if (typeof pi.sendMessage === "function") pi.sendMessage({ customType: "universal-fast", content: text, display: true });
+    else if (typeof pi.sendUserMessage === "function") pi.sendUserMessage(text, { deliverAs: "nextTurn" });`;
+  return `// universal-fast managed extension hook
+import { spawnSync } from "node:child_process";
+
+const NODE_COMMAND = ${nodeCommand};
+const SESSION_START_SCRIPT = ${scriptPath};
+const HOST = ${JSON.stringify(hostId)};
+let delivered = false;
+
+function loadSnapshot() {
+  const res = spawnSync(NODE_COMMAND, [SESSION_START_SCRIPT], {
+    input: JSON.stringify({ cwd: process.cwd() }),
+    encoding: "utf8",
+    env: { ...process.env, UNIVERSAL_FAST_HOST: HOST },
+    timeout: 5000,
+  });
+  if (res.status !== 0 || !res.stdout) return "";
+  try {
+    const parsed = JSON.parse(res.stdout);
+    return typeof parsed?.text === "string" ? parsed.text : "";
+  } catch {
+    return "";
+  }
+}
+
+export default function (pi) {
+  pi.on("session_start", async () => {
+    if (delivered) return;
+    const text = loadSnapshot();
+    if (!text.trim()) return;
+    delivered = true;
+    ${delivery}
+  });
+}
+`;
+}
+
+async function applyHostHook(adapter, opts, pluginDir, paths, params, tx) {
+  if (adapter.hooks.stdout === "unsupported") {
+    if (!paths.extensionPath) {
+      return { applied: false, reason: "unsupported-extension-hook" };
+    }
+    await assertSafeHostTarget(paths.baseDir, paths.extensionPath);
+    await writeHostFile(
+      tx,
+      paths.extensionPath,
+      buildExtensionHookSource(adapter, params, pluginDir),
+    );
+    return { applied: true, hookPath: paths.extensionPath };
+  }
+  if (adapter.id === "claude-code") {
+    const entry = buildManagedHookEntry(adapter, params.nodeCommand, pluginDir);
+    await mergeJsonHooksFile(
+      paths.hookPath,
+      adapter,
+      entry,
+      tx,
+      async (p) => assertSafeHostTarget(paths.baseDir, p),
+    );
+    return { applied: true, hookPath: paths.hookPath };
+  }
+  if (adapter.id === "codex") {
+    const entry = buildManagedHookEntry(adapter, params.nodeCommand, pluginDir);
+    await mergeJsonHooksFile(
+      paths.hookPath,
+      adapter,
+      entry,
+      tx,
+      async (p) => assertSafeHostTarget(paths.baseDir, p),
+    );
+    return { applied: true, hookPath: paths.hookPath };
+  }
+  if (adapter.id === "hermes") {
+    await assertSafeHostTarget(paths.baseDir, paths.wrapperPath);
+    const scriptPath = path.join(pluginDir, "dist", "session-start.mjs");
+    const wrapperContent =
+      process.platform === "win32"
+        ? [
+            "@echo off",
+            "rem universal-fast-hermes-wrapper",
+            "set \"UNIVERSAL_FAST_HOST=hermes\"",
+            `"${params.nodeCommand.replace(/"/g, "")}" "${scriptPath.replace(/"/g, "")}"`,
+            "",
+          ].join("\r\n")
+        : [
+            "#!/bin/sh",
+            "# universal-fast-hermes-wrapper",
+            "export UNIVERSAL_FAST_HOST=hermes",
+            `exec ${shellSingleQuote(params.nodeCommand)} ${shellSingleQuote(scriptPath)}`,
+            "",
+          ].join("\n");
+    await writeHostFile(tx, paths.wrapperPath, wrapperContent, process.platform === "win32" ? null : 0o755);
+    const wrapperCommand = paths.wrapperPath;
+    const hookBlock = [
+      "  pre_llm_call:",
+      `    - command: ${yamlScalar(wrapperCommand)}`,
+      "      timeout: 5",
+    ];
+    await mergeHermesHooksYaml(paths, tx, {
+      hookBlock,
+      hookItemLines: [
+        "    - command: " + yamlScalar(wrapperCommand),
+        "      timeout: 5",
+      ],
+    });
+    return { applied: true, hookPath: paths.hookPath, wrapperPath: paths.wrapperPath };
+  }
+  return { applied: false, reason: "unsupported-extension-hook" };
+}
+
+async function mergeHermesHooksYaml(paths, tx, { hookBlock, hookItemLines }) {
+  await assertSafeHostTarget(paths.baseDir, paths.mcpPath);
+  const existing = (await readTextIfExists(paths.mcpPath)) || "";
+  validateBasicYamlText(existing, paths.mcpPath);
+  let lines = existing.replace(/\r\n/g, "\n").split("\n");
+  if (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
+
+  const fullRendered = [
+    `  ${HOST_YAML_HOOK_MARKERS.start}`,
+    ...hookBlock,
+    `  ${HOST_YAML_HOOK_MARKERS.end}`,
+  ];
+  let res = replaceYamlMarkerBlocks(
+    lines,
+    HOST_YAML_HOOK_MARKERS.start,
+    HOST_YAML_HOOK_MARKERS.end,
+    fullRendered,
+  );
+  if (res.replaced) {
+    await writeHostFile(tx, paths.mcpPath, linesToYamlText(res.lines));
+    return;
+  }
+  const itemRendered = [
+    `    ${HOST_YAML_HOOK_ITEM_MARKERS.start}`,
+    ...hookItemLines,
+    `    ${HOST_YAML_HOOK_ITEM_MARKERS.end}`,
+  ];
+  res = replaceYamlMarkerBlocks(
+    lines,
+    HOST_YAML_HOOK_ITEM_MARKERS.start,
+    HOST_YAML_HOOK_ITEM_MARKERS.end,
+    itemRendered,
+  );
+  if (res.replaced) {
+    await writeHostFile(tx, paths.mcpPath, linesToYamlText(res.lines));
+    return;
+  }
+  lines = res.lines;
+  const hooksSection = findYamlTopSection(lines, "hooks");
+  if (!hooksSection) {
+    const sep = lines.length === 0 ? [] : [""];
+    const next = [...lines, ...sep, "hooks:", ...fullRendered];
+    await writeHostFile(tx, paths.mcpPath, linesToYamlText(next));
+    return;
+  }
+  const child = findYamlChildSection(lines, hooksSection, 2, "pre_llm_call");
+  if (!child) {
+    for (let i = hooksSection.header + 1; i < hooksSection.end; i++) {
+      if (/^ {2}pre_llm_call\s*:/.test(lines[i])) {
+        throw new Error(`Conflicting YAML hooks block in ${paths.mcpPath}.`);
+      }
+    }
+    const next = ensureYamlInsertedLines(lines, hooksSection.end, fullRendered);
+    await writeHostFile(tx, paths.mcpPath, linesToYamlText(next));
+    return;
+  }
+  for (let i = child.header + 1; i < child.end; i++) {
+    if (lines[i].includes("universal-fast-session-start")) {
+      throw new Error(
+        `Conflicting Hermes hook entry already exists in ${paths.mcpPath} outside managed markers.`,
+      );
+    }
+  }
+  const next = ensureYamlInsertedLines(lines, child.end, itemRendered);
+  await writeHostFile(tx, paths.mcpPath, linesToYamlText(next));
+}
+
+async function applyHostRulesBlock(adapter, opts, pluginDir, paths, params, tx) {
+  if (!paths.rulesPaths.length) return { applied: false };
+  const markers = adapter.rulesBlockMarkers;
+  const block = renderGenericRulesTemplate(params.tools || EXPECTED_MCP_TOOLS, params.entryPosix, params.rulesProfile || "default");
+  const written = [];
+  for (let idx = 0; idx < paths.rulesPaths.length; idx++) {
+    const target = paths.rulesPaths[idx];
+    await assertSafeHostTarget(paths.baseDir, target);
+    const existing = await readTextIfExists(target);
+    if (idx > 0 && existing === null) continue;
+    const source = existing === null ? "" : existing.replace(/\r\n/g, "\n");
+    const next = mergeMarkedBlock(source, block, markers);
+    await writeHostFile(tx, target, next);
+    written.push(target);
+  }
+  return { applied: written.length > 0, paths: written };
+}
+
+async function resolveHostIntegrationParams(opts, pluginDir, overrides = {}) {
+  const toolProfile =
+    overrides.toolProfile ?? (await resolveEffectiveToolProfile(opts.toolProfile));
+  const rulesProfile =
+    overrides.rulesProfile ?? (await resolveEffectiveRulesProfile(opts.rulesProfile));
+  let nodeCommand = overrides.nodeCommand;
+  if (!nodeCommand) {
+    const nodePath = await resolveEffectiveNodePath(opts.nodePath);
+    nodeCommand = resolveNodeCommandForPlugin({ modeOrPath: nodePath }).command;
+  }
+  const entryPosix = path
+    .join(pluginDir, "dist", "mcp-server.mjs")
+    .split(path.sep)
+    .join("/");
+  const tools =
+    overrides.tools !== undefined
+      ? overrides.tools
+      : toolProfile && toolProfile !== "full"
+        ? [...(TOOL_PROFILES[toolProfile] || EXPECTED_MCP_TOOLS)]
+        : null;
+  return {
+    nodeCommand,
+    entryPosix,
+    tools,
+    toolProfile,
+    rulesProfile,
+    schemaCompat: opts.schemaCompat || "",
+  };
+}
+
+async function applyHostIntegration(adapter, opts, pluginDir, overrides = {}) {
+  const paths = resolveHostPaths(adapter, opts, pluginDir);
+  const params = await resolveHostIntegrationParams(opts, pluginDir, overrides);
+  const tx = createHostTransaction();
+  try {
+    if (adapter.mcpFormat === "json") {
+      await mergeHostJsonMcpConfig(adapter, paths, params, tx);
+    } else if (adapter.mcpFormat === "toml") {
+      await mergeHostTomlMcpConfig(adapter, paths, params, tx);
+    } else if (adapter.mcpFormat === "yaml") {
+      await mergeHostYamlMcpConfig(adapter, paths, params, tx);
+    } else {
+      throw new Error(`Unsupported MCP config format '${adapter.mcpFormat}' for ${adapter.id}.`);
+    }
+    await applyHostRulesBlock(adapter, opts, pluginDir, paths, params, tx);
+    const hookRes = await applyHostHook(adapter, opts, pluginDir, paths, params, tx);
+    return {
+      ok: true,
+      host: adapter.id,
+      params,
+      hookApplied: hookRes.applied,
+      hookReason: hookRes.reason || null,
+      files: tx.snapshot(),
+    };
+  } catch (err) {
+    await tx.rollback();
+    throw err;
+  }
+}
+
+function stripEmptyYamlScaffolding(text) {
+  const allowed = new Set([
+    "",
+    "mcp_servers:",
+    "hooks:",
+    "pre_llm_call:",
+    "  pre_llm_call:",
+  ]);
+  const lines = text.replace(/\r\n/g, "\n").split("\n").filter((l) => l.trim() !== "");
+  return lines.every((l) => allowed.has(l.trimEnd()));
+}
+
+function pruneEmptyYamlSections(lines) {
+  const out = [...lines];
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let i = 0; i < out.length; i++) {
+      const m = out[i].match(/^( *)(mcp_servers|hooks|pre_llm_call):\s*$/);
+      if (!m) continue;
+      const indent = m[1].length;
+      if (m[2] === "pre_llm_call" && indent !== 2) continue;
+      let hasContent = false;
+      for (let j = i + 1; j < out.length; j++) {
+        if (!out[j].trim()) continue;
+        if (countIndent(out[j]) <= indent) break;
+        hasContent = true;
+        break;
+      }
+      if (!hasContent) {
+        out.splice(i, 1);
+        changed = true;
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+async function removeHostIntegration(adapter, opts, pluginDir) {
+  const paths = resolveHostPaths(adapter, opts, pluginDir);
+  const tx = createHostTransaction();
+  const changed = [];
+  try {
+    if (adapter.mcpFormat === "json") {
+      await assertSafeHostTarget(paths.mcpWriteRoot || paths.baseDir, paths.mcpPath);
+      const existing = await readTextIfExists(paths.mcpPath);
+      if (existing !== null && adapter.id === "opencode") {
+        const removed = removeJsoncMcpEntry(adapter, existing, paths.mcpPath);
+        if (removed.changed) {
+          if (removed.empty) {
+            await tx.backup(paths.mcpPath);
+            await fs.rm(paths.mcpPath, { force: true });
+          } else {
+            const next = removed.text.endsWith("\n")
+              ? removed.text
+              : `${removed.text}\n`;
+            await writeHostFile(tx, paths.mcpPath, next);
+          }
+          changed.push(paths.mcpPath);
+        }
+      } else if (existing !== null) {
+        let cfg;
+        try {
+          cfg = JSON.parse(existing.replace(/^\uFEFF/, ""));
+        } catch (err) {
+          throw new Error(
+            `Malformed JSON in ${paths.mcpPath}: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
+        if (!isPlainObject(cfg)) {
+          throw new Error(
+            `Malformed JSON in ${paths.mcpPath}: expected an object at root.`,
+          );
+        }
+        const chain = [];
+        let root = cfg;
+        let missing = false;
+        for (const key of adapter.mcpRootKey.split(".")) {
+          if (root[key] === undefined) {
+            missing = true;
+            break;
+          }
+          if (!isPlainObject(root[key])) {
+            throw new Error(
+              `Conflicting MCP config in ${paths.mcpPath}: '${key}' is not an object.`,
+            );
+          }
+          chain.push({ parent: root, key });
+          root = root[key];
+        }
+        if (!missing && Object.prototype.hasOwnProperty.call(root, "universal-fast")) {
+          delete root["universal-fast"];
+          for (let i = chain.length - 1; i >= 0; i--) {
+            const { parent, key } = chain[i];
+            if (Object.keys(parent[key]).length === 0) delete parent[key];
+            else break;
+          }
+          if (Object.keys(cfg).length === 0) {
+            await tx.backup(paths.mcpPath);
+            await fs.rm(paths.mcpPath, { force: true });
+          } else {
+            await writeHostFile(tx, paths.mcpPath, `${JSON.stringify(cfg, null, 2)}\n`);
+          }
+          changed.push(paths.mcpPath);
+        }
+      }
+    } else if (adapter.mcpFormat === "toml") {
+      await assertSafeHostTarget(paths.baseDir, paths.mcpPath);
+      const existing = await readTextIfExists(paths.mcpPath);
+      if (existing !== null) {
+        validateTomlText(existing, paths.mcpPath);
+        const next = removeMarkedBlock(existing, HOST_TOML_MARKERS);
+        if (next !== existing) {
+          if (stripEmptyYamlScaffolding(next)) {
+            await tx.backup(paths.mcpPath);
+            await fs.rm(paths.mcpPath, { force: true });
+          } else {
+            await writeHostFile(tx, paths.mcpPath, next);
+          }
+          changed.push(paths.mcpPath);
+        }
+      }
+    } else if (adapter.mcpFormat === "yaml") {
+      await assertSafeHostTarget(paths.baseDir, paths.mcpPath);
+      const existing = await readTextIfExists(paths.mcpPath);
+      if (existing !== null) {
+        validateBasicYamlText(existing, paths.mcpPath);
+        let lines = existing.replace(/\r\n/g, "\n").split("\n");
+        if (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
+        let anyRemoved = false;
+        for (const mk of [HOST_YAML_MCP_MARKERS, HOST_YAML_HOOK_MARKERS, HOST_YAML_HOOK_ITEM_MARKERS]) {
+          const res = stripYamlMarkerBlocks(lines, mk.start, mk.end);
+          lines = res.lines;
+          anyRemoved = anyRemoved || res.removed;
+        }
+        if (anyRemoved) {
+          lines = pruneEmptyYamlSections(lines);
+          const next = linesToYamlText(lines);
+          if (!next.trim() || stripEmptyYamlScaffolding(next)) {
+            await tx.backup(paths.mcpPath);
+            await fs.rm(paths.mcpPath, { force: true });
+          } else {
+            await writeHostFile(tx, paths.mcpPath, next);
+          }
+          changed.push(paths.mcpPath);
+        }
+      }
+    }
+
+    for (const target of paths.rulesPaths) {
+      await assertSafeHostTarget(paths.baseDir, target);
+      const existing = await readTextIfExists(target);
+      if (existing === null) continue;
+      const next = removeMarkedBlock(existing, adapter.rulesBlockMarkers);
+      if (next !== existing) {
+        if (!next.trim()) {
+          await tx.backup(target);
+          await fs.rm(target, { force: true });
+        } else {
+          await writeHostFile(tx, target, next);
+        }
+        changed.push(target);
+      }
+    }
+
+    if (adapter.id === "claude-code" || adapter.id === "codex") {
+      await assertSafeHostTarget(paths.baseDir, paths.hookPath);
+      if (await removeJsonHooksFile(paths.hookPath, adapter, tx)) {
+        changed.push(paths.hookPath);
+      }
+    }
+
+    if (adapter.id === "hermes") {
+      await assertSafeHostTarget(paths.baseDir, paths.wrapperPath);
+      const wrapper = await readTextIfExists(paths.wrapperPath);
+      if (wrapper !== null && wrapper.includes("universal-fast-hermes-wrapper")) {
+        await tx.backup(paths.wrapperPath);
+        await fs.rm(paths.wrapperPath, { force: true });
+        changed.push(paths.wrapperPath);
+      }
+    }
+
+    if (paths.extensionPath) {
+      await assertSafeHostTarget(paths.baseDir, paths.extensionPath);
+      const extension = await readTextIfExists(paths.extensionPath);
+      if (
+        extension !== null &&
+        extension.includes("universal-fast managed extension hook")
+      ) {
+        await tx.backup(paths.extensionPath);
+        await fs.rm(paths.extensionPath, { force: true });
+        changed.push(paths.extensionPath);
+      }
+    }
+
+    return { ok: true, host: adapter.id, changed, files: tx.snapshot() };
+  } catch (err) {
+    await tx.rollback();
+    throw err;
+  }
+}
+
+function hostValidationCaveats(adapter, paths) {
+  const caveats = [];
+  let suggestedCommand = null;
+  switch (adapter.id) {
+    case "claude-code":
+      suggestedCommand = "claude mcp list";
+      caveats.push(
+        "Claude Code hooks live in settings.json and MCP config in ~/.claude.json (or CLAUDE_CONFIG_DIR); runtime model consumption remains unverified.",
+      );
+      break;
+    case "pi":
+      suggestedCommand = "pi mcp list --json";
+      caveats.push(
+        "pi extension session_start uses pi.sendMessage rather than SessionStart stdout JSON; OAuth and model-driven MCP tool execution remain unverified.",
+      );
+      break;
+    case "codex":
+      suggestedCommand = "codex doctor && codex mcp list --json";
+      caveats.push(
+        "Hooks require trust via /hooks; strict config and project trust behavior are unverified.",
+      );
+      break;
+    case "opencode":
+      suggestedCommand = "opencode --standalone debug config";
+      caveats.push(
+        "opencode plugins use ctx.session.hook('context') before model requests; there is no dedicated session-start hook or official local plugin validator.",
+      );
+      break;
+    case "oh-my-pi":
+      suggestedCommand = "omp plugin doctor --json";
+      caveats.push(
+        "No standalone plugin validator; ACP ignores on-disk MCP servers unless mcp.acpServers. Extension uses session_start and sendMessage.",
+      );
+      break;
+    case "hermes":
+      suggestedCommand = "hermes hooks doctor && hermes mcp list";
+      caveats.push(
+        `Live Hermes runtime is unverified; shell hook requires an allowlist approval at ${paths.allowlistPath}.`,
+      );
+      break;
+    default:
+      break;
+  }
+  return { caveats, suggestedCommand };
+}
+
+async function inspectHostIntegration(adapter, opts, pluginDir) {
+  const paths = resolveHostPaths(adapter, opts, pluginDir);
+  const errors = [];
+  const warnings = [];
+  let configPresent = false;
+  let configError = null;
+  let rulesOk = false;
+  let hooksSupported = adapter.hooks.stdout !== "unsupported" || Boolean(paths.extensionPath);
+  let hookPresent = false;
+  let hookError = null;
+  let wrapperPresent = null;
+  let allowlistPresent = null;
+
+  try {
+    const existing = await readTextIfExists(paths.mcpPath);
+    if (existing === null) {
+      configError = `Missing host MCP config: ${paths.mcpPath}`;
+    } else {
+      configPresent = true;
+      if (adapter.mcpFormat === "json") {
+        const cfg =
+          adapter.id === "opencode"
+            ? parseJsoncToValue(existing, paths.mcpPath)
+            : JSON.parse(existing.replace(/^\uFEFF/, ""));
+        let root = cfg;
+        for (const key of adapter.mcpRootKey.split(".")) {
+          root = root?.[key];
+        }
+        const entry = root?.["universal-fast"];
+        if (!isPlainObject(entry)) {
+          configError = `Missing ${adapter.mcpRootKey}.universal-fast entry in ${paths.mcpPath}`;
+        } else if (
+          adapter.id === "opencode"
+            ? !Array.isArray(entry.command) || entry.command.length < 2
+            : typeof entry.command !== "string" || !Array.isArray(entry.args) || entry.args.length < 1
+        ) {
+          configError = `Invalid universal-fast server entry in ${paths.mcpPath}`;
+        }
+      } else if (adapter.mcpFormat === "toml") {
+        validateTomlText(existing, paths.mcpPath);
+        if (
+          !existing.includes(HOST_TOML_MARKERS.start) ||
+          !existing
+            .split(/\r?\n/)
+            .some((line) => HOST_TOML_UNIVERSAL_FAST_HEADER.test(line.trim())) ||
+          !/command\s*=/.test(existing) ||
+          !/args\s*=/.test(existing)
+        ) {
+          configError = `Missing managed mcp_servers.universal-fast TOML table in ${paths.mcpPath}`;
+        }
+      } else {
+        validateBasicYamlText(existing, paths.mcpPath);
+        if (
+          !existing.includes(HOST_YAML_MCP_MARKERS.start) ||
+          !/^\s+universal-fast:/m.test(existing) ||
+          !/^\s+command:/m.test(existing)
+        ) {
+          configError = `Missing managed mcp_servers.universal-fast YAML block in ${paths.mcpPath}`;
+        }
+      }
+    }
+  } catch (err) {
+    configError = err instanceof Error ? err.message : String(err);
+  }
+  if (configError) errors.push(configError);
+
+  for (const rulesPath of paths.rulesPaths.slice(0, 1)) {
+    try {
+      const text = await readTextIfExists(rulesPath);
+      if (text === null) {
+        errors.push(`Missing host rules file: ${rulesPath}`);
+      } else {
+        const ranges = markerRanges(text, adapter.rulesBlockMarkers);
+        const blockBody =
+          ranges.length > 0
+            ? text
+                .slice(
+                  ranges[0].start + adapter.rulesBlockMarkers.start.length,
+                  ranges[0].end - adapter.rulesBlockMarkers.end.length,
+                )
+                .trim()
+            : "";
+        if (ranges.length === 0 || !blockBody) {
+          errors.push(`Missing or empty universal-fast rules markers in ${rulesPath}`);
+        } else {
+          rulesOk = true;
+        }
+      }
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  if (hooksSupported) {
+    try {
+      if (adapter.id === "claude-code") {
+        const hooksText = await readTextIfExists(paths.hookPath);
+        if (hooksText === null) {
+          hookError = `Missing Claude hook config: ${paths.hookPath}`;
+        } else {
+          const cfg = JSON.parse(hooksText);
+          const entries = cfg?.hooks?.SessionStart;
+          if (!Array.isArray(entries) || !entries.some((e) => entryIsOwnedHook(e, adapter))) {
+            hookError = `Missing managed Claude SessionStart hook in ${paths.hookPath}`;
+          } else {
+            hookPresent = true;
+          }
+        }
+      } else if (adapter.id === "codex") {
+        const hooksText = await readTextIfExists(paths.hookPath);
+        if (hooksText === null) {
+          hookError = `Missing Codex hook config: ${paths.hookPath}`;
+        } else {
+          const cfg = JSON.parse(hooksText);
+          const entries = cfg?.hooks?.SessionStart;
+          if (!Array.isArray(entries) || !entries.some((e) => entryIsOwnedHook(e, adapter))) {
+            hookError = `Missing managed Codex SessionStart hook in ${paths.hookPath}`;
+          } else {
+            hookPresent = true;
+          }
+        }
+      } else if (adapter.id === "hermes") {
+        const text = await readTextIfExists(paths.mcpPath);
+        const wrapperText = await readTextIfExists(paths.wrapperPath);
+        wrapperPresent = wrapperText !== null;
+        allowlistPresent = (await lstatSafe(paths.allowlistPath)) !== null;
+        if (
+          text === null ||
+          !(
+            text.includes(HOST_YAML_HOOK_MARKERS.start) ||
+            text.includes(HOST_YAML_HOOK_ITEM_MARKERS.start)
+          )
+        ) {
+          hookError = `Missing managed Hermes pre_llm_call hook in ${paths.mcpPath}`;
+        } else if (wrapperText === null || !wrapperText.includes("universal-fast-hermes-wrapper")) {
+          hookError = `Missing Hermes session-start hook wrapper: ${paths.wrapperPath}`;
+        } else {
+          hookPresent = true;
+        }
+        if (hookPresent && !allowlistPresent) {
+          warnings.push(
+            `Hermes shell hook requires allowlist approval at ${paths.allowlistPath}.`,
+          );
+        }
+      } else if (paths.extensionPath) {
+        const extensionText = await readTextIfExists(paths.extensionPath);
+        if (extensionText === null) {
+          hookError = `Missing host extension hook: ${paths.extensionPath}`;
+        } else if (!extensionText.includes("universal-fast managed extension hook")) {
+          hookError = `Invalid host extension hook: ${paths.extensionPath}`;
+        } else {
+          hookPresent = true;
+        }
+      }
+    } catch (err) {
+      hookError = err instanceof Error ? err.message : String(err);
+    }
+    if (hookError) errors.push(hookError);
+  } else {
+    hookError = null;
+  }
+
+  const { caveats, suggestedCommand } = hostValidationCaveats(adapter, paths);
+  const validation = {
+    status: "unverified",
+    suggestedCommand,
+    caveats,
+  };
+  const ok = errors.length === 0;
+  return {
+    ok,
+    hostId: adapter.id,
+    hostDisplayName: adapter.displayName,
+    hostTier: adapter.tier,
+    baseDir: paths.baseDir,
+    mcpConfigPath: paths.mcpPath,
+    mcpConfigPresent: configPresent,
+    mcpConfigError: configError,
+    rulesPaths: paths.rulesPaths,
+    rulesOk,
+    hooksSupported,
+    hookPath: paths.extensionPath || paths.hookPath,
+    hookPresent,
+    hookError,
+    wrapperPath: adapter.id === "hermes" ? paths.wrapperPath : null,
+    wrapperPresent,
+    allowlistPath: adapter.id === "hermes" ? paths.allowlistPath : null,
+    allowlistPresent,
+    errors,
+    warnings,
+    validation,
+  };
+}
+
+function hostReportFields(hostReport) {
+  if (!hostReport) return {};
+  return {
+    host: hostReport.hostId,
+    hostDisplayName: hostReport.hostDisplayName,
+    hostTier: hostReport.hostTier,
+    hostConfigPath: hostReport.mcpConfigPath,
+    hostConfigPresent: hostReport.mcpConfigPresent,
+    hostConfigError: hostReport.mcpConfigError,
+    hostRulesPaths: hostReport.rulesPaths,
+    hostRulesOk: hostReport.rulesOk,
+    hostHooksSupported: hostReport.hooksSupported,
+    hostHookPath: hostReport.hookPath,
+    hostHookPresent: hostReport.hookPresent,
+    hostHookError: hostReport.hookError,
+    hostErrors: hostReport.errors,
+    hostWarnings: hostReport.warnings,
+    hostValidation: hostReport.validation,
+    hostIntegrationOk: hostReport.ok,
+  };
+}
+
 async function runInstall(opts) {
   checkNodeVersion();
+  const hostSelection = await resolveHostSelection(opts);
+  const hostAdapter = hostSelection.hostId === "antigravity" ? null : hostSelection.adapter;
 
   const resolvedSrc = await fs.realpath(REPO_ROOT);
   const resolvedDst = path.resolve(opts.targetDir);
@@ -5715,8 +7947,9 @@ async function runInstall(opts) {
   } else {
     // Preserve clean target directory and any user-authored rules/*.local.md when re-installing / upgrading
     await assertRemovableTarget(resolvedDst, dstStat);
-    const { preserved: preservedLocalRules, skipped: skippedLocalRules } =
-      await snapshotLocalRuleFiles(resolvedDst);
+    const { preserved: preservedLocalRules, skipped: skippedLocalRules } = hostAdapter
+      ? { preserved: [], skipped: [] }
+      : await snapshotLocalRuleFiles(resolvedDst);
     let inPlaceSynced = false;
     if (dstStat) {
       try {
@@ -5742,36 +7975,39 @@ async function runInstall(opts) {
     if (!inPlaceSynced) {
       await copyRuntimeFiles(resolvedSrc, resolvedDst);
     }
-    await applyToolLoadingToCopiedPluginDir(
-      resolvedDst,
-      effectiveToolLoading,
-      effectiveToolProfile,
-      resolvedNode.command,
-    );
-    await applyNodeCommandToCopiedHooks(resolvedDst, resolvedNode.command);
-    await applyRulesProfileToCopiedPluginDir(resolvedDst, effectiveRulesProfile, {
-      defaultSourcePath: path.join(resolvedSrc, "rules", "AGENTS.md"),
-    });
-    const { restored } = await restoreLocalRuleFiles(resolvedDst, preservedLocalRules);
+    let restored = [];
+    if (!hostAdapter) {
+      await applyToolLoadingToCopiedPluginDir(
+        resolvedDst,
+        effectiveToolLoading,
+        effectiveToolProfile,
+        resolvedNode.command,
+      );
+      await applyNodeCommandToCopiedHooks(resolvedDst, resolvedNode.command);
+      await applyRulesProfileToCopiedPluginDir(resolvedDst, effectiveRulesProfile, {
+        defaultSourcePath: path.join(resolvedSrc, "rules", "AGENTS.md"),
+      });
+      ({ restored } = await restoreLocalRuleFiles(resolvedDst, preservedLocalRules));
+    }
     if (!opts.quiet) {
-      console.log(`Installed agy-fast to ${resolvedDst}`);
+      console.log(`Installed universal-fast to ${resolvedDst}`);
       if (inPlaceSynced) {
         console.log(
           `Note: ${resolvedDst} was locked by a running process; updated files atomically in-place. Reload your host window to load the new MCP server.`,
         );
       }
       const activeProfileTools = TOOL_PROFILES[effectiveToolProfile] || EXPECTED_MCP_TOOLS;
-      if (effectiveToolLoading === "lazy") {
+      if (!hostAdapter && effectiveToolLoading === "lazy") {
         console.log(
           `Applied MCP tool loading mode: lazy (all ${activeProfileTools.length} tools via call_mcp_tool).`,
         );
       }
-      if (effectiveToolProfile !== "full") {
+      if (!hostAdapter && effectiveToolProfile !== "full") {
         console.log(
           `Applied MCP tool profile: ${effectiveToolProfile} (${activeProfileTools.join(", ")}).`,
         );
       }
-      if (effectiveRulesProfile !== "default") {
+      if (!hostAdapter && effectiveRulesProfile !== "default") {
         console.log(
           `Applied rules profile: ${effectiveRulesProfile} (rules/AGENTS.md).`,
         );
@@ -5789,9 +8025,45 @@ async function runInstall(opts) {
     }
   }
 
-  const hasAgy = hasCommand("agy", ["--version"]);
+  if (hostAdapter) {
+    let hostApply;
+    try {
+      hostApply = await applyHostIntegration(hostAdapter, opts, resolvedDst, {
+        toolProfile: effectiveToolProfile,
+        rulesProfile: effectiveRulesProfile,
+        nodeCommand: resolvedNode.command,
+        tools:
+          effectiveToolProfile !== "full"
+            ? [...(TOOL_PROFILES[effectiveToolProfile] || EXPECTED_MCP_TOOLS)]
+            : null,
+      });
+    } catch (err) {
+      if (!dstStat && !sameDirectory) {
+        const failedTarget = await lstatSafe(resolvedDst);
+        if (failedTarget) {
+          try {
+            await removeTargetPath(resolvedDst, failedTarget, { quiet: true });
+          } catch {
+            // Preserve the original integration error.
+          }
+        }
+      }
+      throw err;
+    }
+    if (!opts.quiet) {
+      const targetFiles = hostApply.files.map((f) => f.path).join(", ");
+      console.log(`Applied ${hostAdapter.displayName} host integration: ${targetFiles}`);
+      if (!hostApply.hookApplied) {
+        console.log(
+          `  - Session hook: not written (${hostApply.hookReason || "extension host"}); MCP config and marked rules blocks only.`,
+        );
+      }
+    }
+  }
+
+  const hasAgy = !hostAdapter && hasCommand("agy", ["--version"]);
   const isGlobalTarget = !opts.isProject && !opts.isCustomTarget;
-  const syncIsolated = isGlobalTarget && !opts.skipAcp;
+  const syncIsolated = isGlobalTarget && !opts.skipAcp && !hostAdapter;
   const isolatedTargets = syncIsolated ? await discoverIsolatedPluginDirs(resolvedDst) : [];
   for (const isolated of isolatedTargets) {
     await syncIsolatedPluginDir(resolvedSrc, resolvedDst, isolated, installOpts);
@@ -5860,6 +8132,8 @@ async function runInstall(opts) {
     binShimDir: opts.binShimDir,
     checkBinShims,
     skipBinShims: Boolean(opts.isProject && !opts.binShimDir),
+    hostSelection,
+    hostBaseOpts: opts,
   });
   if (!ok) {
     throw new Error("Post-install health check failed.");
@@ -5868,12 +8142,18 @@ async function runInstall(opts) {
   if (!opts.quiet) {
     console.log("");
     console.log("Installation complete. Next steps:");
-    console.log("  - Antigravity CLI (agy)    : Start a new session to activate agy-fast.");
-    console.log("  - Antigravity Desktop / IDE: Open Customizations -> Installed and ensure 'agy-fast' is enabled.");
-    if (isolatedTargets.length > 0) {
+    if (hostAdapter) {
       console.log(
-        `  - T3 Code / ACP (${isolatedTargets.length})        : Start a new thread (or reload provider) to activate agy-fast.`,
+        `  - ${hostAdapter.displayName}: Restart or reload ${hostAdapter.displayName} and verify with the host validator/CLI; runtime consumption remains unverified where noted by 'doctor --host ${hostAdapter.id}'.`,
       );
+    } else {
+      console.log("  - Antigravity CLI (agy)    : Start a new session to activate universal-fast.");
+      console.log("  - Antigravity Desktop / IDE: Open Customizations -> Installed and ensure 'universal-fast' is enabled.");
+      if (isolatedTargets.length > 0) {
+        console.log(
+          `  - T3 Code / ACP (${isolatedTargets.length})        : Start a new thread (or reload provider) to activate universal-fast.`,
+        );
+      }
     }
     const effectiveUpdateMode = report?.updater?.mode || "notify";
     if (effectiveUpdateMode === "notify") {
@@ -5888,7 +8168,7 @@ async function runInstall(opts) {
 async function runConfig(opts) {
   const updaterCacheDir = getUpdaterCacheDir();
   let cfgPath = path.join(updaterCacheDir, "config.json");
-  const ownedDirs = process.env.AGY_FAST_CACHE_DIR?.trim()
+  const ownedDirs = process.env.UNIVERSAL_FAST_CACHE_DIR?.trim()
     ? [updaterCacheDir]
     : [path.dirname(updaterCacheDir), updaterCacheDir];
   const safeCheck = await verifySafeCacheDir(updaterCacheDir, ownedDirs);
@@ -5934,12 +8214,38 @@ async function runConfig(opts) {
 
   const { effective, envOverrides, invalidEnvOverrides } = resolveEffectiveConfig(cfg, process.env);
   const resolvedDst = path.resolve(opts.targetDir);
+  const hostSelection = await resolveHostSelection(opts);
+  const hostAdapter = hostSelection.hostId === "antigravity" ? null : hostSelection.adapter;
+
+  let appliedHostIntegrationNote = "";
+  if (
+    hostAdapter &&
+    (opts.toolLoading || opts.toolProfile || opts.rulesProfile || opts.nodePath || opts.reset)
+  ) {
+    if (!(await pathExists(resolvedDst))) {
+      appliedHostIntegrationNote = `Saved preferences in ${cfgPath} (plugin not yet installed at ${resolvedDst}; host integration will apply on next install/update).`;
+    } else {
+      const targetToolProfile = opts.toolProfile || effective.toolProfile || "full";
+      const targetNodePath = opts.nodePath || effective.nodePath || "auto";
+      const resolvedNode = resolveNodeCommandForPlugin({ modeOrPath: targetNodePath });
+      const hostApply = await applyHostIntegration(hostAdapter, opts, resolvedDst, {
+        toolProfile: targetToolProfile,
+        rulesProfile: opts.rulesProfile || effective.rulesProfile || "default",
+        nodeCommand: resolvedNode.command,
+        tools:
+          targetToolProfile !== "full"
+            ? [...(TOOL_PROFILES[targetToolProfile] || EXPECTED_MCP_TOOLS)]
+            : null,
+      });
+      appliedHostIntegrationNote = `Applied ${hostAdapter.displayName} host integration (${hostApply.files.map((f) => f.path).join(", ")}; start a new session to take effect).`;
+    }
+  }
 
   let appliedToolLoadingNote = "";
   const shouldSyncMcpConfig = Boolean(
     opts.toolLoading || opts.toolProfile || opts.nodePath || opts.reset,
   );
-  if (shouldSyncMcpConfig) {
+  if (!hostAdapter && shouldSyncMcpConfig) {
     const targetToolLoading = opts.toolLoading || effective.toolLoading;
     const targetToolProfile = opts.toolProfile || effective.toolProfile;
     const targetNodePath = opts.nodePath || effective.nodePath || "auto";
@@ -6016,7 +8322,7 @@ async function runConfig(opts) {
   }
 
   let appliedRulesProfileNote = "";
-  if (opts.rulesProfile || opts.reset) {
+  if (!hostAdapter && (opts.rulesProfile || opts.reset)) {
     const targetRulesProfile = opts.rulesProfile || effective.rulesProfile;
     const rulesRes = await applyRulesProfileToCopiedPluginDir(resolvedDst, targetRulesProfile);
     if (rulesRes.applied) {
@@ -6070,6 +8376,7 @@ async function runConfig(opts) {
       effective,
       envOverrides,
       ...(Object.keys(invalidEnvOverrides).length > 0 ? { invalidEnvOverrides } : {}),
+      ...(appliedHostIntegrationNote ? { appliedHostIntegrationNote } : {}),
       ...(appliedToolLoadingNote ? { appliedToolLoadingNote } : {}),
       ...(appliedRulesProfileNote ? { appliedRulesProfileNote } : {}),
       ...(swarmRulesCleanupNote ? { swarmRulesCleanupNote } : {}),
@@ -6079,7 +8386,7 @@ async function runConfig(opts) {
   } else if (!opts.quiet) {
     const envNote = (key) =>
       envOverrides[key] ? ` (overridden by ${envOverrides[key]} env)` : "";
-    console.log(`agy-fast config (${cfgPath}):`);
+    console.log(`universal-fast config (${cfgPath}):`);
     console.log(`  - autoUpdate        : ${effective.autoUpdate}${envNote("autoUpdate")}`);
     console.log(
       `  - checkIntervalHours: ${effective.checkIntervalHours}${envNote("checkIntervalHours")}`,
@@ -6100,17 +8407,20 @@ async function runConfig(opts) {
     if (invalidEnvOverrides.repoUrl) {
       const compactBadRepo = invalidEnvOverrides.repoUrl.value.replace(/\s+/g, " ").slice(0, 80);
       console.log(
-        `  Warning: AGY_FAST_REPO="${compactBadRepo}" is invalid (updater checks will fail until unset or fixed).`,
+        `  Warning: UNIVERSAL_FAST_REPO="${compactBadRepo}" is invalid (updater checks will fail until unset or fixed).`,
       );
     }
     if (invalidEnvOverrides.nodePath) {
       const compactBadNode = invalidEnvOverrides.nodePath.value.replace(/\s+/g, " ").slice(0, 80);
       console.log(
-        `  Warning: AGY_FAST_NODE_PATH="${compactBadNode}" is invalid (expected: auto | node | absolute path).`,
+        `  Warning: UNIVERSAL_FAST_NODE_PATH="${compactBadNode}" is invalid (expected: auto | node | absolute path).`,
       );
     }
     if (opts.reset) {
       console.log("  Reset persisted preferences in config.json.");
+    }
+    if (appliedHostIntegrationNote) {
+      console.log(`  ${appliedHostIntegrationNote}`);
     }
     if (appliedToolLoadingNote) {
       console.log(`  ${appliedToolLoadingNote}`);
@@ -6166,10 +8476,12 @@ async function promptUpdateDecision(question) {
 
 async function runUpdate(opts) {
   checkNodeVersion();
+  const hostSelection = await resolveHostSelection(opts);
+  const hostAdapter = hostSelection.hostId === "antigravity" ? null : hostSelection.adapter;
   const resolvedDst = path.resolve(opts.targetDir);
   if (!(await pathExists(resolvedDst))) {
     throw new Error(
-      `agy-fast is not installed at ${resolvedDst}. Run 'install' first.`,
+      `universal-fast is not installed at ${resolvedDst}. Run 'install' first.`,
     );
   }
 
@@ -6211,7 +8523,7 @@ async function runUpdate(opts) {
     ? repoUpdater
     : installedUpdater;
   if (!(await pathExists(updaterPath))) {
-    throw new Error("Missing dist/updater.mjs. Run 'npm run build' or reinstall agy-fast.");
+    throw new Error("Missing dist/updater.mjs. Run 'npm run build' or reinstall universal-fast.");
   }
 
   const runSkipCommand = (rawVer) => {
@@ -6285,7 +8597,7 @@ async function runUpdate(opts) {
       const isManagedUpdate =
         checkParsed.installKind === "copied" || checkParsed.installKind === "git-clone";
       const question = isManagedUpdate
-        ? `Update agy-fast ${targetLabel} now? [y]es / [n]o / [s]kip this version (default: n): `
+        ? `Update universal-fast ${targetLabel} now? [y]es / [n]o / [s]kip this version (default: n): `
         : `This install (${checkParsed.installKind}) requires manual git pull/build. Skip notifications for ${targetLabel}? [s]kip / [n]o (default: n): `;
 
       const decision = await promptUpdateDecision(question);
@@ -6329,7 +8641,7 @@ async function runUpdate(opts) {
       existingCommand,
     }).command;
     const existingHooks = await readJsonSafe(path.join(resolvedDst, "hooks.json"));
-    const existingHookCmd = existingHooks?.["agy-fast-snapshot"]?.SessionStart?.[0]?.command;
+    const existingHookCmd = existingHooks?.["universal-fast-snapshot"]?.SessionStart?.[0]?.command;
     const existingMcpCmd =
       typeof existingMcp?.mcpServers?.fast?.command === "string"
         ? existingMcp.mcpServers.fast.command.trim()
@@ -6343,7 +8655,19 @@ async function runUpdate(opts) {
         (existingMcpCmd !== "" && !isExecutableFileSync(existingMcpCmd)) ||
         (typeof existingHookCmd === "string" && /^node\s+/.test(existingHookCmd.trim())) ||
         (existingPinnedHookNode !== null && !isExecutableFileSync(existingPinnedHookNode)));
-    if (
+    if (hostAdapter) {
+      const effectiveProfile = await resolveEffectiveToolProfile(opts.toolProfile);
+      const effectiveRules = await resolveEffectiveRulesProfile(opts.rulesProfile);
+      await applyHostIntegration(hostAdapter, opts, resolvedDst, {
+        toolProfile: effectiveProfile,
+        rulesProfile: effectiveRules,
+        nodeCommand: resolvedUpdateNodeCommand,
+        tools:
+          effectiveProfile !== "full"
+            ? [...(TOOL_PROFILES[effectiveProfile] || EXPECTED_MCP_TOOLS)]
+            : null,
+      });
+    } else if (
       opts.toolLoading ||
       opts.toolProfile ||
       opts.rulesProfile ||
@@ -6412,7 +8736,7 @@ async function runUpdate(opts) {
   }
 
   const isGlobalTarget = !opts.isProject && !opts.isCustomTarget;
-  const syncIsolated = isGlobalTarget && !opts.skipAcp;
+  const syncIsolated = isGlobalTarget && !opts.skipAcp && !hostAdapter;
   if (
     syncIsolated &&
     !opts.checkOnly &&
@@ -6524,6 +8848,8 @@ async function runUpdate(opts) {
       binShimDir: opts.binShimDir,
       checkBinShims,
       skipBinShims,
+      hostSelection,
+      hostBaseOpts: opts,
     });
     if (!ok) {
       throw new Error("Post-update health check failed.");
@@ -6538,8 +8864,10 @@ async function runUpdate(opts) {
 async function runUninstall(opts) {
   const resolvedDst = path.resolve(opts.targetDir);
   const dstStat = await lstatSafe(resolvedDst);
+  const hostSelection = await resolveHostSelection(opts);
+  const hostAdapter = hostSelection.hostId === "antigravity" ? null : hostSelection.adapter;
   const isGlobalTarget = !opts.isProject && !opts.isCustomTarget;
-  const syncIsolated = isGlobalTarget && !opts.skipAcp;
+  const syncIsolated = isGlobalTarget && !opts.skipAcp && !hostAdapter;
   const isolatedTargets = syncIsolated ? await discoverIsolatedPluginDirs(resolvedDst) : [];
   const existingIsolated = [];
   for (const isolated of isolatedTargets) {
@@ -6551,7 +8879,7 @@ async function runUninstall(opts) {
 
   const matchingShims = await findMatchingBinShims(resolvedDst, opts.binShimDir);
 
-  if (!dstStat && existingIsolated.length === 0 && matchingShims.length === 0) {
+  if (!hostAdapter && !dstStat && existingIsolated.length === 0 && matchingShims.length === 0) {
     if (!opts.quiet) {
       console.log(`Nothing to remove (${resolvedDst} does not exist).`);
     }
@@ -6586,7 +8914,7 @@ async function runUninstall(opts) {
     await guardTarget(isolated.pluginDir, stat);
   }
 
-  if (dstStat && hasCommand("agy", ["--version"]) && !opts.skipEnable && isGlobalTarget) {
+  if (!hostAdapter && dstStat && hasCommand("agy", ["--version"]) && !opts.skipEnable && isGlobalTarget) {
     spawnCliSync("agy", ["plugin", "disable", PLUGIN_NAME], {
       stdio: "ignore",
       timeout: 10_000,
@@ -6603,7 +8931,17 @@ async function runUninstall(opts) {
       throw err;
     }
     if (!opts.quiet) {
-      console.log(`Removed agy-fast from ${isolated.pluginDir} (${isolated.label})`);
+      console.log(`Removed universal-fast from ${isolated.pluginDir} (${isolated.label})`);
+    }
+  }
+
+  if (hostAdapter) {
+    const removed = await removeHostIntegration(hostAdapter, opts, resolvedDst);
+    if (!opts.quiet) {
+      const removedList = removed.files.length > 0
+        ? removed.files.map((f) => f.path).join(", ")
+        : "no managed host config entries found";
+      console.log(`Removed ${hostAdapter.displayName} host integration: ${removedList}`);
     }
   }
 
@@ -6617,7 +8955,7 @@ async function runUninstall(opts) {
       throw err;
     }
     if (!opts.quiet) {
-      console.log(`Removed agy-fast from ${resolvedDst}`);
+      console.log(`Removed universal-fast from ${resolvedDst}`);
     }
   }
 
@@ -6725,7 +9063,7 @@ function renderMcpConfigSnippet(
   return `${JSON.stringify(
     {
       mcpServers: {
-        "agy-fast": {
+        "universal-fast": {
           command: nodeCommand,
           args,
         },
@@ -6780,7 +9118,7 @@ function renderCompactGenericRulesTemplate(selectedTools, mcpEntryPosix) {
       : null;
 
   return [
-    "## Efficient Execution & `agy-fast` Routing (Compact)",
+    "## Efficient Execution & `universal-fast` Routing (Compact)",
     COMPACT_RULES_MARKER,
     "",
     "Every extra round-trip replays full context and adds latency. Minimize turns, batch same-kind work, and keep outputs compact.",
@@ -6789,8 +9127,8 @@ function renderCompactGenericRulesTemplate(selectedTools, mcpEntryPosix) {
     "- **Parallelize independent read-only ops**: Issue independent searches, reads, and checks in the same turn; combine fragmented shell probes into one compound or inline heredoc command (no temporary write-then-run scripts).",
     "- **Avoid stdout spills & redundant turns**: Print counts, key lines, or failure summaries (`git status --short && git diff --stat` over full `git diff`). Read `Full output saved:` spill paths on demand. Finish immediately once final checks pass.",
     "",
-    "### 2. `agy-fast` vs Native Tools (8800B UTF-8 cap)",
-    "Always pass absolute `cwd` when `roots/list` is unavailable, and avoid parallel calls to the same `agy-fast` tool in one turn:",
+    "### 2. `universal-fast` vs Native Tools (8800B UTF-8 cap)",
+    "Always pass absolute `cwd` when `roots/list` is unavailable, and avoid parallel calls to the same `universal-fast` tool in one turn:",
     ...toolBullets,
     ...(cliLine ? [cliLine] : []),
     "",
@@ -6849,7 +9187,7 @@ function renderGenericRulesTemplate(selectedTools, mcpEntryPosix, rulesProfile =
   }
   if (enabled.has("apply_edits")) {
     bullets.push(
-      "- **Safe multi-file edits**: Never call `apply_edits` in read-only plan modes; writes stay inside `cwd` by default (`AGY_FAST_ALLOW_OUTSIDE_CWD=1` to opt out). Use `create` XOR `hunks` per entry; omit `startLine`/`endLine` on unique code blocks (unique drifts `<=50` lines auto-recover); pass `bestEffort: true` when touching >=3 files so one mismatch does not roll back valid edits, pass `diff: true` for compact `+-2`-line diffs when helpful, and keep inline `verify` commands fast (<=45s; `verifyTimeoutSec` max `150`s).",
+      "- **Safe multi-file edits**: Never call `apply_edits` in read-only plan modes; writes stay inside `cwd` by default (`UNIVERSAL_FAST_ALLOW_OUTSIDE_CWD=1` to opt out). Use `create` XOR `hunks` per entry; omit `startLine`/`endLine` on unique code blocks (unique drifts `<=50` lines auto-recover); pass `bestEffort: true` when touching >=3 files so one mismatch does not roll back valid edits, pass `diff: true` for compact `+-2`-line diffs when helpful, and keep inline `verify` commands fast (<=45s; `verifyTimeoutSec` max `150`s).",
     );
   }
   if (enabled.has("run_checks")) {
@@ -6885,9 +9223,9 @@ function renderGenericRulesTemplate(selectedTools, mcpEntryPosix, rulesProfile =
   }
 
   return [
-    "# agy-fast Tool Routing Rules",
+    "# universal-fast Tool Routing Rules",
     "",
-    "Batch independent operations into one `agy-fast` MCP call whenever possible (output hard-capped at <=8.8 KB UTF-8):",
+    "Batch independent operations into one `universal-fast` MCP call whenever possible (output hard-capped at <=8.8 KB UTF-8):",
     "",
     "| Task | Preferred Tool | Notes |",
     "| :--- | :--- | :--- |",
@@ -6915,7 +9253,7 @@ function renderSwarmBrief(selectedTools, mcpEntryPosix, platform = process.platf
   const entryRef =
     platform === "win32" ? mcpEntryPosix : escapePosixDoubleQuoted(mcpEntryPosix);
   const lines = [
-    "## Worker CLI Tooling (agy-fast --cli)",
+    "## Worker CLI Tooling (universal-fast --cli)",
     "- When MCP tools/rules are not mounted in worker agents, read known ranges in parallel with native file reads and batch multi-op calls via:",
     `  \`node "${entryRef}" --cli <${cliSubcmds.join("|")}> ...\``,
   ];
@@ -6966,7 +9304,14 @@ async function runSwarmBrief(opts) {
 }
 
 async function runMcpConfig(opts) {
-  const host = opts.mcpHost || "mcp-only";
+  const rawHost = (opts.hostRaw || opts.mcpHost || "").trim().toLowerCase();
+  const isLegacyHost = !rawHost || SUPPORTED_MCP_CONFIG_HOSTS.includes(rawHost);
+  const host = isLegacyHost ? (rawHost || "mcp-only") : null;
+  let adapter = null;
+  if (!isLegacyHost) {
+    const selection = await resolveHostSelection(opts);
+    adapter = selection.adapter;
+  }
   if (opts.toolProfile && opts.mcpToolsRaw !== null) {
     throw new Error("Cannot combine --profile and --tools; specify one or the other.");
   }
@@ -6975,8 +9320,8 @@ async function runMcpConfig(opts) {
       ? null
       : [...TOOL_PROFILES[opts.toolProfile]]
     : parseMcpConfigTools(opts.mcpToolsRaw);
-  if (opts.printRules && opts.mcpHost && !opts.quiet) {
-    console.error(`Warning: --host '${opts.mcpHost}' is ignored when --rules is set.`);
+  if (opts.printRules && rawHost && !opts.quiet) {
+    console.error(`Warning: --host '${rawHost}' is ignored when --rules is set.`);
   }
   const entry = await resolveMcpEntryPosix(opts);
   if (!entry.exists && !opts.quiet) {
@@ -6993,9 +9338,10 @@ async function runMcpConfig(opts) {
   const snippetNodeCommand = opts.nodePath
     ? resolveNodeCommandForPlugin({ modeOrPath: opts.nodePath }).command
     : "node";
-  process.stdout.write(
-    renderMcpConfigSnippet(host, entry.posix, opts, tools, snippetNodeCommand),
-  );
+  const rendered = adapter
+    ? renderHostMcpConfigSnippet(adapter, entry.posix, opts, tools, snippetNodeCommand)
+    : renderMcpConfigSnippet(host, entry.posix, opts, tools, snippetNodeCommand);
+  process.stdout.write(rendered);
 }
 
 let parsedJsonErrorMode = null;
@@ -7029,7 +9375,8 @@ async function main() {
 
   parsedJsonErrorMode =
     Boolean(opts.json) && ["doctor", "status", "config"].includes(opts.command);
-  validateCommandOptions(opts);
+  await validateCommandOptions(opts);
+  await applyHostTargetDefault(opts);
 
   switch (opts.command) {
     case "install":
@@ -7052,7 +9399,9 @@ async function main() {
       break;
     case "status":
     case "doctor": {
-      const checkIsolated = !opts.isProject && !opts.isCustomTarget && !opts.skipAcp;
+      const hostSelection = await resolveHostSelection(opts);
+      const checkIsolated =
+        !hostSelection.adapter && !opts.isProject && !opts.isCustomTarget && !opts.skipAcp;
       const { ok } = await runDoctor(opts.targetDir, opts.quiet, {
         checkIsolated,
         checkStorage: true,
@@ -7062,6 +9411,8 @@ async function main() {
         checkBinShims: true,
         skipBinShims: Boolean(opts.isProject && !opts.binShimDir),
         json: opts.json,
+        hostSelection,
+        hostBaseOpts: opts,
       });
       if (!ok) process.exitCode = 1;
       break;

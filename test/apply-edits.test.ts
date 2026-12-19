@@ -16,7 +16,7 @@ describe("apply_edits", () => {
   let tmpDir: string;
 
   before(async () => {
-    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-edits-"));
+    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-edits-"));
   });
 
   after(async () => {
@@ -2357,7 +2357,7 @@ describe("apply_edits", () => {
   });
 
   it("emits compact +-2-line unified diff when diff=true and prioritizes verify/summary within 8800B budget", async () => {
-    const diffDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-diff-"));
+    const diffDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-diff-"));
     try {
       const sampleFile = path.join(diffDir, "mod.ts");
       const lines = Array.from({ length: 14 }, (_, i) => `const line${i + 1} = ${i + 1};`);
@@ -2659,7 +2659,7 @@ describe("apply_edits", () => {
   });
 
   it("auto-recovers globally unique small line-range drifts (<=50 lines) while rejecting ambiguous, replaceAll, far (>50 lines), and overlapping drifts", async () => {
-    const driftDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-auto-drift-"));
+    const driftDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-auto-drift-"));
     try {
       const f = path.join(driftDir, "service.ts");
       const lines = [
@@ -2917,7 +2917,7 @@ describe("apply_edits", () => {
     }
   });
 
-  it("enforces workspace cwd write boundary by default and allows opt-out via AGY_FAST_ALLOW_OUTSIDE_CWD=1", async () => {
+  it("enforces workspace cwd write boundary by default and allows opt-out via UNIVERSAL_FAST_ALLOW_OUTSIDE_CWD=1", async () => {
     // 1. Unit checks for POSIX & Windows path containment (including '..hidden' and drive boundaries)
     assert.equal(isPathWithinDir("/repo/src/a.ts", "/repo", "linux"), true);
     assert.equal(isPathWithinDir("/repo/..hidden", "/repo", "linux"), true);
@@ -2929,7 +2929,7 @@ describe("apply_edits", () => {
     assert.equal(isPathWithinDir("C:\\Repo-Other\\a.ts", "c:\\repo", "win32"), false);
     assert.equal(isPathWithinDir("D:\\Repo\\a.ts", "C:\\Repo", "win32"), false);
 
-    const parentTmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-boundary-"));
+    const parentTmp = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-boundary-"));
     const workspaceDir = path.join(parentTmp, "workspace");
     const outsideDir = path.join(parentTmp, "outside");
     await fs.mkdir(workspaceDir, { recursive: true });
@@ -2939,8 +2939,8 @@ describe("apply_edits", () => {
     await fs.writeFile(insideFile, "export const v = 1;\n", "utf8");
     await fs.writeFile(outsideFile, "untouched\n", "utf8");
 
-    const prevAllow = process.env.AGY_FAST_ALLOW_OUTSIDE_CWD;
-    delete process.env.AGY_FAST_ALLOW_OUTSIDE_CWD;
+    const prevAllow = process.env.UNIVERSAL_FAST_ALLOW_OUTSIDE_CWD;
+    delete process.env.UNIVERSAL_FAST_ALLOW_OUTSIDE_CWD;
     try {
       // 2. Relative '../' escape is rejected with 0 files modified (even under bestEffort: true)
       const relEscape = await runApplyEdits({
@@ -3021,8 +3021,8 @@ describe("apply_edits", () => {
       assert.equal(dotDotFile.isError, false, dotDotFile.text);
       assert.equal(await fs.readFile(path.join(workspaceDir, "..hidden"), "utf8"), "ok\n");
 
-      // 7. Explicit AGY_FAST_ALLOW_OUTSIDE_CWD=1 permits intentional cross-workspace writes
-      process.env.AGY_FAST_ALLOW_OUTSIDE_CWD = "1";
+      // 7. Explicit UNIVERSAL_FAST_ALLOW_OUTSIDE_CWD=1 permits intentional cross-workspace writes
+      process.env.UNIVERSAL_FAST_ALLOW_OUTSIDE_CWD = "1";
       const allowedRes = await runApplyEdits({
         cwd: workspaceDir,
         edits: [{ path: "../outside/secret.txt", hunks: [{ target: "untouched", replacement: "allowed" }] }],
@@ -3031,9 +3031,9 @@ describe("apply_edits", () => {
       assert.equal(await fs.readFile(outsideFile, "utf8"), "allowed\n");
     } finally {
       if (prevAllow === undefined) {
-        delete process.env.AGY_FAST_ALLOW_OUTSIDE_CWD;
+        delete process.env.UNIVERSAL_FAST_ALLOW_OUTSIDE_CWD;
       } else {
-        process.env.AGY_FAST_ALLOW_OUTSIDE_CWD = prevAllow;
+        process.env.UNIVERSAL_FAST_ALLOW_OUTSIDE_CWD = prevAllow;
       }
       await fs.rm(parentTmp, { recursive: true, force: true });
     }
@@ -3514,7 +3514,7 @@ describe("apply_edits", () => {
   });
 
   it("hydrates +-2 source lines on verify failure in leftover budget without exceeding 8800B", async () => {
-    const hydrateDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-edit-hydrate-"));
+    const hydrateDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-edit-hydrate-"));
     try {
       const targetFile = path.join(hydrateDir, "calc.ts");
       await fs.writeFile(
@@ -3706,7 +3706,7 @@ describe("apply_edits", () => {
   });
 
   it("accepts OpenAI strict-schema null/empty optionals (#237) while preserving corrupted_literal guard and compact partial applied paths (#236)", async () => {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-apply-strict-"));
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-apply-strict-"));
     try {
       await fs.writeFile(path.join(dir, "edit-me.txt"), "hello world\n", "utf8");
 

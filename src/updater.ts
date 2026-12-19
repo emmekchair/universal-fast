@@ -149,7 +149,7 @@ async function main(): Promise<void> {
     await clearSkippedVersion(process.env, opts.pluginDir);
     const res = {
       status: "cleared-skip",
-      message: "Cleared skipped agy-fast version preference.",
+      message: "Cleared skipped universal-fast version preference.",
     };
     process.stdout.write(
       opts.json ? `${JSON.stringify(res, null, 2)}\n` : `${res.message}\n`,
@@ -166,7 +166,7 @@ async function main(): Promise<void> {
     const res = {
       status: "skipped-version",
       skippedVersion: version,
-      message: `Skipped agy-fast v${version}. You will be notified again when a newer release is published.`,
+      message: `Skipped universal-fast v${version}. You will be notified again when a newer release is published.`,
     };
     process.stdout.write(
       opts.json ? `${JSON.stringify(res, null, 2)}\n` : `${res.message}\n`,

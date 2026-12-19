@@ -163,7 +163,7 @@ describe("run_checks", () => {
     assert.equal(empty.isError, true);
 
     const badSubCwd = await runChecks({
-      commands: [{ name: "badcwd", command: "echo hi", cwd: "/nonexistent-agy-fast-dir-12345" }],
+      commands: [{ name: "badcwd", command: "echo hi", cwd: "/nonexistent-universal-fast-dir-12345" }],
     });
     assert.equal(badSubCwd.isError, true);
     assert.match(badSubCwd.text, /does not exist/);
@@ -1057,7 +1057,7 @@ describe("run_checks", () => {
   });
 
   it("resolves Windows .cmd/.bat shims via PATH + PATHEXT and disqualifies them from direct shell:false exec", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-win-pathext-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-win-pathext-"));
     try {
       const cwdDir = path.join(tmp, "cwd");
       const relDir = path.join(cwdDir, "tools");
@@ -1700,23 +1700,23 @@ describe("run_checks", () => {
 
   if (process.platform === "win32") {
     it("executes PowerShell $env: variables, UTF-8 Unicode output, and cmdlets cleanly on Windows", async () => {
-      const prev = process.env.AGY_FAST_PWSH_TEST;
-      process.env.AGY_FAST_PWSH_TEST = "pwsh_env_expanded_ok";
+      const prev = process.env.UNIVERSAL_FAST_PWSH_TEST;
+      process.env.UNIVERSAL_FAST_PWSH_TEST = "pwsh_env_expanded_ok";
       try {
         const res = await runChecks({
           outputMode: "full",
           commands: [
             {
               name: "win-ps-env",
-              command: `${nodeBin} -e "console.log(process.argv[1])" "$Env:AGY_FAST_PWSH_TEST"`,
+              command: `${nodeBin} -e "console.log(process.argv[1])" "$Env:UNIVERSAL_FAST_PWSH_TEST"`,
             },
             {
               name: "win-ps-unicode",
-              command: 'Write-Output "✔ 🚀 $Env:AGY_FAST_PWSH_TEST"',
+              command: 'Write-Output "✔ 🚀 $Env:UNIVERSAL_FAST_PWSH_TEST"',
             },
             {
               name: "win-missing-cmd-encoding",
-              command: "agy_fast_nonexistent_cmd_xyz --version",
+              command: "universal_fast_nonexistent_cmd_xyz --version",
             },
           ],
         });
@@ -1726,9 +1726,9 @@ describe("run_checks", () => {
         assert.doesNotMatch(res.text, /\uFFFD/);
       } finally {
         if (prev === undefined) {
-          delete process.env.AGY_FAST_PWSH_TEST;
+          delete process.env.UNIVERSAL_FAST_PWSH_TEST;
         } else {
-          process.env.AGY_FAST_PWSH_TEST = prev;
+          process.env.UNIVERSAL_FAST_PWSH_TEST = prev;
         }
       }
     });
@@ -1808,7 +1808,7 @@ describe("run_checks", () => {
         assert.ok(resNoTaskkill.durationMs < 1400, `expected fallbackKill before settle timer, got ${resNoTaskkill.durationMs}ms`);
 
         // 3. Invalid SystemRoot (nonexistent bin + invalid cwd) also emits async ENOENT handled by fallbackKill
-        process.env.SystemRoot = path.join(os.tmpdir(), "agy-fast-nonexistent-sysroot");
+        process.env.SystemRoot = path.join(os.tmpdir(), "universal-fast-nonexistent-sysroot");
         const resBadSysRoot = await execBinaryAsync(
           process.execPath,
           ["-e", "setTimeout(() => {}, 10000)"],
@@ -1927,7 +1927,7 @@ describe("run_checks", () => {
       assert.match(cmdMultiline.text, /IF_AFTER_OK/);
 
       // 2b. Quoted .bat/.cmd shims, call double-% preservation, non-allowlisted PATH .cmd shim, AND multi-command `pwsh`/`powershell` scripts
-      const tmpBatDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-bat test-"));
+      const tmpBatDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-bat test-"));
       try {
         const batPath = path.join(tmpBatDir, "helper.bat");
         const pctShimPath = path.join(tmpBatDir, "echo-args.cmd");
@@ -2402,8 +2402,8 @@ describe("run_checks", () => {
 
   it("appends a compact-mode tip when outputMode='full' truncates while passing commands emit stdout", async () => {
     const nodeBin = JSON.stringify(process.execPath);
-    const prevSpill = process.env.AGY_FAST_SPILL;
-    process.env.AGY_FAST_SPILL = "off";
+    const prevSpill = process.env.UNIVERSAL_FAST_SPILL;
+    process.env.UNIVERSAL_FAST_SPILL = "off";
     try {
       const res = await runChecks({
         outputMode: "full",
@@ -2441,15 +2441,15 @@ describe("run_checks", () => {
       assert.equal(ansiOnlyRes.isError, false);
       assert.doesNotMatch(ansiOnlyRes.text, /Tip: omit outputMode/);
     } finally {
-      if (prevSpill === undefined) delete process.env.AGY_FAST_SPILL;
-      else process.env.AGY_FAST_SPILL = prevSpill;
+      if (prevSpill === undefined) delete process.env.UNIVERSAL_FAST_SPILL;
+      else process.env.UNIVERSAL_FAST_SPILL = prevSpill;
     }
   });
 
   it("nudges clean untruncated 1-command and full-mode run_checks calls without affecting noisy, failing, or tight-budget runs (#169)", async () => {
     const nodeBin = JSON.stringify(process.execPath);
-    const prevSpill = process.env.AGY_FAST_SPILL;
-    process.env.AGY_FAST_SPILL = "off";
+    const prevSpill = process.env.UNIVERSAL_FAST_SPILL;
+    process.env.UNIVERSAL_FAST_SPILL = "off";
     try {
       // 1. Untruncated single-command full mode with stdout -> steers to run_command / compact
       const singleFull = await runChecks({
@@ -2531,8 +2531,8 @@ describe("run_checks", () => {
       assert.ok(tightBudget.text.length <= 500);
       assert.doesNotMatch(tightBudget.text, /Tip: for 1 lightweight command/);
     } finally {
-      if (prevSpill === undefined) delete process.env.AGY_FAST_SPILL;
-      else process.env.AGY_FAST_SPILL = prevSpill;
+      if (prevSpill === undefined) delete process.env.UNIVERSAL_FAST_SPILL;
+      else process.env.UNIVERSAL_FAST_SPILL = prevSpill;
     }
   });
 
@@ -2541,13 +2541,13 @@ describe("run_checks", () => {
       /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
     const spillFooterRe =
       /\n\.\.\. \[Full output saved: (.+?) \([^)]+\); inspect with read_file\(StartLine, EndLine\) or batch_search\]$/;
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-run-checks-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-run-checks-"));
     const cacheDir = path.join(tmpDir, "cache");
-    const prevCacheDir = process.env.AGY_FAST_CACHE_DIR;
-    const prevSpill = process.env.AGY_FAST_SPILL;
+    const prevCacheDir = process.env.UNIVERSAL_FAST_CACHE_DIR;
+    const prevSpill = process.env.UNIVERSAL_FAST_SPILL;
     const prevGeminiHome = process.env.GEMINI_HOME;
-    process.env.AGY_FAST_CACHE_DIR = cacheDir;
-    delete process.env.AGY_FAST_SPILL;
+    process.env.UNIVERSAL_FAST_CACHE_DIR = cacheDir;
+    delete process.env.UNIVERSAL_FAST_SPILL;
     delete process.env.GEMINI_HOME;
     try {
       // 1. End-to-end node --test + SGR spinner + npm banner in compact mode (non-truncated -> no spill)
@@ -2680,10 +2680,10 @@ describe("run_checks", () => {
       const emojiSpillContent = await fs.readFile(emojiSpillMatch[1]!, "utf8");
       assert.match(emojiSpillContent, /TAIL_END/);
     } finally {
-      if (prevCacheDir === undefined) delete process.env.AGY_FAST_CACHE_DIR;
-      else process.env.AGY_FAST_CACHE_DIR = prevCacheDir;
-      if (prevSpill === undefined) delete process.env.AGY_FAST_SPILL;
-      else process.env.AGY_FAST_SPILL = prevSpill;
+      if (prevCacheDir === undefined) delete process.env.UNIVERSAL_FAST_CACHE_DIR;
+      else process.env.UNIVERSAL_FAST_CACHE_DIR = prevCacheDir;
+      if (prevSpill === undefined) delete process.env.UNIVERSAL_FAST_SPILL;
+      else process.env.UNIVERSAL_FAST_SPILL = prevSpill;
       if (prevGeminiHome === undefined) delete process.env.GEMINI_HOME;
       else process.env.GEMINI_HOME = prevGeminiHome;
       await fs.rm(tmpDir, { recursive: true, force: true });
@@ -2691,7 +2691,7 @@ describe("run_checks", () => {
   });
 
   it("supports failFast in-flight cancellation, queued skip, all-pass, default compatibility, and AbortSignal", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-fail-fast-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-fail-fast-"));
     const waitPidDead = async (pid: number, maxWaitMs = 1500): Promise<boolean> => {
       const deadline = Date.now() + maxWaitMs;
       while (Date.now() < deadline) {
@@ -2944,11 +2944,11 @@ describe("run_checks", () => {
         "utf8",
       );
       const spillCacheDir = path.join(tmpDir, "ff-spill-cache");
-      const prevCacheDir = process.env.AGY_FAST_CACHE_DIR;
-      const prevSpill = process.env.AGY_FAST_SPILL;
+      const prevCacheDir = process.env.UNIVERSAL_FAST_CACHE_DIR;
+      const prevSpill = process.env.UNIVERSAL_FAST_SPILL;
       const prevGeminiHome = process.env.GEMINI_HOME;
-      process.env.AGY_FAST_CACHE_DIR = spillCacheDir;
-      delete process.env.AGY_FAST_SPILL;
+      process.env.UNIVERSAL_FAST_CACHE_DIR = spillCacheDir;
+      delete process.env.UNIVERSAL_FAST_SPILL;
       delete process.env.GEMINI_HOME;
       try {
         const longPad = "pad_".repeat(120);
@@ -2983,10 +2983,10 @@ describe("run_checks", () => {
         assert.match(spillBody, /CRITICAL_FAILFAST_ERR_LINE/);
         assert.match(spillBody, /- \[SKIPPED\] v-skip-1 .*skipped \(failFast\)/);
       } finally {
-        if (prevCacheDir === undefined) delete process.env.AGY_FAST_CACHE_DIR;
-        else process.env.AGY_FAST_CACHE_DIR = prevCacheDir;
-        if (prevSpill === undefined) delete process.env.AGY_FAST_SPILL;
-        else process.env.AGY_FAST_SPILL = prevSpill;
+        if (prevCacheDir === undefined) delete process.env.UNIVERSAL_FAST_CACHE_DIR;
+        else process.env.UNIVERSAL_FAST_CACHE_DIR = prevCacheDir;
+        if (prevSpill === undefined) delete process.env.UNIVERSAL_FAST_SPILL;
+        else process.env.UNIVERSAL_FAST_SPILL = prevSpill;
         if (prevGeminiHome === undefined) delete process.env.GEMINI_HOME;
         else process.env.GEMINI_HOME = prevGeminiHome;
       }
@@ -3194,8 +3194,8 @@ describe("run_checks", () => {
   });
 
   it("caps and sanitizes long/multiline inline scripts in [PASS], [FAIL], and full mode without starving sibling failures", async () => {
-    const prevSpill = process.env.AGY_FAST_SPILL;
-    process.env.AGY_FAST_SPILL = "off";
+    const prevSpill = process.env.UNIVERSAL_FAST_SPILL;
+    process.env.UNIVERSAL_FAST_SPILL = "off";
     try {
       const inlinePassCmd =
         process.platform === "win32"
@@ -3262,8 +3262,8 @@ describe("run_checks", () => {
       );
       assert.match(fullRes.text, /INLINE_OK/);
     } finally {
-      if (prevSpill === undefined) delete process.env.AGY_FAST_SPILL;
-      else process.env.AGY_FAST_SPILL = prevSpill;
+      if (prevSpill === undefined) delete process.env.UNIVERSAL_FAST_SPILL;
+      else process.env.UNIVERSAL_FAST_SPILL = prevSpill;
     }
   });
 
@@ -3324,7 +3324,7 @@ describe("run_checks", () => {
   });
 
   it("hydrates +-2 source lines for structured errors with security, sensitivity, traceback/severity priority, probe cap, and budget guards", async () => {
-    const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-hydrate-"));
+    const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-hydrate-"));
     const projDir = path.join(tmpRoot, "proj");
     const subPkgDir = path.join(projDir, "packages", "api");
     await fs.mkdir(path.join(projDir, "src"), { recursive: true });
@@ -3669,11 +3669,11 @@ describe("run_checks", () => {
 
       // Spill + leftover-budget hydration: truncated PASS triggers spill while sibling FAIL still hydrates cleanly
       const spillCacheDir = path.join(tmpRoot, "hydrate-spill-cache");
-      const prevCacheDir = process.env.AGY_FAST_CACHE_DIR;
-      const prevSpill = process.env.AGY_FAST_SPILL;
+      const prevCacheDir = process.env.UNIVERSAL_FAST_CACHE_DIR;
+      const prevSpill = process.env.UNIVERSAL_FAST_SPILL;
       const prevGeminiHome = process.env.GEMINI_HOME;
-      process.env.AGY_FAST_CACHE_DIR = spillCacheDir;
-      delete process.env.AGY_FAST_SPILL;
+      process.env.UNIVERSAL_FAST_CACHE_DIR = spillCacheDir;
+      delete process.env.UNIVERSAL_FAST_SPILL;
       delete process.env.GEMINI_HOME;
       try {
         const spillAndHydrate = await runChecks({
@@ -3697,10 +3697,10 @@ describe("run_checks", () => {
         assert.match(spillAndHydrate.text, /Source context:\n@ src\/calc\.ts:2-6/);
         assert.match(spillAndHydrate.text, /Full output saved:/);
       } finally {
-        if (prevCacheDir === undefined) delete process.env.AGY_FAST_CACHE_DIR;
-        else process.env.AGY_FAST_CACHE_DIR = prevCacheDir;
-        if (prevSpill === undefined) delete process.env.AGY_FAST_SPILL;
-        else process.env.AGY_FAST_SPILL = prevSpill;
+        if (prevCacheDir === undefined) delete process.env.UNIVERSAL_FAST_CACHE_DIR;
+        else process.env.UNIVERSAL_FAST_CACHE_DIR = prevCacheDir;
+        if (prevSpill === undefined) delete process.env.UNIVERSAL_FAST_SPILL;
+        else process.env.UNIVERSAL_FAST_SPILL = prevSpill;
         if (prevGeminiHome === undefined) delete process.env.GEMINI_HOME;
         else process.env.GEMINI_HOME = prevGeminiHome;
       }
@@ -3723,13 +3723,13 @@ describe("run_checks", () => {
   });
 
   it("preserves exit-0 signal tags and compact PASS spill contract when PASS stdout overflows 300 chars", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-pass-signal-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-pass-signal-"));
     const cacheDir = path.join(tmpDir, "cache");
-    const prevCacheDir = process.env.AGY_FAST_CACHE_DIR;
-    const prevSpill = process.env.AGY_FAST_SPILL;
+    const prevCacheDir = process.env.UNIVERSAL_FAST_CACHE_DIR;
+    const prevSpill = process.env.UNIVERSAL_FAST_SPILL;
     const prevGeminiHome = process.env.GEMINI_HOME;
-    process.env.AGY_FAST_CACHE_DIR = cacheDir;
-    delete process.env.AGY_FAST_SPILL;
+    process.env.UNIVERSAL_FAST_CACHE_DIR = cacheDir;
+    delete process.env.UNIVERSAL_FAST_SPILL;
     delete process.env.GEMINI_HOME;
     try {
       const res = await runChecks({
@@ -3746,10 +3746,10 @@ describe("run_checks", () => {
       assert.match(res.text, /\[WARNING: 0 tests ran!\]/);
       assert.match(res.text, /Full output saved:/);
     } finally {
-      if (prevCacheDir === undefined) delete process.env.AGY_FAST_CACHE_DIR;
-      else process.env.AGY_FAST_CACHE_DIR = prevCacheDir;
-      if (prevSpill === undefined) delete process.env.AGY_FAST_SPILL;
-      else process.env.AGY_FAST_SPILL = prevSpill;
+      if (prevCacheDir === undefined) delete process.env.UNIVERSAL_FAST_CACHE_DIR;
+      else process.env.UNIVERSAL_FAST_CACHE_DIR = prevCacheDir;
+      if (prevSpill === undefined) delete process.env.UNIVERSAL_FAST_SPILL;
+      else process.env.UNIVERSAL_FAST_SPILL = prevSpill;
       if (prevGeminiHome === undefined) delete process.env.GEMINI_HOME;
       else process.env.GEMINI_HOME = prevGeminiHome;
       await fs.rm(tmpDir, { recursive: true, force: true });
@@ -3757,7 +3757,7 @@ describe("run_checks", () => {
   });
 
   it("resolves ripgrep binary directly without mutating caller-isolated child PATH", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-rg-resolve-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-rg-resolve-"));
     try {
       const pathDir = path.join(tmp, "path-bin");
       const ideRoot = path.join(tmp, "fake-ide");
@@ -3796,7 +3796,7 @@ describe("run_checks", () => {
       // 0. On macOS (darwin), Resources/ candidates MUST precede resources/ candidates per root
       const darwinCands = getBundledRipgrepCandidates(
         "darwin",
-        { AGY_FAST_IDE_ROOT: "/tmp/fake-ide" },
+        { UNIVERSAL_FAST_IDE_ROOT: "/tmp/fake-ide" },
         "/Users/tester",
       );
       const firstRootCands = darwinCands.filter((c) => c.startsWith("/tmp/fake-ide/"));
@@ -3812,9 +3812,9 @@ describe("run_checks", () => {
       assert.ok(appRootCands[0]!.includes("/Contents/Resources/"));
       assert.ok(appRootCands[2]!.includes("/Contents/resources/"));
 
-      // 1. AGY_FAST_RG_PATH overrides an rg already on PATH AND supports custom basenames (rg-14)
+      // 1. UNIVERSAL_FAST_RG_PATH overrides an rg already on PATH AND supports custom basenames (rg-14)
       assert.equal(
-        resolveRipgrepBinary({ PATH: pathDir, AGY_FAST_RG_PATH: customRg, HOME: fakeHome, USERPROFILE: fakeHome }),
+        resolveRipgrepBinary({ PATH: pathDir, UNIVERSAL_FAST_RG_PATH: customRg, HOME: fakeHome, USERPROFILE: fakeHome }),
         path.resolve(customRg),
       );
 
@@ -3824,16 +3824,16 @@ describe("run_checks", () => {
         pathRg,
       );
 
-      // 2. Empty PATH="" preserves isolated pure-Node fallback when AGY_FAST_RG_PATH is unset
+      // 2. Empty PATH="" preserves isolated pure-Node fallback when UNIVERSAL_FAST_RG_PATH is unset
       assert.equal(
-        resolveRipgrepBinary({ PATH: "", AGY_FAST_IDE_ROOT: ideRoot, HOME: fakeHome, USERPROFILE: fakeHome }),
+        resolveRipgrepBinary({ PATH: "", UNIVERSAL_FAST_IDE_ROOT: ideRoot, HOME: fakeHome, USERPROFILE: fakeHome }),
         null,
       );
 
-      // 3. Falls back to bundled IDE rg when PATH lacks rg, and respects AGY_FAST_DISABLE_BUNDLED_RG=1
+      // 3. Falls back to bundled IDE rg when PATH lacks rg, and respects UNIVERSAL_FAST_DISABLE_BUNDLED_RG=1
       assert.equal(
         resolveBundledRipgrepBinary({
-          AGY_FAST_IDE_ROOT: ideRoot,
+          UNIVERSAL_FAST_IDE_ROOT: ideRoot,
           HOME: fakeHome,
           USERPROFILE: fakeHome,
         }),
@@ -3841,8 +3841,8 @@ describe("run_checks", () => {
       );
       assert.equal(
         resolveBundledRipgrepBinary({
-          AGY_FAST_IDE_ROOT: ideRoot,
-          AGY_FAST_DISABLE_BUNDLED_RG: "1",
+          UNIVERSAL_FAST_IDE_ROOT: ideRoot,
+          UNIVERSAL_FAST_DISABLE_BUNDLED_RG: "1",
           HOME: fakeHome,
           USERPROFILE: fakeHome,
         }),
@@ -3857,7 +3857,7 @@ describe("run_checks", () => {
         assert.equal(
           resolveRipgrepBinary({
             PATH: minimalDir,
-            AGY_FAST_IDE_ROOT: ideRoot,
+            UNIVERSAL_FAST_IDE_ROOT: ideRoot,
             HOME: fakeHome,
             USERPROFILE: fakeHome,
           }),
@@ -3866,8 +3866,8 @@ describe("run_checks", () => {
         assert.equal(
           resolveRipgrepBinary({
             PATH: minimalDir,
-            AGY_FAST_IDE_ROOT: ideRoot,
-            AGY_FAST_DISABLE_BUNDLED_RG: "1",
+            UNIVERSAL_FAST_IDE_ROOT: ideRoot,
+            UNIVERSAL_FAST_DISABLE_BUNDLED_RG: "1",
             HOME: fakeHome,
             USERPROFILE: fakeHome,
           }),
@@ -3880,7 +3880,7 @@ describe("run_checks", () => {
         PATH: pathDir,
         HOME: fakeHome,
         USERPROFILE: fakeHome,
-        AGY_FAST_IDE_ROOT: ideRoot,
+        UNIVERSAL_FAST_IDE_ROOT: ideRoot,
       });
       assert.ok(!enriched.includes(path.dirname(bundledRg)), "IDE bundle dir must not leak into global PATH");
       if (process.platform !== "win32") {
@@ -3966,7 +3966,7 @@ describe("run_checks", () => {
   });
 
   it("does not let Windows .cmd/.bat shims shadow rg.exe on PATH (shell: false safety)", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-win-rg-shim-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-win-rg-shim-"));
     try {
       const shimDir = path.join(tmp, "shim-first");
       const exeDir = path.join(tmp, "exe-second");
@@ -3993,7 +3993,7 @@ describe("run_checks", () => {
         resolveRipgrepBinary(
           {
             PATH: `${shimDir};${exeDir}`,
-            AGY_FAST_DISABLE_BUNDLED_RG: "1",
+            UNIVERSAL_FAST_DISABLE_BUNDLED_RG: "1",
             HOME: tmp,
             USERPROFILE: tmp,
           },
@@ -4014,7 +4014,7 @@ describe("run_checks", () => {
   });
 
   it("prefers the last mixed-case PATH key and deduplicates Path/PATH in buildSpawnEnv on win32", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-mixed-path-win32-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-mixed-path-win32-"));
     try {
       const staleDir = path.join(tmp, "stale-bin");
       const activeDir = path.join(tmp, "active-bin");
@@ -4030,7 +4030,7 @@ describe("run_checks", () => {
       // On win32, single mixed-case "Path" is honored
       assert.equal(
         resolveRipgrepBinary(
-          { Path: staleDir, AGY_FAST_DISABLE_BUNDLED_RG: "1", HOME: tmp, USERPROFILE: tmp },
+          { Path: staleDir, UNIVERSAL_FAST_DISABLE_BUNDLED_RG: "1", HOME: tmp, USERPROFILE: tmp },
           "win32",
         ),
         staleRgExe,
@@ -4077,7 +4077,7 @@ describe("run_checks", () => {
   });
 
   it("keeps exact PATH semantics and preserves unrelated Path/path keys on POSIX", async () => {
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-posix-path-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-posix-path-"));
     try {
       const fakeHome = path.join(tmp, "home");
       const localBin = path.join(fakeHome, ".local", "bin");
@@ -4125,7 +4125,7 @@ describe("run_checks", () => {
         const emptyPosixEnv: NodeJS.ProcessEnv = {
           PATH: "",
           Path: customBin,
-          AGY_FAST_DISABLE_BUNDLED_RG: "1",
+          UNIVERSAL_FAST_DISABLE_BUNDLED_RG: "1",
           HOME: fakeHome,
         };
         assert.equal(buildEnrichedPath(emptyPosixEnv, posixPlatform), "");
@@ -4137,7 +4137,7 @@ describe("run_checks", () => {
         // Env with only "Path" and no "PATH" must not read "Path" as PATH or inject PATH
         const onlyPathEnv: NodeJS.ProcessEnv = {
           Path: customBin,
-          AGY_FAST_DISABLE_BUNDLED_RG: "1",
+          UNIVERSAL_FAST_DISABLE_BUNDLED_RG: "1",
           HOME: fakeHome,
         };
         assert.equal(buildEnrichedPath(onlyPathEnv, posixPlatform), "");
@@ -4192,7 +4192,7 @@ describe("run_checks", () => {
 
     // Verify composition with buildSpawnEnv (#33/#159): no-arg / process.env calls set CI=1
     // AND still enrich stripped GUI PATH, while preserving explicit empty CI="" override.
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-check-env-path-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-check-env-path-"));
     const minimalDir = path.join(tmp, "minimal-bin");
     const fakeHome = path.join(tmp, "home");
     const localBin = path.join(fakeHome, ".local", "bin");
@@ -4476,7 +4476,7 @@ describe("run_checks", () => {
       );
     }
 
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-watch-hint-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-watch-hint-"));
     try {
       const hangScript = path.join(tmp, "hang.js");
       await fs.writeFile(hangScript, "setTimeout(() => {}, 5000);\n", "utf8");
@@ -4591,7 +4591,7 @@ describe("run_checks", () => {
     assert.equal(parseDirectWindowsInlineScriptCommand('python -c "print(1)"'), null);
     assert.equal(parseDirectWindowsInlineScriptCommand("python script.py 'arg'"), null);
 
-    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-inline-sq-"));
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-inline-sq-"));
     try {
       const shimDir = path.join(tmp, "bin");
       await fs.mkdir(shimDir, { recursive: true });
@@ -4724,7 +4724,7 @@ describe("run_checks", () => {
 
     // 7. Live POSIX execution smoke test with custom /data/user/0-style or TERMUX_VERSION PREFIX
     if (process.platform !== "win32") {
-      const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-posix-sh-"));
+      const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-posix-sh-"));
       try {
         const fakePrefixBin = path.join(tmp, "bin");
         const fakeSh = path.join(fakePrefixBin, "sh");
@@ -4751,7 +4751,7 @@ describe("run_checks", () => {
   });
 
   it("accepts OpenAI strict-schema null optionals (#237) and rejects invalid outputMode values", async () => {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-checks-strict-"));
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-checks-strict-"));
     try {
       const nodeBin = JSON.stringify(process.execPath);
       const res = await runChecks({
@@ -4787,8 +4787,8 @@ describe("run_checks", () => {
 
   it("collapses PASS stdout first when outputMode='full' overflows with mixed PASS+FAIL, preserving non-overflow and all-PASS full runs", async () => {
     const nodeBin = JSON.stringify(process.execPath);
-    const prevSpill = process.env.AGY_FAST_SPILL;
-    process.env.AGY_FAST_SPILL = "off";
+    const prevSpill = process.env.UNIVERSAL_FAST_SPILL;
+    process.env.UNIVERSAL_FAST_SPILL = "off";
     try {
       // 1. Mixed PASS+FAIL overflow in full mode collapses verbose PASS and gives FAIL >70% of budget
       const mixedOverflow = await runChecks({
@@ -4843,7 +4843,7 @@ describe("run_checks", () => {
 
       // 4. Collapsed PASS reports actual output bytes (not header + command echo), collapses long silent PASS,
       //    never re-injects `$ cmd` under tight secondary truncation, and avoids char-inflating CJK collapses.
-      const dir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-full-collapse-"));
+      const dir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-full-collapse-"));
       try {
         await fs.writeFile(path.join(dir, "cjk.mjs"), 'process.stdout.write("一二三四五六七八九十\\n");\n', "utf8");
         await fs.writeFile(path.join(dir, "noisy.mjs"), 'console.log("P".repeat(200));\n', "utf8");
@@ -4929,8 +4929,8 @@ describe("run_checks", () => {
         await fs.rm(dir, { recursive: true, force: true });
       }
     } finally {
-      if (prevSpill === undefined) delete process.env.AGY_FAST_SPILL;
-      else process.env.AGY_FAST_SPILL = prevSpill;
+      if (prevSpill === undefined) delete process.env.UNIVERSAL_FAST_SPILL;
+      else process.env.UNIVERSAL_FAST_SPILL = prevSpill;
     }
   });
 });

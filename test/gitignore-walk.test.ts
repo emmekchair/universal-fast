@@ -140,7 +140,7 @@ describe("gitignore-aware walkFiles + glob/fuzzy/Node parity", () => {
   });
 
   it("enforces ripgrep cross-directory precedence (.rgignore > .ignore > .gitignore)", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-rgprec-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-rgprec-"));
     try {
       await fs.mkdir(path.join(root, ".git"), { recursive: true });
       await fs.mkdir(path.join(root, "sub", "deep"), { recursive: true });
@@ -162,7 +162,7 @@ describe("gitignore-aware walkFiles + glob/fuzzy/Node parity", () => {
   });
 
   it("resolves .git file gitdir + commondir info/exclude for linked worktrees and submodules", async () => {
-    const base = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-wt-"));
+    const base = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-wt-"));
     try {
       const commonGit = path.join(base, "main-repo", ".git");
       const wtGitDir = path.join(commonGit, "worktrees", "wt1");
@@ -186,7 +186,7 @@ describe("gitignore-aware walkFiles + glob/fuzzy/Node parity", () => {
   });
 
   it("honors explicit glob: 'dist/*.mjs' on gitignored dist/ and non-git cwd .ignore with path: 'subdir'", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-glob-nongit-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-glob-nongit-"));
     try {
       // Non-git directory with .ignore in cwd and scoped subdir
       await fs.mkdir(path.join(root, "subdir"), { recursive: true });
@@ -218,7 +218,7 @@ describe("gitignore-aware walkFiles + glob/fuzzy/Node parity", () => {
   });
 
   it("lets positive content globs override file ignores without opening ignored subtrees", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-file-glob-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-file-glob-"));
     try {
       for (const dir of [".git", "src", "cache", "node_modules"]) {
         await fs.mkdir(path.join(root, dir));
@@ -258,7 +258,7 @@ describe("gitignore-aware walkFiles + glob/fuzzy/Node parity", () => {
   });
 
   it("returns the same filtered fuzzy paths from the root, a subdirectory and a file", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-fuzzy-cwd-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-fuzzy-cwd-"));
     try {
       const dir = "src 中文";
       const file = dir + "/sample.ts";
@@ -281,7 +281,7 @@ describe("gitignore-aware walkFiles + glob/fuzzy/Node parity", () => {
   });
 
   it("matches rg outside repositories where only .ignore and .rgignore apply to content", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-nongit-content-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-nongit-content-"));
     try {
       await fs.writeFile(path.join(root, ".gitignore"), "included.ts\n");
       await fs.writeFile(path.join(root, ".ignore"), "excluded.ts\n");
@@ -300,7 +300,7 @@ describe("gitignore-aware walkFiles + glob/fuzzy/Node parity", () => {
 
   it("isolates workspace-cache keys by respectGitignore and invalidates on .gitignore writes", async () => {
     clearWorkspaceCaches();
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-cachekey-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-cachekey-"));
     try {
       await fs.mkdir(path.join(root, ".git"), { recursive: true });
       await fs.writeFile(path.join(root, ".gitignore"), "ignored.ts\n", "utf8");
@@ -336,7 +336,7 @@ describe("gitignore-aware walkFiles + glob/fuzzy/Node parity", () => {
   });
 
   it("respects ignoreCache size cap and expired deadline in loadSingleIgnoreFile", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-igcap-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-igcap-"));
     try {
       const f = path.join(root, ".gitignore");
       await fs.writeFile(f, "*.log\n", "utf8");
@@ -360,7 +360,7 @@ describe("gitignore-aware walkFiles + glob/fuzzy/Node parity", () => {
   });
 
   it("follows symlinked .gitignore inside searchRoot when symlinks are supported", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-iglink-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-iglink-"));
     try {
       await fs.mkdir(path.join(root, ".git"), { recursive: true });
       await fs.writeFile(path.join(root, "real.ignore"), "*.linked-skip\n", "utf8");
@@ -382,7 +382,7 @@ describe("gitignore-aware walkFiles + glob/fuzzy/Node parity", () => {
   });
 
   it("skips root and nested .gitignore/.rgignore directories in glob, fuzzy, and Node search while honoring explicit path", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-gitignore-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-gitignore-"));
     try {
       await fs.mkdir(path.join(root, ".git"), { recursive: true });
       await fs.mkdir(path.join(root, "video", "research", "deep"), { recursive: true });
@@ -467,7 +467,7 @@ describe("gitignore-aware walkFiles + glob/fuzzy/Node parity", () => {
   });
 
   it("evicts aborted ignore loads from shared ignoreCache so concurrent and later sibling queries never inherit []", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-ignore-abort-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-ignore-abort-"));
     try {
       const ignorePath = path.join(root, ".gitignore");
       await fs.writeFile(ignorePath, "secret/\n*.secret.ts\n", "utf8");
@@ -511,7 +511,7 @@ describe("gitignore-aware walkFiles + glob/fuzzy/Node parity", () => {
   });
 
   it("aborts scanDir without leaking gitignored files if deadline expires during loadDirIgnoreRules", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-scandir-deadline-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-scandir-deadline-"));
     try {
       const ignorePath = path.join(root, ".gitignore");
       await fs.writeFile(ignorePath, "secret.txt\n", "utf8");

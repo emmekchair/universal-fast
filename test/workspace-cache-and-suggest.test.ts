@@ -29,7 +29,7 @@ import {
 } from "../src/utils/workspace-cache.js";
 
 async function withTempDir(fn: (dir: string) => Promise<void>): Promise<void> {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-cache-suggest-"));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-cache-suggest-"));
   try {
     await fn(dir);
   } finally {

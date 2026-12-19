@@ -60,7 +60,7 @@ export function resolveCliToolAlias(name: string | undefined): CliCanonicalTool 
 
 export function formatCliUsage(): string {
   return [
-    "agy-fast direct CLI mode (for Swarm workers, scripts, and non-MCP environments)",
+    "universal-fast direct CLI mode (for Swarm workers, scripts, and non-MCP environments)",
     "",
     "Usage:",
     "  node <plugin>/dist/mcp-server.mjs --cli <command> [options] [args...]",
@@ -978,7 +978,7 @@ function parseToolFlags(tool: CliCanonicalTool, rawArgs: string[]): ParsedCliOpt
   return opts;
 }
 
-export async function runAgyFastCli(
+export async function runUniversalFastCli(
   argv: string[],
   io: CliIo = {},
 ): Promise<number> {
@@ -1331,7 +1331,7 @@ export async function runAgyFastCli(
 // Anchored prefix matcher for real batch_search [git] failures; excludes arbitrary
 // "ERROR: ..." lines so healthy `git log --format=%s` subjects still exit 0.
 const GIT_QUERY_ERROR_LINE_RE =
-  /^## Query \d+ \[git\] [^\n]*\nERROR: (?:Path does not exist:|Query 'pattern' must be |multiline must be |enclosing must be |Invalid |Unsupported |Unterminated quote in git query|Empty git query\.|Git (?:query must start with |subcommand ')|Shell operator '|Flag '|Expected commit ref |Positional (?:branch|tag) argument|Mutating |Remote target '|git (?:query timed out|execution error:|exited with code )|fatal:|error:|usage: git |致命错误：|错误：|用法：git )/;
+  /^## Query \d+ \[git\] [^\n]*\nERROR: (?:Path does not exist:|Query 'pattern' must be |multiline must be |enclosing must be |Invalid |Unsupported |Unterminated quote in git query|Empty git query\.|Git (?:query must start with |subcommand ')|Shell operator '|Flag '|Expected commit ref |Positional (?:branch|tag) argument|Mutating |Remote target '|git (?:query timed out|execution error:|exited with code )|fatal:|error:|usage: git |uso: git |致命错误：|错误：|用法：git )/;
 
 const SLICE_VALID_BLOCK_RE =
   /\n--- L\d+-L\d+ \((?:of \d+|out of bounds; file has \d+ lines)\) ---/;

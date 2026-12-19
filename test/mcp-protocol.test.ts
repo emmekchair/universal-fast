@@ -7,7 +7,7 @@ import { PassThrough } from "node:stream";
 import { pathToFileURL } from "node:url";
 import { after, before, describe, it } from "node:test";
 import { MAX_FRAME_BYTES, McpStdioServer } from "../src/protocol/mcp.js";
-import { createAgyFastServer } from "../src/mcp-server-core.js";
+import { createUniversalFastServer } from "../src/mcp-server-core.js";
 import {
   inferCwdFromAllAbsoluteToolArgs,
   isExplicitAbsoluteOrHomePath,
@@ -21,12 +21,12 @@ function buildCleanServerEnv(
   const env: NodeJS.ProcessEnv = { ...process.env };
   delete env.ANTIGRAVITY_LS_VERSION;
   delete env.ANTIGRAVITY_APP_DATA_DIR;
-  delete env.AGY_FAST_HOST;
-  delete env.AGY_FAST_EDITS_FORMAT;
-  delete env.AGY_FAST_SCHEMA_COMPAT;
-  delete env.AGY_FAST_TOOLS;
-  delete env.AGY_FAST_ALWAYS_LOAD;
-  delete env.AGY_FAST_CACHE_DIR;
+  delete env.UNIVERSAL_FAST_HOST;
+  delete env.UNIVERSAL_FAST_EDITS_FORMAT;
+  delete env.UNIVERSAL_FAST_SCHEMA_COMPAT;
+  delete env.UNIVERSAL_FAST_TOOLS;
+  delete env.UNIVERSAL_FAST_ALWAYS_LOAD;
+  delete env.UNIVERSAL_FAST_CACHE_DIR;
   delete env.PLUGIN_ROOT;
   delete env.AGY_PLUGIN_ROOT;
   delete env.NODE_USE_ENV_PROXY;
@@ -91,7 +91,7 @@ describe("MCP Stdio Server end-to-end", () => {
   let tmpDir: string;
 
   before(async () => {
-    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-mcp-"));
+    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-mcp-"));
     await fs.writeFile(
       path.join(tmpDir, "demo.ts"),
       "export function greet(name: string) {\n  return `hi ${name}`;\n}\n",
@@ -214,7 +214,7 @@ describe("MCP Stdio Server end-to-end", () => {
       serverInfo: { name: string };
     };
     assert.equal(init.protocolVersion, "2025-03-26");
-    assert.equal(init.serverInfo.name, "agy-fast");
+    assert.equal(init.serverInfo.name, "universal-fast");
 
     assert.deepEqual(byId.get(2)?.result, {});
 
@@ -301,7 +301,7 @@ describe("MCP Stdio Server end-to-end", () => {
     };
 
     for (const mode of ["array", "string"]) {
-      const claudeTools = await listTools("claude-code", { AGY_FAST_EDITS_FORMAT: mode });
+      const claudeTools = await listTools("claude-code", { UNIVERSAL_FAST_EDITS_FORMAT: mode });
       assert.equal(claudeTools.length, 5);
       for (const tool of claudeTools) {
         assert.equal(tool._meta?.["anthropic/alwaysLoad"], true, tool.name);
@@ -313,10 +313,10 @@ describe("MCP Stdio Server end-to-end", () => {
     for (const tool of await listTools("test")) {
       assert.equal(tool._meta, undefined, tool.name);
     }
-    for (const tool of await listTools("claude-code", { AGY_FAST_ALWAYS_LOAD: "0" })) {
+    for (const tool of await listTools("claude-code", { UNIVERSAL_FAST_ALWAYS_LOAD: "0" })) {
       assert.equal(tool._meta, undefined, tool.name);
     }
-    for (const tool of await listTools("test", { AGY_FAST_ALWAYS_LOAD: "1" })) {
+    for (const tool of await listTools("test", { UNIVERSAL_FAST_ALWAYS_LOAD: "1" })) {
       assert.equal(tool._meta?.["anthropic/alwaysLoad"], true, tool.name);
     }
   });
@@ -382,25 +382,25 @@ describe("MCP Stdio Server end-to-end", () => {
       "array",
     );
 
-    // Explicit AGY_FAST_EDITS_FORMAT override works in both directions
+    // Explicit UNIVERSAL_FAST_EDITS_FORMAT override works in both directions
     assert.equal(
       await probeSchema(
         { name: "antigravity-cli", version: "1.5.7" },
-        { AGY_FAST_EDITS_FORMAT: "array" },
+        { UNIVERSAL_FAST_EDITS_FORMAT: "array" },
       ),
       "array",
     );
     assert.equal(
       await probeSchema(
         { name: "antigravity-cli", version: "1.5.13" },
-        { AGY_FAST_EDITS_FORMAT: "string" },
+        { UNIVERSAL_FAST_EDITS_FORMAT: "string" },
       ),
       "string",
     );
     assert.equal(
       await probeSchema(
         { name: "antigravity-ide", version: "2.7.0" },
-        { AGY_FAST_EDITS_FORMAT: "string" },
+        { UNIVERSAL_FAST_EDITS_FORMAT: "string" },
       ),
       "string",
     );
@@ -423,7 +423,7 @@ describe("MCP Stdio Server end-to-end", () => {
           }) + "\n",
           JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }) + "\n",
         ],
-        { AGY_FAST_EDITS_FORMAT: mode },
+        { UNIVERSAL_FAST_EDITS_FORMAT: mode },
       );
       assert.equal(res.code, 0);
       assert.equal(res.stderr, "");
@@ -525,7 +525,7 @@ describe("MCP Stdio Server end-to-end", () => {
       },
       {
         jsonrpc: "2.0",
-        id: "agy-fast-roots-1",
+        id: "universal-fast-roots-1",
         result: { roots: [{ uri: pathToFileURL(tmpDir).href }] },
       },
     ];
@@ -536,7 +536,7 @@ describe("MCP Stdio Server end-to-end", () => {
     const lines = res.stdout.trim().split("\n").map((l) => JSON.parse(l));
     assert.deepEqual(
       lines.find((l) => l.method === "roots/list"),
-      { jsonrpc: "2.0", id: "agy-fast-roots-1", method: "roots/list" },
+      { jsonrpc: "2.0", id: "universal-fast-roots-1", method: "roots/list" },
     );
     const call = lines.find((l) => l.id === 2);
     assert.equal(call.result.isError, false);
@@ -606,8 +606,8 @@ describe("MCP Stdio Server end-to-end", () => {
         },
         {
           jsonrpc: "2.0",
-          id: "agy-fast-roots-1",
-          result: { roots: [{ uri: "file:///nonexistent-agy-fast-root-xyz" }, { uri: pathToFileURL(tmpDir).href }] },
+          id: "universal-fast-roots-1",
+          result: { roots: [{ uri: "file:///nonexistent-universal-fast-root-xyz" }, { uri: pathToFileURL(tmpDir).href }] },
         },
         {
           jsonrpc: "2.0",
@@ -629,7 +629,7 @@ describe("MCP Stdio Server end-to-end", () => {
     assert.match(relQuickCall.result.content[0].text, /nestedFn/);
 
     // Overlapped list_changed + out-of-order replies + malformed roots + unanswered roots must never deadlock or crash
-    const otherRoot = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-root2-"));
+    const otherRoot = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-root2-"));
     try {
       await fs.writeFile(path.join(otherRoot, "root2.ts"), "export function fromRoot2() { return 2; }\n", "utf8");
       const overlapRes = await sendMessagesToServer(
@@ -657,12 +657,12 @@ describe("MCP Stdio Server end-to-end", () => {
           // Newer roots-2 arrives first, stale roots-1 arrives later (must not revert root or emit -32600)
           {
             jsonrpc: "2.0",
-            id: "agy-fast-roots-2",
+            id: "universal-fast-roots-2",
             result: { roots: [{ uri: pathToFileURL(otherRoot).href }] },
           },
           {
             jsonrpc: "2.0",
-            id: "agy-fast-roots-1",
+            id: "universal-fast-roots-1",
             result: { roots: [{ uri: pathToFileURL(tmpDir).href }] },
           },
         ].map((m) => `${JSON.stringify(m)}\n`),
@@ -693,8 +693,8 @@ describe("MCP Stdio Server end-to-end", () => {
           },
           {
             jsonrpc: "2.0",
-            id: "agy-fast-roots-1",
-            result: { roots: [null, { uri: "file:not a valid url" }, { uri: "file:///nonexistent-agy-fast-99999" }] },
+            id: "universal-fast-roots-1",
+            result: { roots: [null, { uri: "file:not a valid url" }, { uri: "file:///nonexistent-universal-fast-99999" }] },
           },
           { jsonrpc: "2.0", method: "notifications/roots/list_changed" },
           // Deliberately leave lazy roots-2 unanswered before EOF on next call
@@ -734,7 +734,7 @@ describe("MCP Stdio Server end-to-end", () => {
         }) + "\n",
         JSON.stringify({
           jsonrpc: "2.0",
-          id: "agy-fast-roots-1",
+          id: "universal-fast-roots-1",
           error: null,
           result: { roots: [{ uri: pathToFileURL(tmpDir).href.replace(/^file:/, "FILE:") }] },
         }) + "\n",
@@ -1045,8 +1045,8 @@ describe("MCP Stdio Server end-to-end", () => {
   });
 
   it("refuses to silently fall back to PLUGIN_ROOT when cwd is omitted or relative without MCP roots/list (Issue #22)", async () => {
-    const fakeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-hub-cwd-"));
-    const fakePluginDir = path.join(fakeRoot, ".gemini", "config", "plugins", "agy-fast");
+    const fakeRoot = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-hub-cwd-"));
+    const fakePluginDir = path.join(fakeRoot, ".gemini", "config", "plugins", "universal-fast");
     const realWorkspace = path.join(fakeRoot, "real-workspace");
     try {
       await fs.mkdir(path.join(fakePluginDir, "dist"), { recursive: true });
@@ -1128,7 +1128,7 @@ describe("MCP Stdio Server end-to-end", () => {
           },
           { jsonrpc: "2.0", method: "notifications/initialized" },
           { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "quick_outline", arguments: { paths: ["app.ts"] } } },
-          { jsonrpc: "2.0", id: "agy-fast-roots-1", result: { roots: [{ uri: pathToFileURL(realWorkspace).href }] } },
+          { jsonrpc: "2.0", id: "universal-fast-roots-1", result: { roots: [{ uri: pathToFileURL(realWorkspace).href }] } },
         ],
         { PLUGIN_ROOT: fakePluginDir },
       );
@@ -1149,7 +1149,7 @@ describe("MCP Stdio Server end-to-end", () => {
           },
           { jsonrpc: "2.0", method: "notifications/initialized" },
           { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "batch_search", arguments: { queries: [{ type: "glob", pattern: "**/*" }] } } },
-          { jsonrpc: "2.0", id: "agy-fast-roots-1", result: { roots: [] } },
+          { jsonrpc: "2.0", id: "universal-fast-roots-1", result: { roots: [] } },
         ],
         { PLUGIN_ROOT: fakePluginDir },
       );
@@ -1164,7 +1164,7 @@ describe("MCP Stdio Server end-to-end", () => {
       //    roots/list — both when spawned from the symlink AND when `process.cwd()` resolves
       //    to the physical `<dev-checkout>` path (POSIX getcwd behavior).
       const fakeDevCheckout = path.join(fakeRoot, "dev-checkout");
-      const linkedPluginDir = path.join(fakeRoot, ".gemini", "config", "plugins", "agy-fast-linked");
+      const linkedPluginDir = path.join(fakeRoot, ".gemini", "config", "plugins", "universal-fast-linked");
       await fs.mkdir(path.join(fakeDevCheckout, "src"), { recursive: true });
       await fs.mkdir(path.join(fakeDevCheckout, "dist"), { recursive: true });
       await fs.copyFile(path.resolve(process.cwd(), "plugin.json"), path.join(fakeDevCheckout, "plugin.json"));
@@ -1345,10 +1345,10 @@ describe("MCP Stdio Server end-to-end", () => {
             if (line) {
               const msg = JSON.parse(line) as Record<string, unknown>;
               collectedReset.push(msg);
-              if (msg.method === "roots/list" && msg.id === "agy-fast-roots-1") {
+              if (msg.method === "roots/list" && msg.id === "universal-fast-roots-1") {
                 sawRootsRequestBeforeFirstCall = true;
                 resetChild.stdin.write(
-                  `${JSON.stringify({ jsonrpc: "2.0", id: "agy-fast-roots-1", result: { roots: [{ uri: pathToFileURL(realWorkspace).href }] } })}\n`,
+                  `${JSON.stringify({ jsonrpc: "2.0", id: "universal-fast-roots-1", result: { roots: [{ uri: pathToFileURL(realWorkspace).href }] } })}\n`,
                 );
               } else if (msg.id === 2) {
                 resetChild.stdin.write(
@@ -1357,9 +1357,9 @@ describe("MCP Stdio Server end-to-end", () => {
                 resetChild.stdin.write(
                   `${JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "quick_outline", arguments: { paths: ["app.ts"] } } })}\n`,
                 );
-              } else if (msg.method === "roots/list" && msg.id === "agy-fast-roots-2") {
+              } else if (msg.method === "roots/list" && msg.id === "universal-fast-roots-2") {
                 resetChild.stdin.write(
-                  `${JSON.stringify({ jsonrpc: "2.0", id: "agy-fast-roots-2", result: { roots: [] } })}\n`,
+                  `${JSON.stringify({ jsonrpc: "2.0", id: "universal-fast-roots-2", result: { roots: [] } })}\n`,
                 );
               } else if (msg.id === 3) {
                 resetChild.stdin.end();
@@ -1389,7 +1389,7 @@ describe("MCP Stdio Server end-to-end", () => {
   });
 
   it("refuses to fall back to the home directory or the filesystem root when cwd is omitted or relative without MCP roots/list", async () => {
-    const fakeHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-home-cwd-"));
+    const fakeHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-home-cwd-"));
     const project = path.join(fakeHome, "project");
     try {
       await fs.mkdir(project, { recursive: true });
@@ -1492,7 +1492,7 @@ describe("MCP Stdio Server end-to-end", () => {
         },
         { jsonrpc: "2.0", method: "notifications/initialized" },
         { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "quick_outline", arguments: { paths: ["app.ts"] } } },
-        { jsonrpc: "2.0", id: "agy-fast-roots-1", result: { roots: [{ uri: pathToFileURL(project).href }] } },
+        { jsonrpc: "2.0", id: "universal-fast-roots-1", result: { roots: [{ uri: pathToFileURL(project).href }] } },
       ]);
       assert.equal(rootsRes.code, 0);
       assert.equal(rootsRes.stderr, "");
@@ -1504,9 +1504,9 @@ describe("MCP Stdio Server end-to-end", () => {
       const fsRoot = path.parse(fakeHome).root;
       const rootRes = await runIn(fsRoot, [
         ...init("no-roots-host"),
-        { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "quick_outline", arguments: { paths: ["agy-fast-missing.ts"] } } },
+        { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "quick_outline", arguments: { paths: ["universal-fast-missing.ts"] } } },
         { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "run_checks", arguments: { commands: [{ command: "echo hi" }] } } },
-        { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "quick_outline", arguments: { cwd: "agy-fast-missing-dir", paths: ["a.ts"] } } },
+        { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "quick_outline", arguments: { cwd: "universal-fast-missing-dir", paths: ["a.ts"] } } },
       ]);
       assert.equal(rootRes.code, 0);
       assert.equal(rootRes.stderr, "");
@@ -1612,7 +1612,7 @@ describe("MCP Stdio Server end-to-end", () => {
     );
   });
 
-  it("supports --schema-compat=minimal and AGY_FAST_SCHEMA_COMPAT=minimal while preserving property names and runtime validation", async () => {
+  it("supports --schema-compat=minimal and UNIVERSAL_FAST_SCHEMA_COMPAT=minimal while preserving property names and runtime validation", async () => {
     const ALLOWED_MINIMAL_KEYWORDS = new Set([
       "type",
       "properties",
@@ -1678,14 +1678,14 @@ describe("MCP Stdio Server end-to-end", () => {
 
     const standardTools = await listTools();
     const minimalCliTools = await listTools({}, ["--schema-compat=minimal"]);
-    const minimalEnvTools = await listTools({ AGY_FAST_SCHEMA_COMPAT: "minimal" });
+    const minimalEnvTools = await listTools({ UNIVERSAL_FAST_SCHEMA_COMPAT: "minimal" });
     // CLI flag overrides env var in both directions
     const cliOverrideStandard = await listTools(
-      { AGY_FAST_SCHEMA_COMPAT: "minimal" },
+      { UNIVERSAL_FAST_SCHEMA_COMPAT: "minimal" },
       ["--schema-compat", "standard"],
     );
     // Unrecognized env var falls back safely to standard
-    const invalidEnvFallback = await listTools({ AGY_FAST_SCHEMA_COMPAT: "bogus" });
+    const invalidEnvFallback = await listTools({ UNIVERSAL_FAST_SCHEMA_COMPAT: "bogus" });
 
     assert.deepEqual(minimalCliTools, minimalEnvTools);
     assert.deepEqual(cliOverrideStandard, standardTools);
@@ -1782,10 +1782,10 @@ describe("MCP Stdio Server end-to-end", () => {
     assert.equal(
       Object.keys(pkg.dependencies ?? {}).length,
       0,
-      "agy-fast must keep zero runtime dependencies",
+      "universal-fast must keep zero runtime dependencies",
     );
-    assert.equal(pkg.bin?.["agy-fast"], "./scripts/install.mjs");
-    assert.equal(pkg.bin?.["agy-fast-mcp"], "./dist/mcp-server.mjs");
+    assert.equal(pkg.bin?.["universal-fast"], "./scripts/install.mjs");
+    assert.equal(pkg.bin?.["universal-fast-mcp"], "./dist/mcp-server.mjs");
     assert.ok(Array.isArray(pkg.files) && pkg.files.includes("dist/*.mjs"));
     assert.ok(Array.isArray(pkg.files) && pkg.files.includes("scripts/install.mjs"));
 
@@ -1803,7 +1803,7 @@ describe("MCP Stdio Server end-to-end", () => {
     );
   });
 
-  it("filters registered MCP tools via --tools and AGY_FAST_TOOLS and rejects invalid tool names", async () => {
+  it("filters registered MCP tools via --tools and UNIVERSAL_FAST_TOOLS and rejects invalid tool names", async () => {
     const runWithArgs = (
       cliArgs: string[],
       rawChunks: string[],
@@ -1862,8 +1862,8 @@ describe("MCP Stdio Server end-to-end", () => {
     assert.equal(excludedCallErr.code, -32602);
     assert.match(excludedCallErr.message, /Unknown tool/i);
 
-    // 2. AGY_FAST_TOOLS env var fallback works and --tools=... overrides it
-    const envRes = await runWithArgs([], listReq.slice(0, 3), { AGY_FAST_TOOLS: "quick_outline,run_checks" });
+    // 2. UNIVERSAL_FAST_TOOLS env var fallback works and --tools=... overrides it
+    const envRes = await runWithArgs([], listReq.slice(0, 3), { UNIVERSAL_FAST_TOOLS: "quick_outline,run_checks" });
     assert.equal(envRes.code, 0, envRes.stderr);
     const envLines = envRes.stdout.trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
     assert.deepEqual(
@@ -1871,7 +1871,7 @@ describe("MCP Stdio Server end-to-end", () => {
       ["quick_outline", "run_checks"],
     );
 
-    const overrideRes = await runWithArgs(["--tools=batch_search"], listReq.slice(0, 3), { AGY_FAST_TOOLS: "run_checks" });
+    const overrideRes = await runWithArgs(["--tools=batch_search"], listReq.slice(0, 3), { UNIVERSAL_FAST_TOOLS: "run_checks" });
     assert.equal(overrideRes.code, 0, overrideRes.stderr);
     const overrideLines = overrideRes.stdout.trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
     assert.deepEqual(
@@ -1894,18 +1894,18 @@ describe("MCP Stdio Server end-to-end", () => {
       assert.ok(badRes.stderr.length > 0);
     }
 
-    // 4. --help succeeds even when AGY_FAST_TOOLS is invalid
-    const helpRes = await runWithArgs(["--help"], [], { AGY_FAST_TOOLS: "bogus" });
+    // 4. --help succeeds even when UNIVERSAL_FAST_TOOLS is invalid
+    const helpRes = await runWithArgs(["--help"], [], { UNIVERSAL_FAST_TOOLS: "bogus" });
     assert.equal(helpRes.code, 0, helpRes.stderr);
     assert.match(helpRes.stdout, /--tools/);
 
-    // 5. Programmatic createAgyFastServer({ tools }) validates empty/unknown entries
-    assert.throws(() => createAgyFastServer({ tools: [] }), /empty/i);
-    assert.throws(() => createAgyFastServer({ tools: ["bogus" as never] }), /Unknown tool/i);
+    // 5. Programmatic createUniversalFastServer({ tools }) validates empty/unknown entries
+    assert.throws(() => createUniversalFastServer({ tools: [] }), /empty/i);
+    assert.throws(() => createUniversalFastServer({ tools: ["bogus" as never] }), /Unknown tool/i);
   });
 
   it("allows omitted cwd without roots/list when every target path is explicitly absolute, while still blocking relative paths and global scans", async () => {
-    const fakeHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-abs-target-"));
+    const fakeHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-abs-target-"));
     const proj = path.join(fakeHome, "proj");
     try {
       await fs.mkdir(proj, { recursive: true });
@@ -1989,7 +1989,7 @@ describe("MCP Stdio Server end-to-end", () => {
   });
 
   it("infers repo/project root cwd for explicit absolute related.pattern without roots/list (Audit fix #4)", async () => {
-    const fakeHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-rel-infer-"));
+    const fakeHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-rel-infer-"));
     try {
       // Seed a stray package.json, decoy file, and direct $HOME target to verify upward walk
       // NEVER climbs into $HOME and direct $HOME related targets fail fast instead of scanning $HOME
@@ -2145,7 +2145,7 @@ describe("MCP Stdio Server end-to-end", () => {
   });
 
   it("handles nearestExistingDirSync, common existing ancestor for apply_edits, and multi-target fallback without roots/list", async () => {
-    const fakeHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-cwd-fallback-"));
+    const fakeHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-cwd-fallback-"));
     try {
       const repo = path.join(fakeHome, "repo");
       const otherRepo = path.join(fakeHome, "other-repo");
@@ -2175,7 +2175,7 @@ describe("MCP Stdio Server end-to-end", () => {
       const missingRepoCheckDir = path.join(repo, "missing-check-dir");
       const missingHomeCheckDir = path.join(fakeHome, "missing-home-check-dir");
       const fsRoot = path.parse(fakeHome).root;
-      const missingTopFile = path.join(fsRoot, "agy-fast-nonexistent-top-dir-99999", "a.ts");
+      const missingTopFile = path.join(fsRoot, "universal-fast-nonexistent-top-dir-99999", "a.ts");
 
       // Unit checks:
       // 1. apply_edits creating /repo/new-dir/a.ts while editing /repo/b.ts -> infers /repo
@@ -2476,7 +2476,7 @@ describe("MCP Stdio Server end-to-end", () => {
   });
 
   it("refuses strict ancestors of $HOME and symlink escapes across $HOME in inferred cwd", async () => {
-    const usersRoot = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-users-root-"));
+    const usersRoot = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-users-root-"));
     try {
       const aliceHome = path.join(usersRoot, "alice");
       const aliceRepo = path.join(aliceHome, "repo");
@@ -2686,7 +2686,7 @@ describe("MCP Stdio Server end-to-end", () => {
 
     if (process.platform === "win32") return;
 
-    const sigDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-sigterm-"));
+    const sigDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-sigterm-"));
     const markerFile = path.join(sigDir, "orphan.marker");
     try {
       const child = spawn(process.execPath, [MCP_SERVER_SCRIPT], {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// agy-fast Offline Transcript Benchmark CLI
+// universal-fast Offline Transcript Benchmark CLI
 
 
 // src/benchmark.ts
@@ -196,7 +196,7 @@ var KNOWN_SYSTEM_BIN_PREFIXES = [
   "/usr/local/bin/",
   "/opt/homebrew/bin/"
 ];
-var AGY_FAST_TOOL_RE = /(?:^|[_:./-])(batch_search|apply_edits|read_slices|quick_outline|run_checks)$/;
+var UNIVERSAL_FAST_TOOL_RE = /(?:^|[_:./-])(batch_search|apply_edits|read_slices|quick_outline|run_checks)$/;
 function parseTimeMs(iso) {
   if (!iso) return null;
   const ms = Date.parse(iso);
@@ -734,7 +734,7 @@ async function parseTranscriptJsonlFileDetailed(filePath) {
   }
   return { steps, malformedLines };
 }
-var AGY_FAST_CLI_ALIAS_MAP = {
+var UNIVERSAL_FAST_CLI_ALIAS_MAP = {
   search: "batch_search",
   batch_search: "batch_search",
   outline: "quick_outline",
@@ -859,7 +859,7 @@ function stripShellRedirections(tokens) {
   }
   return out;
 }
-function parseAgyFastCliSegment(seg) {
+function parseUniversalFastCliSegment(seg) {
   if (!seg.includes("--cli")) return null;
   const tokens = tokenizeCliSegment(seg);
   if (tokens.length < 3) return null;
@@ -918,9 +918,9 @@ function parseAgyFastCliSegment(seg) {
     } else {
       return null;
     }
-  } else if (binBase === "agy-fast-mcp") {
+  } else if (binBase === "universal-fast-mcp") {
     cliFlagIdx = idx + 1;
-  } else if (binBase === "agy-fast" && tokens[idx + 1]?.value === "mcp") {
+  } else if (binBase === "universal-fast" && tokens[idx + 1]?.value === "mcp") {
     cliFlagIdx = idx + 2;
   } else {
     return null;
@@ -928,25 +928,25 @@ function parseAgyFastCliSegment(seg) {
   if (tokens[cliFlagIdx]?.value !== "--cli") return null;
   const subcmd = tokens[cliFlagIdx + 1]?.value;
   if (!subcmd) return null;
-  const canonical = AGY_FAST_CLI_ALIAS_MAP[subcmd.toLowerCase()];
+  const canonical = UNIVERSAL_FAST_CLI_ALIAS_MAP[subcmd.toLowerCase()];
   if (!canonical) return null;
   return {
     tool: canonical,
     args: stripShellRedirections(tokens.slice(cliFlagIdx + 2))
   };
 }
-function extractAgyFastCliInvocation(cmd) {
+function extractUniversalFastCliInvocation(cmd) {
   if (!cmd || !cmd.includes("--cli")) return null;
   for (const seg of splitUnquotedShellSegments(cmd)) {
-    const inv = parseAgyFastCliSegment(seg);
+    const inv = parseUniversalFastCliSegment(seg);
     if (inv) return inv;
   }
   return null;
 }
-function extractAgyFastCliToolName(cmd) {
-  return extractAgyFastCliInvocation(cmd)?.tool ?? null;
+function extractUniversalFastCliToolName(cmd) {
+  return extractUniversalFastCliInvocation(cmd)?.tool ?? null;
 }
-function extractAgyFastToolName(call) {
+function extractUniversalFastToolName(call) {
   const name = call.name ?? "";
   if (name === "call_mcp_tool") {
     const callArgs = getCallArgs(call);
@@ -956,21 +956,21 @@ function extractAgyFastToolName(call) {
     const toolName = unwrapJsonString(
       callArgs?.ToolName ?? callArgs?.toolName ?? callArgs?.tool_name ?? ""
     );
-    const isFastServer = !serverName || /(?:^|[_:/-])fast$/i.test(serverName) || /agy-fast/i.test(serverName);
-    const m2 = isFastServer ? AGY_FAST_TOOL_RE.exec(toolName) : null;
+    const isFastServer = !serverName || /(?:^|[_:/-])fast$/i.test(serverName) || /universal-fast/i.test(serverName);
+    const m2 = isFastServer ? UNIVERSAL_FAST_TOOL_RE.exec(toolName) : null;
     return m2?.[1] ?? null;
   }
   if (name === "run_command") {
-    return extractAgyFastCliToolName(getCommandString(getCallArgs(call)));
+    return extractUniversalFastCliToolName(getCommandString(getCallArgs(call)));
   }
-  const m = AGY_FAST_TOOL_RE.exec(name);
+  const m = UNIVERSAL_FAST_TOOL_RE.exec(name);
   return m?.[1] ?? null;
 }
 function sessionHasStartupSnapshot(steps) {
   const identitySteps = fullSessionStepsMap.get(steps) ?? steps;
   for (const step of identitySteps) {
     if (typeof step.content !== "string") continue;
-    if (!step.content.includes("[agy-fast startup snapshot]")) continue;
+    if (!step.content.includes("[universal-fast startup snapshot]")) continue;
     if (step.type === "SYSTEM_MESSAGE") return true;
     if (step.type === "USER_INPUT" && step.content.includes("SessionStart")) {
       return true;
@@ -981,7 +981,7 @@ function sessionHasStartupSnapshot(steps) {
 function isPlainRecord(val) {
   return val !== null && typeof val === "object" && !Array.isArray(val);
 }
-function extractAgyFastInnerArgs(call) {
+function extractUniversalFastInnerArgs(call) {
   const outer = getCallArgs(call);
   if (!outer) return null;
   if ((call.name ?? "") !== "call_mcp_tool") return outer;
@@ -1615,8 +1615,8 @@ function countCliLogicalOps(inv, runChecksInfo) {
 function getCanonicalToolName(call) {
   const name = call.name ?? "";
   if (name === "run_command") {
-    const cliTool = extractAgyFastCliToolName(getCommandString(getCallArgs(call)));
-    return cliTool ? `agy-fast-cli:${cliTool}` : name;
+    const cliTool = extractUniversalFastCliToolName(getCommandString(getCallArgs(call)));
+    return cliTool ? `universal-fast-cli:${cliTool}` : name;
   }
   if (name !== "call_mcp_tool") return name;
   const callArgs = getCallArgs(call);
@@ -1631,8 +1631,8 @@ function getCanonicalToolName(call) {
   }
   return name;
 }
-function hasCorruptedAgyFastArgs(call, fastTool) {
-  const inner = extractAgyFastInnerArgs(call);
+function hasCorruptedUniversalFastArgs(call, fastTool) {
+  const inner = extractUniversalFastInnerArgs(call);
   if (!inner) return false;
   if (fastTool === "apply_edits") {
     const eds = maybeParseJsonValue(inner.edits);
@@ -1735,13 +1735,13 @@ function classifySessionKind(steps) {
   if (hasSubagentSignal) return "subagent";
   return "main";
 }
-function sessionUsesAgyFast(steps) {
+function sessionUsesUniversalFast(steps) {
   for (const step of steps) {
     if (step.type !== "PLANNER_RESPONSE" || !Array.isArray(step.tool_calls)) {
       continue;
     }
     for (const call of step.tool_calls) {
-      if (extractAgyFastToolName(call) !== null) return true;
+      if (extractUniversalFastToolName(call) !== null) return true;
     }
   }
   return false;
@@ -1809,14 +1809,14 @@ function analyzeTranscriptSessions(sessions) {
   let validSessions = 0;
   let mainSessions = 0;
   let subagentSessions = 0;
-  let sessionsWithAgyFast = 0;
+  let sessionsWithUniversalFast = 0;
   let sessionsWithSnapshot = 0;
   let llmTurns = 0;
   let toolTurns = 0;
   let singleToolTurns = 0;
   let totalToolCalls = 0;
   let totalLogicalOps = 0;
-  let agyFastLogicalOps = 0;
+  let universalFastLogicalOps = 0;
   let consecutiveSingleChainsExtraTurns = 0;
   let activeTimeSec = 0;
   let llmTimeSec = 0;
@@ -1828,7 +1828,7 @@ function analyzeTranscriptSessions(sessions) {
   let redundantSameTurnEditFileCalls = 0;
   let runCommandCalls = 0;
   let readonlySearchRunCommandCalls = 0;
-  const agyFastToolCalls = {
+  const universalFastToolCalls = {
     batch_search: 0,
     apply_edits: 0,
     read_slices: 0,
@@ -1852,7 +1852,7 @@ function analyzeTranscriptSessions(sessions) {
   let agyCorruptedArgWastedSec = 0;
   let agyCorruptedArgWastedOutTokens = 0;
   let swarmWorkerSessions = 0;
-  let swarmWorkerSessionsWithAgyFast = 0;
+  let swarmWorkerSessionsWithUniversalFast = 0;
   let multiMcpTurns = 0;
   let multiSameMcpTurns = 0;
   let multiDiffMcpTurns = 0;
@@ -2138,10 +2138,10 @@ function analyzeTranscriptSessions(sessions) {
             }
           } else if (name === "run_command") {
             const cmd = getCommandString(callArgs);
-            const cliInv = extractAgyFastCliInvocation(cmd);
-            if (cliInv && agyFastToolCalls[cliInv.tool] !== void 0) {
+            const cliInv = extractUniversalFastCliInvocation(cmd);
+            if (cliInv && universalFastToolCalls[cliInv.tool] !== void 0) {
               const cliFastTool = cliInv.tool;
-              agyFastToolCalls[cliFastTool] = (agyFastToolCalls[cliFastTool] ?? 0) + 1;
+              universalFastToolCalls[cliFastTool] = (universalFastToolCalls[cliFastTool] ?? 0) + 1;
               agyCliCalls += 1;
               sessionFastCalls += 1;
               mcpCallsThisTurn += 1;
@@ -2163,7 +2163,7 @@ function analyzeTranscriptSessions(sessions) {
                 if (rcInfo.isSingleCommand) runChecksSingleCommandCalls += 1;
               }
               const cliOps = countCliLogicalOps(cliInv, rcInfo);
-              agyFastLogicalOps += cliOps;
+              universalFastLogicalOps += cliOps;
               totalLogicalOps += cliOps;
             } else {
               runCommandCalls += 1;
@@ -2174,9 +2174,9 @@ function analyzeTranscriptSessions(sessions) {
               }
             }
           } else {
-            const fastTool = extractAgyFastToolName(call);
-            if (fastTool && agyFastToolCalls[fastTool] !== void 0) {
-              agyFastToolCalls[fastTool] = (agyFastToolCalls[fastTool] ?? 0) + 1;
+            const fastTool = extractUniversalFastToolName(call);
+            if (fastTool && universalFastToolCalls[fastTool] !== void 0) {
+              universalFastToolCalls[fastTool] = (universalFastToolCalls[fastTool] ?? 0) + 1;
               if (name === "call_mcp_tool") {
                 agyLazyCalls += 1;
               } else {
@@ -2186,12 +2186,12 @@ function analyzeTranscriptSessions(sessions) {
               mcpCallsThisTurn += 1;
               agyToolsThisTurn.set(fastTool, (agyToolsThisTurn.get(fastTool) ?? 0) + 1);
               agyCallsThisTurn.push({ callIdx, call, fastTool });
-              const corrupted = hasCorruptedAgyFastArgs(call, fastTool);
+              const corrupted = hasCorruptedUniversalFastArgs(call, fastTool);
               if (corrupted) {
                 agyCorruptedArgCalls += 1;
                 turnCorruptedAgyCalls += 1;
               }
-              const inner = extractAgyFastInnerArgs(call);
+              const inner = extractUniversalFastInnerArgs(call);
               if (fastTool === "run_checks") {
                 const rcInfo = inspectMcpRunChecks(inner, corrupted);
                 if (rcInfo.isFullMode) {
@@ -2205,7 +2205,7 @@ function analyzeTranscriptSessions(sessions) {
                 if (rcInfo.isSingleCommand) runChecksSingleCommandCalls += 1;
               }
               const ops = countMcpLogicalOps(fastTool, inner, corrupted);
-              agyFastLogicalOps += ops;
+              universalFastLogicalOps += ops;
               totalLogicalOps += ops;
             } else {
               totalLogicalOps += 1;
@@ -2426,12 +2426,12 @@ function analyzeTranscriptSessions(sessions) {
       mediaLoadedCount += sessionMediaCount;
       userMediaCount += sessionUserMediaCount;
       toolMediaCount += sessionToolMediaCount;
-      if (sessionFastCalls > 0) sessionsWithAgyFast += 1;
+      if (sessionFastCalls > 0) sessionsWithUniversalFast += 1;
       if (sessionHasStartupSnapshot(steps)) sessionsWithSnapshot += 1;
       const sessionKind = classifySessionKind(steps);
       if (sessionKind === "swarm") {
         swarmWorkerSessions += 1;
-        if (sessionFastCalls > 0) swarmWorkerSessionsWithAgyFast += 1;
+        if (sessionFastCalls > 0) swarmWorkerSessionsWithUniversalFast += 1;
       } else if (sessionKind === "subagent") {
         subagentSessions += 1;
       } else {
@@ -2439,7 +2439,7 @@ function analyzeTranscriptSessions(sessions) {
       }
     }
   }
-  const fastTotal = Object.values(agyFastToolCalls).reduce((a, b) => a + b, 0);
+  const fastTotal = Object.values(universalFastToolCalls).reduce((a, b) => a + b, 0);
   const medianOf = (arr) => {
     if (arr.length === 0) return 0;
     const sorted = [...arr].sort((a, b) => a - b);
@@ -2458,14 +2458,14 @@ function analyzeTranscriptSessions(sessions) {
     sessions: validSessions,
     mainSessions,
     subagentSessions,
-    sessionsWithAgyFast,
+    sessionsWithUniversalFast,
     sessionsWithSnapshot,
     llmTurns,
     toolTurns,
     totalToolCalls,
     totalLogicalOps,
-    agyFastLogicalOps,
-    avgAgyFastPacking: fastTotal > 0 ? round2(agyFastLogicalOps / fastTotal) : 0,
+    universalFastLogicalOps,
+    avgUniversalFastPacking: fastTotal > 0 ? round2(universalFastLogicalOps / fastTotal) : 0,
     turnsPer10LogicalOps: totalLogicalOps > 0 ? round2(llmTurns / totalLogicalOps * 10) : 0,
     singleToolTurnRatio: toolTurns > 0 ? singleToolTurns / toolTurns : 0,
     consecutiveSingleChainsExtraTurns,
@@ -2479,7 +2479,7 @@ function analyzeTranscriptSessions(sessions) {
     redundantSameTurnEditFileCalls,
     runCommandCalls,
     readonlySearchRunCommandCalls,
-    agyFastToolCalls,
+    universalFastToolCalls,
     agyEagerCalls,
     agyLazyCalls,
     agyCliCalls,
@@ -2497,7 +2497,7 @@ function analyzeTranscriptSessions(sessions) {
     agyCorruptedArgWastedSec: round2(agyCorruptedArgWastedSec),
     agyCorruptedArgWastedOutTokens,
     swarmWorkerSessions,
-    swarmWorkerSessionsWithAgyFast,
+    swarmWorkerSessionsWithUniversalFast,
     multiMcpTurns,
     multiSameMcpTurns,
     multiDiffMcpTurns,
@@ -2846,7 +2846,7 @@ function splitSessionsByUsage(sessions) {
   const withFastSessions = [];
   const withoutFastSessions = [];
   for (const s of sessions) {
-    if (sessionUsesAgyFast(s)) {
+    if (sessionUsesUniversalFast(s)) {
       withFastSessions.push(s);
     } else {
       withoutFastSessions.push(s);
@@ -2854,8 +2854,8 @@ function splitSessionsByUsage(sessions) {
   }
   return {
     overall: analyzeTranscriptSessions(sessions),
-    withAgyFast: analyzeTranscriptSessions(withFastSessions),
-    withoutAgyFast: analyzeTranscriptSessions(withoutFastSessions)
+    withUniversalFast: analyzeTranscriptSessions(withFastSessions),
+    withoutUniversalFast: analyzeTranscriptSessions(withoutFastSessions)
   };
 }
 async function analyzePathsByUsage(inputs, options = {}) {
@@ -2892,7 +2892,7 @@ function evaluateBenchmarkDiagnostics(m, options) {
       message: `Redundant same-turn edit_file calls: ${m.redundantSameTurnEditFileCalls}/${m.editFileCalls} (${pct(rate)}); batch multi-hunk/multi-file edits into apply_edits (or --cli edit in Swarm workers).`
     });
   }
-  const rcTotal = m.agyFastToolCalls.run_checks ?? 0;
+  const rcTotal = m.universalFastToolCalls.run_checks ?? 0;
   if (rcTotal >= 4 && m.runChecksFullModeBuildTestCalls >= 3 && m.runChecksFullModeBuildTestCalls / rcTotal >= 0.35) {
     const rate = m.runChecksFullModeBuildTestCalls / rcTotal;
     diagnostics.push({
@@ -2910,12 +2910,12 @@ function evaluateBenchmarkDiagnostics(m, options) {
     });
   }
   const cov = options?.coverageMetrics ?? m;
-  if (cov.swarmWorkerSessions >= 3 && cov.swarmWorkerSessions - cov.swarmWorkerSessionsWithAgyFast >= 2 && cov.swarmWorkerSessionsWithAgyFast / cov.swarmWorkerSessions < 0.5) {
-    const rate = cov.swarmWorkerSessionsWithAgyFast / cov.swarmWorkerSessions;
+  if (cov.swarmWorkerSessions >= 3 && cov.swarmWorkerSessions - cov.swarmWorkerSessionsWithUniversalFast >= 2 && cov.swarmWorkerSessionsWithUniversalFast / cov.swarmWorkerSessions < 0.5) {
+    const rate = cov.swarmWorkerSessionsWithUniversalFast / cov.swarmWorkerSessions;
     diagnostics.push({
       code: "swarm-low-coverage",
       severity: "warn",
-      message: `Swarm worker agy-fast coverage is ${cov.swarmWorkerSessionsWithAgyFast}/${cov.swarmWorkerSessions} (${pct(rate)}); include agy-fast swarm-brief --cli guidance in coordinator briefs.`
+      message: `Swarm worker universal-fast coverage is ${cov.swarmWorkerSessionsWithUniversalFast}/${cov.swarmWorkerSessions} (${pct(rate)}); include universal-fast swarm-brief --cli guidance in coordinator briefs.`
     });
   }
   return diagnostics;
@@ -2929,24 +2929,24 @@ function formatDiagnosticsMarkdown(diagnostics) {
   ].join("\n");
 }
 function formatRunChecksHygieneCell(m) {
-  const rc = m.agyFastToolCalls.run_checks ?? 0;
+  const rc = m.universalFastToolCalls.run_checks ?? 0;
   if (rc === 0) return "-";
   const hasFullSplit = m.runChecksFullModeCalls > 0 && (m.runChecksFullModeBuildTestCalls > 0 || m.runChecksFullModeReadonlyCalls > 0);
   const fullDetail = hasFullSplit ? `${pct(m.runChecksFullModeCalls / rc)}; check:${m.runChecksFullModeBuildTestCalls}, info:${m.runChecksFullModeReadonlyCalls}` : pct(m.runChecksFullModeCalls / rc);
   return `${m.runChecksFullModeCalls}/${rc} (${fullDetail}) / ${m.runChecksSingleCommandCalls}/${rc} (${pct(m.runChecksSingleCommandCalls / rc)})`;
 }
 function formatLogicalOpsCell(m) {
-  const fastTotal = Object.values(m.agyFastToolCalls).reduce((a, b) => a + b, 0);
-  return fastTotal > 0 ? `${m.totalLogicalOps} (agy-fast: ${m.agyFastLogicalOps}, ${m.avgAgyFastPacking.toFixed(2)}x avg)` : `${m.totalLogicalOps}`;
+  const fastTotal = Object.values(m.universalFastToolCalls).reduce((a, b) => a + b, 0);
+  return fastTotal > 0 ? `${m.totalLogicalOps} (universal-fast: ${m.universalFastLogicalOps}, ${m.avgUniversalFastPacking.toFixed(2)}x avg)` : `${m.totalLogicalOps}`;
 }
 function formatMetricsMarkdown(m) {
-  const fastTotal = Object.values(m.agyFastToolCalls).reduce((a, b) => a + b, 0);
-  const rcTotal = m.agyFastToolCalls.run_checks ?? 0;
+  const fastTotal = Object.values(m.universalFastToolCalls).reduce((a, b) => a + b, 0);
+  const rcTotal = m.universalFastToolCalls.run_checks ?? 0;
   const editRedundancy = m.editFileCalls > 0 ? pct(m.redundantSameTurnEditFileCalls / m.editFileCalls) : "0.0%";
   const readonlyShellRatio = m.runCommandCalls > 0 ? pct(m.readonlySearchRunCommandCalls / m.runCommandCalls) : "0.0%";
   const multimodalCell = m.mediaLoadedCount > 0 ? `${m.multimodalHighCtxTurns} (tool:${m.multimodalHighCtxToolTurns}, user-only:${m.multimodalHighCtxUserOnlyTurns}; ${m.mediaLoadedCount} media: user:${m.userMediaCount}, tool:${m.toolMediaCount})` : `${m.multimodalHighCtxTurns} (${m.mediaLoadedCount} media)`;
   const rows = [
-    "# agy-fast Transcript Benchmark",
+    "# universal-fast Transcript Benchmark",
     "",
     "| Metric | Value |",
     "| :--- | ---: |",
@@ -2954,10 +2954,10 @@ function formatMetricsMarkdown(m) {
     ...m.subagentSessions > 0 || m.swarmWorkerSessions > 0 ? [
       `| Session types (main / subagent / swarm) | ${m.mainSessions} / ${m.subagentSessions} / ${m.swarmWorkerSessions} |`
     ] : [],
-    `| Sessions using agy-fast | ${m.sessionsWithAgyFast}/${m.sessions} (snapshot: ${m.sessionsWithSnapshot}) |`,
+    `| Sessions using universal-fast | ${m.sessionsWithUniversalFast}/${m.sessions} (snapshot: ${m.sessionsWithSnapshot}) |`,
     `| LLM turns | ${m.llmTurns} |`,
     `| Tool calls | ${m.totalToolCalls} |`,
-    `| Logical ops (agy-fast avg packing) | ${formatLogicalOpsCell(m)} |`,
+    `| Logical ops (universal-fast avg packing) | ${formatLogicalOpsCell(m)} |`,
     `| LLM turns / 10 logical ops | ${m.turnsPer10LogicalOps.toFixed(2)} |`,
     `| Active time (s) | ${m.activeTimeSec.toFixed(1)} |`,
     `| LLM wait & decode (s) | ${m.llmTimeSec.toFixed(1)} |`,
@@ -2983,15 +2983,15 @@ function formatMetricsMarkdown(m) {
     ...m.longSse60sTurns > 0 ? [`| Long SSE turns (>=60s / >=120s) | ${m.longSse60sTurns} / ${m.longSse120sTurns} |`] : [],
     ...m.networkErrorCount > 0 ? [`| Network/SSE disconnect errors | ${m.networkErrorCount} |`] : [],
     ...formatCacheMissRows(m.cacheMissAttribution),
-    `| agy-fast tool calls | ${fastTotal} (search:${m.agyFastToolCalls.batch_search}, edit:${m.agyFastToolCalls.apply_edits}, slice:${m.agyFastToolCalls.read_slices}, outline:${m.agyFastToolCalls.quick_outline ?? 0}, check:${rcTotal}; eager:${m.agyEagerCalls}, lazy:${m.agyLazyCalls}${m.agyCliCalls > 0 ? `, cli:${m.agyCliCalls}` : ""}) |`,
-    `| agy-fast health (spills / budget-truncs / max-results / errs / verify-fails) | ${m.mcpSpillCalls} / ${m.agyTruncatedCalls} / ${m.agyMaxResultsCappedCalls} / ${m.agyErrorCalls} / ${m.agyVerifyFailedCalls} |`,
+    `| universal-fast tool calls | ${fastTotal} (search:${m.universalFastToolCalls.batch_search}, edit:${m.universalFastToolCalls.apply_edits}, slice:${m.universalFastToolCalls.read_slices}, outline:${m.universalFastToolCalls.quick_outline ?? 0}, check:${rcTotal}; eager:${m.agyEagerCalls}, lazy:${m.agyLazyCalls}${m.agyCliCalls > 0 ? `, cli:${m.agyCliCalls}` : ""}) |`,
+    `| universal-fast health (spills / budget-truncs / max-results / errs / verify-fails) | ${m.mcpSpillCalls} / ${m.agyTruncatedCalls} / ${m.agyMaxResultsCappedCalls} / ${m.agyErrorCalls} / ${m.agyVerifyFailedCalls} |`,
     ...rcTotal > 0 ? [`| run_checks hygiene (full-mode / single-cmd) | ${formatRunChecksHygieneCell(m)} |`] : [],
-    ...m.agyUnpairedResultCalls > 0 ? [`| agy-fast unpaired results | ${m.agyUnpairedResultCalls} |`] : [],
+    ...m.agyUnpairedResultCalls > 0 ? [`| universal-fast unpaired results | ${m.agyUnpairedResultCalls} |`] : [],
     ...m.agyCorruptedArgCalls > 0 ? [
-      `| agy-fast corrupted-arg calls | ${m.agyCorruptedArgCalls} (wasted ${m.agyCorruptedArgWastedSec.toFixed(1)}s, ${m.agyCorruptedArgWastedOutTokens.toLocaleString("en-US")} out tok) |`
+      `| universal-fast corrupted-arg calls | ${m.agyCorruptedArgCalls} (wasted ${m.agyCorruptedArgWastedSec.toFixed(1)}s, ${m.agyCorruptedArgWastedOutTokens.toLocaleString("en-US")} out tok) |`
     ] : [],
     ...m.swarmWorkerSessions > 0 ? [
-      `| Swarm worker coverage | ${m.swarmWorkerSessionsWithAgyFast}/${m.swarmWorkerSessions} using agy-fast |`
+      `| Swarm worker coverage | ${m.swarmWorkerSessionsWithUniversalFast}/${m.swarmWorkerSessions} using universal-fast |`
     ] : [],
     `| Parallel batching leaks (same-MCP (diff-MCP) / multi-run_command) | ${m.multiSameMcpTurns} (${m.multiDiffMcpTurns}) / ${m.multiRunCommandTurns} |`,
     `| Multimodal >=180k turns (media loaded) | ${multimodalCell} |`
@@ -3024,10 +3024,10 @@ function formatDelta(before, after) {
   return `${d >= 0 ? "+" : ""}${d.toFixed(1)}%`;
 }
 function formatCompareMarkdown(before, after, labels = {}) {
-  const title = labels.title || "# agy-fast A/B Comparison";
+  const title = labels.title || "# universal-fast A/B Comparison";
   const beforeCol = labels.before || "Before";
   const afterCol = labels.after || "After";
-  const showRunChecksHygiene = (before.agyFastToolCalls.run_checks ?? 0) > 0 || (after.agyFastToolCalls.run_checks ?? 0) > 0;
+  const showRunChecksHygiene = (before.universalFastToolCalls.run_checks ?? 0) > 0 || (after.universalFastToolCalls.run_checks ?? 0) > 0;
   const fmtCmpMultimodal = (m) => m.mediaLoadedCount > 0 ? `${m.multimodalHighCtxTurns} (tool:${m.multimodalHighCtxToolTurns}, user:${m.multimodalHighCtxUserOnlyTurns}; u${m.userMediaCount}/t${m.toolMediaCount})` : `${m.multimodalHighCtxTurns}`;
   return [
     title,
@@ -3037,7 +3037,7 @@ function formatCompareMarkdown(before, after, labels = {}) {
     `| Sessions | ${before.sessions} | ${after.sessions} | - |`,
     `| LLM turns | ${before.llmTurns} | ${after.llmTurns} | ${formatDelta(before.llmTurns, after.llmTurns)} |`,
     `| Tool calls | ${before.totalToolCalls} | ${after.totalToolCalls} | ${formatDelta(before.totalToolCalls, after.totalToolCalls)} |`,
-    `| Logical ops (agy-fast avg packing) | ${formatLogicalOpsCell(before)} | ${formatLogicalOpsCell(after)} | ${formatDelta(before.totalLogicalOps, after.totalLogicalOps)} |`,
+    `| Logical ops (universal-fast avg packing) | ${formatLogicalOpsCell(before)} | ${formatLogicalOpsCell(after)} | ${formatDelta(before.totalLogicalOps, after.totalLogicalOps)} |`,
     `| LLM turns / 10 logical ops | ${before.turnsPer10LogicalOps.toFixed(2)} | ${after.turnsPer10LogicalOps.toFixed(2)} | ${formatDelta(before.turnsPer10LogicalOps, after.turnsPer10LogicalOps)} |`,
     `| Active time (s) | ${before.activeTimeSec.toFixed(1)} | ${after.activeTimeSec.toFixed(1)} | ${formatDelta(before.activeTimeSec, after.activeTimeSec)} |`,
     `| Tool execution time (s) | ${before.toolExecTimeSec.toFixed(1)} | ${after.toolExecTimeSec.toFixed(1)} | ${formatDelta(before.toolExecTimeSec, after.toolExecTimeSec)} |`,
@@ -3071,32 +3071,32 @@ function formatCompareMarkdown(before, after, labels = {}) {
     ...before.cacheMissAttribution.sustainedCollapseRuns > 0 || after.cacheMissAttribution.sustainedCollapseRuns > 0 ? [
       `| Sustained cache collapse (>=3 misses) | ${before.cacheMissAttribution.sustainedCollapseRuns} runs (${before.cacheMissAttribution.sustainedCollapseTurns}t) | ${after.cacheMissAttribution.sustainedCollapseRuns} runs (${after.cacheMissAttribution.sustainedCollapseTurns}t) | - |`
     ] : [],
-    `| agy-fast MCP spills (output.txt) | ${before.mcpSpillCalls} | ${after.mcpSpillCalls} | ${formatDelta(before.mcpSpillCalls, after.mcpSpillCalls)} |`,
-    `| agy-fast budget truncations | ${before.agyTruncatedCalls} | ${after.agyTruncatedCalls} | ${formatDelta(before.agyTruncatedCalls, after.agyTruncatedCalls)} |`,
-    `| agy-fast maxResults caps | ${before.agyMaxResultsCappedCalls} | ${after.agyMaxResultsCappedCalls} | ${formatDelta(before.agyMaxResultsCappedCalls, after.agyMaxResultsCappedCalls)} |`,
-    `| agy-fast tool errors | ${before.agyErrorCalls} | ${after.agyErrorCalls} | ${formatDelta(before.agyErrorCalls, after.agyErrorCalls)} |`,
-    `| agy-fast verify failures | ${before.agyVerifyFailedCalls} | ${after.agyVerifyFailedCalls} | ${formatDelta(before.agyVerifyFailedCalls, after.agyVerifyFailedCalls)} |`,
+    `| universal-fast MCP spills (output.txt) | ${before.mcpSpillCalls} | ${after.mcpSpillCalls} | ${formatDelta(before.mcpSpillCalls, after.mcpSpillCalls)} |`,
+    `| universal-fast budget truncations | ${before.agyTruncatedCalls} | ${after.agyTruncatedCalls} | ${formatDelta(before.agyTruncatedCalls, after.agyTruncatedCalls)} |`,
+    `| universal-fast maxResults caps | ${before.agyMaxResultsCappedCalls} | ${after.agyMaxResultsCappedCalls} | ${formatDelta(before.agyMaxResultsCappedCalls, after.agyMaxResultsCappedCalls)} |`,
+    `| universal-fast tool errors | ${before.agyErrorCalls} | ${after.agyErrorCalls} | ${formatDelta(before.agyErrorCalls, after.agyErrorCalls)} |`,
+    `| universal-fast verify failures | ${before.agyVerifyFailedCalls} | ${after.agyVerifyFailedCalls} | ${formatDelta(before.agyVerifyFailedCalls, after.agyVerifyFailedCalls)} |`,
     ...showRunChecksHygiene ? [
       `| run_checks hygiene (full-mode / single-cmd) | ${formatRunChecksHygieneCell(before)} | ${formatRunChecksHygieneCell(after)} | - |`
     ] : [],
-    before.agyCliCalls > 0 || after.agyCliCalls > 0 ? `| agy-fast dispatch (eager / lazy / cli) | ${before.agyEagerCalls} / ${before.agyLazyCalls} / ${before.agyCliCalls} | ${after.agyEagerCalls} / ${after.agyLazyCalls} / ${after.agyCliCalls} | - |` : `| agy-fast dispatch (eager / lazy) | ${before.agyEagerCalls} / ${before.agyLazyCalls} | ${after.agyEagerCalls} / ${after.agyLazyCalls} | - |`,
+    before.agyCliCalls > 0 || after.agyCliCalls > 0 ? `| universal-fast dispatch (eager / lazy / cli) | ${before.agyEagerCalls} / ${before.agyLazyCalls} / ${before.agyCliCalls} | ${after.agyEagerCalls} / ${after.agyLazyCalls} / ${after.agyCliCalls} | - |` : `| universal-fast dispatch (eager / lazy) | ${before.agyEagerCalls} / ${before.agyLazyCalls} | ${after.agyEagerCalls} / ${after.agyLazyCalls} | - |`,
     `| Parallel leaks (same-MCP (diff-MCP) / multi-run_command) | ${before.multiSameMcpTurns} (${before.multiDiffMcpTurns}) / ${before.multiRunCommandTurns} | ${after.multiSameMcpTurns} (${after.multiDiffMcpTurns}) / ${after.multiRunCommandTurns} | - |`,
     `| Multimodal >=180k turns | ${fmtCmpMultimodal(before)} | ${fmtCmpMultimodal(after)} | ${formatDelta(before.multimodalHighCtxTurns, after.multimodalHighCtxTurns)} |`
   ].join("\n");
 }
 function formatUsageSplitMarkdown(split) {
-  const { overall, withoutAgyFast: wo, withAgyFast: wf } = split;
+  const { overall, withoutUniversalFast: wo, withUniversalFast: wf } = split;
   const editRed = (m) => m.editFileCalls > 0 ? m.redundantSameTurnEditFileCalls / m.editFileCalls : 0;
   const roShell = (m) => m.runCommandCalls > 0 ? m.readonlySearchRunCommandCalls / m.runCommandCalls : 0;
-  const fastSum = (m) => Object.values(m.agyFastToolCalls).reduce((a, b) => a + b, 0);
+  const fastSum = (m) => Object.values(m.universalFastToolCalls).reduce((a, b) => a + b, 0);
   const hasMixedSessionKinds = overall.subagentSessions > 0 || overall.swarmWorkerSessions > 0;
   const fmtKinds = (m) => `${m.mainSessions} / ${m.subagentSessions} / ${m.swarmWorkerSessions}`;
   const fmtSplitMultimodal = (m) => m.mediaLoadedCount > 0 ? `${m.multimodalHighCtxTurns} (tool:${m.multimodalHighCtxToolTurns}, user:${m.multimodalHighCtxUserOnlyTurns}; u${m.userMediaCount}/t${m.toolMediaCount})` : `${m.multimodalHighCtxTurns} (${m.mediaLoadedCount})`;
   const topDelta = (before, after) => wo.sessions > 0 && wf.sessions > 0 ? formatDelta(before, after) : "-";
   const lines = [
-    "# agy-fast Usage Split Benchmark",
+    "# universal-fast Usage Split Benchmark",
     "",
-    "| Metric | Overall | Without agy-fast | With agy-fast | With vs Without |",
+    "| Metric | Overall | Without universal-fast | With universal-fast | With vs Without |",
     "| :--- | ---: | ---: | ---: | ---: |",
     `| Sessions | ${overall.sessions} | ${wo.sessions} | ${wf.sessions} | - |`,
     ...hasMixedSessionKinds ? [
@@ -3105,7 +3105,7 @@ function formatUsageSplitMarkdown(split) {
     `| Sessions with snapshot | ${overall.sessionsWithSnapshot} | ${wo.sessionsWithSnapshot} | ${wf.sessionsWithSnapshot} | - |`,
     `| LLM turns | ${overall.llmTurns} | ${wo.llmTurns} | ${wf.llmTurns} | - |`,
     `| Tool calls | ${overall.totalToolCalls} | ${wo.totalToolCalls} | ${wf.totalToolCalls} | - |`,
-    `| Logical ops (agy-fast avg packing) | ${formatLogicalOpsCell(overall)} | ${wo.totalLogicalOps} | ${formatLogicalOpsCell(wf)} | - |`,
+    `| Logical ops (universal-fast avg packing) | ${formatLogicalOpsCell(overall)} | ${wo.totalLogicalOps} | ${formatLogicalOpsCell(wf)} | - |`,
     `| LLM turns / 10 logical ops | ${overall.turnsPer10LogicalOps.toFixed(2)} | ${wo.turnsPer10LogicalOps.toFixed(2)} | ${wf.turnsPer10LogicalOps.toFixed(2)} | ${topDelta(wo.turnsPer10LogicalOps, wf.turnsPer10LogicalOps)} |`,
     `| Active time (s) | ${overall.activeTimeSec.toFixed(1)} | ${wo.activeTimeSec.toFixed(1)} | ${wf.activeTimeSec.toFixed(1)} | - |`,
     `| Multi-tool stream wait (s) | ${overall.streamWaitSec.toFixed(1)} | ${wo.streamWaitSec.toFixed(1)} | ${wf.streamWaitSec.toFixed(1)} | - |`,
@@ -3131,16 +3131,16 @@ function formatUsageSplitMarkdown(split) {
     ...overall.cacheMissAttribution.sustainedCollapseRuns > 0 ? [
       `| Sustained cache collapse (>=3 misses) | ${overall.cacheMissAttribution.sustainedCollapseRuns} runs (${overall.cacheMissAttribution.sustainedCollapseTurns}t) | ${wo.cacheMissAttribution.sustainedCollapseRuns} runs (${wo.cacheMissAttribution.sustainedCollapseTurns}t) | ${wf.cacheMissAttribution.sustainedCollapseRuns} runs (${wf.cacheMissAttribution.sustainedCollapseTurns}t) | - |`
     ] : [],
-    `| agy-fast tool calls | ${fastSum(overall)} (eager:${overall.agyEagerCalls}, lazy:${overall.agyLazyCalls}${overall.agyCliCalls > 0 ? `, cli:${overall.agyCliCalls}` : ""}) | 0 | ${fastSum(wf)} (search:${wf.agyFastToolCalls.batch_search}, edit:${wf.agyFastToolCalls.apply_edits}, slice:${wf.agyFastToolCalls.read_slices}, outline:${wf.agyFastToolCalls.quick_outline ?? 0}, check:${wf.agyFastToolCalls.run_checks}; eager:${wf.agyEagerCalls}, lazy:${wf.agyLazyCalls}${wf.agyCliCalls > 0 ? `, cli:${wf.agyCliCalls}` : ""}) | - |`,
-    `| agy-fast health (spills / budget-truncs / max-results / errs / verify-fails) | ${overall.mcpSpillCalls} / ${overall.agyTruncatedCalls} / ${overall.agyMaxResultsCappedCalls} / ${overall.agyErrorCalls} / ${overall.agyVerifyFailedCalls} | 0 / 0 / 0 / 0 / 0 | ${wf.mcpSpillCalls} / ${wf.agyTruncatedCalls} / ${wf.agyMaxResultsCappedCalls} / ${wf.agyErrorCalls} / ${wf.agyVerifyFailedCalls} | - |`,
-    ...(overall.agyFastToolCalls.run_checks ?? 0) > 0 ? [
+    `| universal-fast tool calls | ${fastSum(overall)} (eager:${overall.agyEagerCalls}, lazy:${overall.agyLazyCalls}${overall.agyCliCalls > 0 ? `, cli:${overall.agyCliCalls}` : ""}) | 0 | ${fastSum(wf)} (search:${wf.universalFastToolCalls.batch_search}, edit:${wf.universalFastToolCalls.apply_edits}, slice:${wf.universalFastToolCalls.read_slices}, outline:${wf.universalFastToolCalls.quick_outline ?? 0}, check:${wf.universalFastToolCalls.run_checks}; eager:${wf.agyEagerCalls}, lazy:${wf.agyLazyCalls}${wf.agyCliCalls > 0 ? `, cli:${wf.agyCliCalls}` : ""}) | - |`,
+    `| universal-fast health (spills / budget-truncs / max-results / errs / verify-fails) | ${overall.mcpSpillCalls} / ${overall.agyTruncatedCalls} / ${overall.agyMaxResultsCappedCalls} / ${overall.agyErrorCalls} / ${overall.agyVerifyFailedCalls} | 0 / 0 / 0 / 0 / 0 | ${wf.mcpSpillCalls} / ${wf.agyTruncatedCalls} / ${wf.agyMaxResultsCappedCalls} / ${wf.agyErrorCalls} / ${wf.agyVerifyFailedCalls} | - |`,
+    ...(overall.universalFastToolCalls.run_checks ?? 0) > 0 ? [
       `| run_checks hygiene (full-mode / single-cmd) | ${formatRunChecksHygieneCell(overall)} | - | ${formatRunChecksHygieneCell(wf)} | - |`
     ] : [],
     ...overall.agyUnpairedResultCalls > 0 ? [
-      `| agy-fast unpaired results | ${overall.agyUnpairedResultCalls} | 0 | ${wf.agyUnpairedResultCalls} | - |`
+      `| universal-fast unpaired results | ${overall.agyUnpairedResultCalls} | 0 | ${wf.agyUnpairedResultCalls} | - |`
     ] : [],
     ...overall.agyCorruptedArgCalls > 0 ? [
-      `| agy-fast corrupted-arg calls | ${overall.agyCorruptedArgCalls} (${overall.agyCorruptedArgWastedSec.toFixed(1)}s) | 0 | ${wf.agyCorruptedArgCalls} (${wf.agyCorruptedArgWastedSec.toFixed(1)}s) | - |`
+      `| universal-fast corrupted-arg calls | ${overall.agyCorruptedArgCalls} (${overall.agyCorruptedArgWastedSec.toFixed(1)}s) | 0 | ${wf.agyCorruptedArgCalls} (${wf.agyCorruptedArgWastedSec.toFixed(1)}s) | - |`
     ] : [],
     ...overall.swarmWorkerSessions > 0 ? [
       `| Swarm worker sessions | ${overall.swarmWorkerSessions} | ${wo.swarmWorkerSessions} | ${wf.swarmWorkerSessions} | - |`
@@ -3151,18 +3151,18 @@ function formatUsageSplitMarkdown(split) {
   const appendSessionKindTable = (heading, bucket) => {
     if (!hasMixedSessionKinds || !bucket || bucket.overall.sessions <= 0) return;
     const ko = bucket.overall;
-    const kwo = bucket.withoutAgyFast;
-    const kwf = bucket.withAgyFast;
+    const kwo = bucket.withoutUniversalFast;
+    const kwf = bucket.withUniversalFast;
     const delta = (before, after) => kwo.sessions > 0 && kwf.sessions > 0 ? formatDelta(before, after) : "-";
     lines.push(
       "",
       heading,
       "",
-      "| Metric | Overall | Without agy-fast | With agy-fast | With vs Without |",
+      "| Metric | Overall | Without universal-fast | With universal-fast | With vs Without |",
       "| :--- | ---: | ---: | ---: | ---: |",
       `| Sessions | ${ko.sessions} | ${kwo.sessions} | ${kwf.sessions} | - |`,
       `| LLM turns | ${ko.llmTurns} | ${kwo.llmTurns} | ${kwf.llmTurns} | - |`,
-      `| Logical ops (agy-fast avg packing) | ${formatLogicalOpsCell(ko)} | ${kwo.totalLogicalOps} | ${formatLogicalOpsCell(kwf)} | - |`,
+      `| Logical ops (universal-fast avg packing) | ${formatLogicalOpsCell(ko)} | ${kwo.totalLogicalOps} | ${formatLogicalOpsCell(kwf)} | - |`,
       `| LLM turns / 10 logical ops | ${ko.turnsPer10LogicalOps.toFixed(2)} | ${kwo.turnsPer10LogicalOps.toFixed(2)} | ${kwf.turnsPer10LogicalOps.toFixed(2)} | ${delta(kwo.turnsPer10LogicalOps, kwf.turnsPer10LogicalOps)} |`,
       `| Effective throughput (tok/s) | ${ko.effectiveTps.toFixed(1)} | ${kwo.effectiveTps.toFixed(1)} | ${kwf.effectiveTps.toFixed(1)} | ${delta(kwo.effectiveTps, kwf.effectiveTps)} |`,
       `| Average context (tokens) | ${ko.avgContextTokens.toLocaleString("en-US")} | ${kwo.avgContextTokens.toLocaleString("en-US")} | ${kwf.avgContextTokens.toLocaleString("en-US")} | ${delta(kwo.avgContextTokens, kwf.avgContextTokens)} |`,
@@ -3677,7 +3677,7 @@ function printUsage() {
       "                  (e.g. 2026-11-19T12:51:00+08:00, 2026-11-19, 7d, 24h, 30m, 2w, today, yesterday, now)",
       "  --until <TIME>  Include only steps at or before an ISO-8601 date/timestamp or relative time",
       "  --days <N>      Shorthand for --since <N>d (positive integer 1..3650; cannot combine with --since)",
-      "  --split-usage   Split metrics into sessions with vs. without agy-fast tool calls",
+      "  --split-usage   Split metrics into sessions with vs. without universal-fast tool calls",
       "  --json          Output raw JSON metrics"
     ].join("\n") + "\n"
   );

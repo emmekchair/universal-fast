@@ -32,13 +32,13 @@ function makeEnv(
     ...process.env,
     HOME: home,
     USERPROFILE: home,
-    AGY_FAST_CACHE_DIR: cacheDir,
-    AGY_FAST_AUTO_UPDATE: "off",
+    UNIVERSAL_FAST_CACHE_DIR: cacheDir,
+    UNIVERSAL_FAST_AUTO_UPDATE: "off",
   };
   delete env.GEMINI_HOME;
   delete env.PLUGIN_ROOT;
   delete env.AGY_PLUGIN_ROOT;
-  delete env.AGY_FAST_SWARM_RULES;
+  delete env.UNIVERSAL_FAST_SWARM_RULES;
   for (const [k, v] of Object.entries(extra)) {
     if (v === undefined) delete env[k];
     else env[k] = v;
@@ -61,8 +61,8 @@ function gitStatusPorcelain(dir: string): string {
 
 describe("swarm-rules workspace GEMINI.md injection", () => {
   it("upserts and strips marked blocks idempotently while preserving user content and CRLF", () => {
-    const blockV1 = renderWorkspaceSwarmRulesBlock("agy-fast-mcp --cli");
-    const blockV2 = renderWorkspaceSwarmRulesBlock('node "/opt/agy-fast/dist/mcp-server.mjs" --cli');
+    const blockV1 = renderWorkspaceSwarmRulesBlock("universal-fast-mcp --cli");
+    const blockV2 = renderWorkspaceSwarmRulesBlock('node "/opt/universal-fast/dist/mcp-server.mjs" --cli');
 
     // Fresh file
     const created = upsertMarkedBlock(null, blockV1);
@@ -85,8 +85,8 @@ describe("swarm-rules workspace GEMINI.md injection", () => {
     // Updating existing block replaces only inside markers
     const updated = upsertMarkedBlock(appended.content, blockV2);
     assert.equal(updated.changed, true);
-    assert.ok(updated.content.includes('node "/opt/agy-fast/dist/mcp-server.mjs" --cli'));
-    assert.ok(!updated.content.includes("agy-fast-mcp --cli"));
+    assert.ok(updated.content.includes('node "/opt/universal-fast/dist/mcp-server.mjs" --cli'));
+    assert.ok(!updated.content.includes("universal-fast-mcp --cli"));
     assert.ok(updated.content.startsWith("# Team Rules\r\n\r\nKeep commits small.\r\n"));
 
     // Stripping restores user content cleanly
@@ -102,36 +102,36 @@ describe("swarm-rules workspace GEMINI.md injection", () => {
     assert.equal(strippedOnly.content, "");
   });
 
-  it("defaults to off and honors config.json and AGY_FAST_SWARM_RULES precedence", async () => {
+  it("defaults to off and honors config.json and UNIVERSAL_FAST_SWARM_RULES precedence", async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-swarm-cfg-"));
     try {
       const env = makeEnv(tmp);
       await fs.mkdir(env.HOME!, { recursive: true });
-      await fs.mkdir(env.AGY_FAST_CACHE_DIR!, { recursive: true });
+      await fs.mkdir(env.UNIVERSAL_FAST_CACHE_DIR!, { recursive: true });
 
       assert.equal(isSwarmRulesEnabled(env), false);
 
       await fs.writeFile(
-        path.join(env.AGY_FAST_CACHE_DIR!, "config.json"),
+        path.join(env.UNIVERSAL_FAST_CACHE_DIR!, "config.json"),
         JSON.stringify({ swarmRules: true }),
         "utf8",
       );
       assert.equal(isSwarmRulesEnabled(env), true);
-      assert.equal(isSwarmRulesEnabled({ ...env, AGY_FAST_SWARM_RULES: "off" }), false);
+      assert.equal(isSwarmRulesEnabled({ ...env, UNIVERSAL_FAST_SWARM_RULES: "off" }), false);
 
       await fs.writeFile(
-        path.join(env.AGY_FAST_CACHE_DIR!, "config.json"),
+        path.join(env.UNIVERSAL_FAST_CACHE_DIR!, "config.json"),
         JSON.stringify({ swarmRules: false }),
         "utf8",
       );
       assert.equal(isSwarmRulesEnabled(env), false);
-      assert.equal(isSwarmRulesEnabled({ ...env, AGY_FAST_SWARM_RULES: "on" }), true);
+      assert.equal(isSwarmRulesEnabled({ ...env, UNIVERSAL_FAST_SWARM_RULES: "on" }), true);
     } finally {
       await fs.rm(tmp, { recursive: true, force: true });
     }
   });
 
-  it("resolves agy-fast-mcp from PATH when available and falls back to plugin dist path otherwise", async () => {
+  it("resolves universal-fast-mcp from PATH when available and falls back to plugin dist path otherwise", async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-swarm-cli-"));
     try {
       const fakeBin = path.join(tmp, "bin");
@@ -143,11 +143,11 @@ describe("swarm-rules workspace GEMINI.md injection", () => {
       const fallbackCmd = resolveSwarmCliCommand(fakePlugin, envNoShim);
       assert.match(fallbackCmd, /^node ".*\/dist\/mcp-server\.mjs" --cli$/);
 
-      const shimName = process.platform === "win32" ? "agy-fast-mcp.cmd" : "agy-fast-mcp";
+      const shimName = process.platform === "win32" ? "universal-fast-mcp.cmd" : "universal-fast-mcp";
       const shimPath = path.join(fakeBin, shimName);
       await fs.writeFile(shimPath, "#!/bin/sh\necho ok\n", { mode: 0o755 });
       const shimCmd = resolveSwarmCliCommand(fakePlugin, envNoShim);
-      assert.equal(shimCmd, "agy-fast-mcp --cli");
+      assert.equal(shimCmd, "universal-fast-mcp --cli");
     } finally {
       await fs.rm(tmp, { recursive: true, force: true });
     }
@@ -156,7 +156,7 @@ describe("swarm-rules workspace GEMINI.md injection", () => {
   it("creates git-excluded GEMINI.md in a git repo, skips tracked GEMINI.md, and cleans up cleanly", async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-swarm-git-"));
     try {
-      const env = makeEnv(tmp, { AGY_FAST_SWARM_RULES: "on" });
+      const env = makeEnv(tmp, { UNIVERSAL_FAST_SWARM_RULES: "on" });
       await fs.mkdir(env.HOME!, { recursive: true });
       const pluginDir = path.join(tmp, "plugin");
       await fs.mkdir(path.join(pluginDir, "dist"), { recursive: true });
@@ -229,11 +229,11 @@ describe("swarm-rules workspace GEMINI.md injection", () => {
   it("enforces safety guards for unsafe dirs, symlinks, binary files, and 24 KB rule cap", async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-swarm-guards-"));
     try {
-      const env = makeEnv(tmp, { AGY_FAST_SWARM_RULES: "on" });
+      const env = makeEnv(tmp, { UNIVERSAL_FAST_SWARM_RULES: "on" });
       await fs.mkdir(env.HOME!, { recursive: true });
-      const pluginDir = path.join(env.HOME!, ".gemini", "config", "plugins", "agy-fast");
+      const pluginDir = path.join(env.HOME!, ".gemini", "config", "plugins", "universal-fast");
       await fs.mkdir(path.join(pluginDir, "dist"), { recursive: true });
-      await fs.writeFile(path.join(pluginDir, "plugin.json"), '{"name":"agy-fast"}\n', "utf8");
+      await fs.writeFile(path.join(pluginDir, "plugin.json"), '{"name":"universal-fast"}\n', "utf8");
 
       // Rejects $HOME, pluginDir, and ~/.gemini subdirs
       assert.equal(

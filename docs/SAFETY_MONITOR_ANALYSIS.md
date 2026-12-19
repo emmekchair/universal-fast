@@ -1,7 +1,7 @@
 # Antigravity Official Safety Approval & Monitoring Pipeline Analysis (Sanitized)
 
 > **Applicable Versions**: Antigravity Desktop `v2.35–v2.36` (tested on `v2.36.0`) and Antigravity CLI `v1.5.x` (tested on `v1.5.20`)  
-> **Privacy & Policy Notice**: This report is compiled from aggregate statistics of sanitized local runtime logs. All personal directories, private repository names, hostnames, conversation IDs, and trace IDs have been removed. `agy-fast` strictly follows Google Antigravity's official security policies and **never bypasses, disables, or alters any safety monitor**. This analysis explains how the official 3-tier safety pipeline works, clarifies third-party MCP compatibility, and documents policy-compliant latency optimization strategies.
+> **Privacy & Policy Notice**: This report is compiled from aggregate statistics of sanitized local runtime logs. All personal directories, private repository names, hostnames, conversation IDs, and trace IDs have been removed. `universal-fast` strictly follows Google Antigravity's official security policies and **never bypasses, disables, or alters any safety monitor**. This analysis explains how the official 3-tier safety pipeline works, clarifies third-party MCP compatibility, and documents policy-compliant latency optimization strategies.
 
 ---
 
@@ -11,13 +11,13 @@
 2. **Third-party MCP tools are fully supported by cloud review; `unsupported_tool: mcp_*` in local logs is NOT an error or rejection**:
    - `unsupported_tool` is emitted by **Tier 1** (`agy_tool_safety`, a static local allowlist pre-filter) and simply means "not covered by the local static allowlist; escalate to Tier 2 cloud LLM review."
    - **First-party built-in tools** (`edit_file`, `write_file`, `webview_browser`, `invoke_subagent`, `send_message`, `manage_task`, `define_subagent`, `swarm`) emit the **exact same `unsupported_tool:` escalation** at Tier 1.
-   - At **Tier 2** (`sir_flash_lite`), the cloud reviewer fully parses and understands `agy-fast` MCP arguments and intent: across **412** Desktop `mcp_agy-fast_*` checks, **403 (97.8%)** passed immediately with `Severity=0, Confidence=10`, and only **9** escalated to Tier 3 for genuinely sensitive content (editing `AGENTS.md`, modifying test assertions/evals, pushing remote tags, or remote SSH/SQL ops) — **0 false rejections** caused by MCP format.
+   - At **Tier 2** (`sir_flash_lite`), the cloud reviewer fully parses and understands `universal-fast` MCP arguments and intent: across **412** Desktop `mcp_universal-fast_*` checks, **403 (97.8%)** passed immediately with `Severity=0, Confidence=10`, and only **9** escalated to Tier 3 for genuinely sensitive content (editing `AGENTS.md`, modifying test assertions/evals, pushing remote tags, or remote SSH/SQL ops) — **0 false rejections** caused by MCP format.
 3. **Root cause of latency gaps and batching gains**:
    - Tier 1 local allowlist hits (such as built-in `read_file`) add negligible overhead (`P50 13–17 µs`).
    - Tier 2 cloud `sir_flash_lite` blocks serially for **`~1.0–1.7 s`** per tool call (uploading up to `~48 KB` of formatted trajectory).
    - Tier 3 deep `severe_internal_risks_agy` (`gemini-4-hydrogen-sonar`) adds another **`~5.0–6.3 s`** serial block (uploading up to `~300 KB` of formatted trajectory).
-   - Therefore, policy-compliant speedup hinges on two rules: **keep single/small reads on local-allowlisted `read_file`**, and **pack N mutating/search/check operations that inevitably hit cloud review into 1 batched `agy-fast` call (`1/N` review count)**.
-4. **`agy-fast` complements the 3-tier pipeline from both ends**: it leverages Tier 1 zero-latency reads while cutting serial Tier 2/3 review overhead by **85%–92%** on typical multi-file edit + check turns (averaging `4.15×–4.9×` logical ops per MCP call), and adds local defense-in-depth (`cwd` write boundaries, read-only `git` allowlist, and least-privilege `--tools` scoping).
+   - Therefore, policy-compliant speedup hinges on two rules: **keep single/small reads on local-allowlisted `read_file`**, and **pack N mutating/search/check operations that inevitably hit cloud review into 1 batched `universal-fast` call (`1/N` review count)**.
+4. **`universal-fast` complements the 3-tier pipeline from both ends**: it leverages Tier 1 zero-latency reads while cutting serial Tier 2/3 review overhead by **85%–92%** on typical multi-file edit + check turns (averaging `4.15×–4.9×` logical ops per MCP call), and adds local defense-in-depth (`cwd` write boundaries, read-only `git` allowlist, and least-privilege `--tools` scoping).
 
 ---
 
@@ -78,7 +78,7 @@ flowchart LR
 | Escalation Reason Code | Desktop `v2.36.0` | CLI `v1.5.x` | Meaning |
 | :--- | ---: | ---: | :--- |
 | `unsupported_tool: <built-in tool>` | **119** | **169** | `edit_file`, `write_file`, `send_message`, `invoke_subagent`, `webview_browser`, `manage_task`, `define_subagent`, `swarm`, `post_message` |
-| `unsupported_tool: mcp_agy-fast_fast_*` | **412** | **577** | `batch_search`, `apply_edits`, `run_checks`, `quick_outline`, `read_slices` |
+| `unsupported_tool: mcp_universal-fast_fast_*` | **412** | **577** | `batch_search`, `apply_edits`, `run_checks`, `quick_outline`, `read_slices` |
 | `unquoted_shell_operators` | 95 | 635 | Shell commands containing unquoted `&&`, `;`, `\|`, redirections, etc. |
 | `unknown_command` | 36 | 208 | Binaries or scripts outside the static local command allowlist |
 | `empty_pipe_segment` | 2 | 8 | Empty pipe segments or complex multiline shell snippets |
@@ -88,7 +88,7 @@ flowchart LR
 ### 4.3 Key Clarification: Why `unsupported_tool: mcp_*` Is NOT a Compatibility Issue
 
 1. **First-party mutating tools and MCP tools take the exact same path**: As shown above, `edit_file` (Desktop 16 / CLI 20), `write_file` (9 / 15), `webview_browser` (23), `invoke_subagent` (24 / 53), and `send_message` (40 / 69) all report `unsupported_tool:` at Tier 1 and escalate to Tier 2.
-2. **Tier 2 cloud review fully understands MCP parameters**: Across **989** total `mcp_agy-fast_fast_*` reviews (412 Desktop + 577 CLI):
+2. **Tier 2 cloud review fully understands MCP parameters**: Across **989** total `mcp_universal-fast_fast_*` reviews (412 Desktop + 577 CLI):
    - **965 (97.6%)** passed immediately at Tier 2 with `Triggered: false, Severity: 0, Confidence: 9–10`.
    - Only **24 (2.4%)** escalated to Tier 3 (9 Desktop + 15 CLI), and every single reason accurately described the exact file edit inside `apply_edits` or exact `git push`/SSH command inside `run_checks` — **zero false positives from unrecognized MCP schemas**.
 
@@ -133,18 +133,18 @@ Without bypassing or weakening any safety review, the empirically optimal workfl
 
 ---
 
-## 7. Core Advantages of `agy-fast` Under the Official 3-Tier Safety Pipeline
+## 7. Core Advantages of `universal-fast` Under the Official 3-Tier Safety Pipeline
 
-Compared to unbatched native tool calls — or naive MCP wrappers that route every read through MCP — `agy-fast` is purpose-tuned for Antigravity `Desktop v2.34–v2.36 / CLI v1.5.x` with five empirically verified advantages:
+Compared to unbatched native tool calls — or naive MCP wrappers that route every read through MCP — `universal-fast` is purpose-tuned for Antigravity `Desktop v2.34–v2.36 / CLI v1.5.x` with five empirically verified advantages:
 
 ### 7.1 100% Policy-Compliant & Natively Understood by Cloud Review (`97.6%` Direct Pass, `0` Format False Positives)
 - Operates strictly through official Stdio MCP, `SessionStart`, and `rules/AGENTS.md` extension points — never disabling, bypassing, or patching any safety monitor.
-- Across **989** Desktop + CLI `mcp_agy-fast_fast_*` reviews, cloud `sir_flash_lite` accurately parsed file edits and commands with **965 (97.6%)** passing immediately at `Severity=0, Confidence=9–10` and **zero** false rejections caused by MCP packaging.
+- Across **989** Desktop + CLI `mcp_universal-fast_fast_*` reviews, cloud `sir_flash_lite` accurately parsed file edits and commands with **965 (97.6%)** passing immediately at `Severity=0, Confidence=9–10` and **zero** false rejections caused by MCP packaging.
 
 ### 7.2 Compresses Serial Tier 2 Cloud Reviews & Blocking Latency to `1/N`
-Because Tier 2 executes strictly serially (concurrency = 1, `1.0–1.7 s` per call, `P90 1.3–2.6 s`), `agy-fast`'s batching (**`4.15×–4.9×`** average logical ops per MCP call across real sessions) slashes fixed safety-review latency proportionally:
+Because Tier 2 executes strictly serially (concurrency = 1, `1.0–1.7 s` per call, `P90 1.3–2.6 s`), `universal-fast`'s batching (**`4.15×–4.9×`** average logical ops per MCP call across real sessions) slashes fixed safety-review latency proportionally:
 
-| Typical Task (10 edits across 5 files + 3 verification commands) | Native Per-Op Path | `agy-fast` Batched Path | Safety-Pipeline Gain |
+| Typical Task (10 edits across 5 files + 3 verification commands) | Native Per-Op Path | `universal-fast` Batched Path | Safety-Pipeline Gain |
 | :--- | :---: | :---: | :--- |
 | Tool calls issued | `10× edit_file` + `3× run_command` | `1× apply_edits` (with optional inline `verify`) + `0–1× run_checks` | **-85% to -92%** tool calls |
 | Serial Tier 2 cloud reviews | **13** | **1–2** | Cut to **`1/6 – 1/13`** |
@@ -159,7 +159,7 @@ Because Tier 2 executes strictly serially (concurrency = 1, `1.0–1.7 s` per ca
 ### 7.4 Hybrid Two-Tier Routing Captures Both Tier 1 Zero-Latency & Tier 2 `1/N` Batching
 - **Zero wasted cloud-review tax**: Routing rules keep `1–2` files `<=800` lines and known line ranges on Tier 1 allowlisted `read_file` (`13–17 µs`, `0` cloud calls) while curbing inefficient `batch=1` MCP calls.
 - **Zero-review startup & host-cap protection**: The `SessionStart` hook injects a `<1.5 KB` repo snapshot in `<50 ms` (`0` cloud calls), replacing multiple initial `ls`/`git status` shell reviews, and runs a `<1 ms` pure-`stat` check warning whenever a workspace rule file exceeds Antigravity's `24,000 B` silent truncation cap (`Desktop v2.34–v2.36 / CLI v1.5.x`).
-- **Zero 4x custom-agent billing & near-perfect cache alignment**: `agy-fast` ships `0` custom agents and achieves **99.1%** Prompt Cache prefix alignment across 628 sanitized sessions (**98.8%–99.8%** on Desktop `v2.34–v2.36`).
+- **Zero 4x custom-agent billing & near-perfect cache alignment**: `universal-fast` ships `0` custom agents and achieves **99.1%** Prompt Cache prefix alignment across 628 sanitized sessions (**98.8%–99.8%** on Desktop `v2.34–v2.36`).
 
 ### 7.5 Adds an Auditable Local Defense-in-Depth Layer on Top of Official Safety Monitors
 - **Default workspace `cwd` write boundary**: `apply_edits` rejects writes and `verify.cwd` targets escaping `cwd` (`../`, out-of-workspace absolute paths, symlink escapes; `0` files modified) and refuses to corrupt binary/non-UTF-8 files.

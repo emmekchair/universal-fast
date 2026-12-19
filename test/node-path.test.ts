@@ -37,7 +37,7 @@ describe("node-path resolution and hook rendering", () => {
   let installerHelpers: InstallerNodeHelpers;
 
   before(async () => {
-    tmpRoot = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-nodepath-")));
+    tmpRoot = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-nodepath-")));
     installerHelpers = (await import(pathToFileURL(INSTALL_SCRIPT).href)) as InstallerNodeHelpers;
   });
 
@@ -218,8 +218,8 @@ describe("node-path resolution and hook rendering", () => {
   it("round-trips SessionStart hook commands, executes under empty PATH on POSIX, and matches scripts/install.mjs parity", async () => {
     const rawHook = JSON.parse(
       await fs.readFile(path.resolve(process.cwd(), "hooks.json"), "utf8"),
-    ) as { "agy-fast-snapshot": { SessionStart: Array<{ command: string }> } };
-    const originalCmd = rawHook["agy-fast-snapshot"].SessionStart[0]!.command;
+    ) as { "universal-fast-snapshot": { SessionStart: Array<{ command: string }> } };
+    const originalCmd = rawHook["universal-fast-snapshot"].SessionStart[0]!.command;
     const args = extractSessionStartNodeArgs(originalCmd);
     assert.ok(args && args.startsWith("-e "));
 
@@ -270,7 +270,7 @@ describe("node-path resolution and hook rendering", () => {
           HOME: tmpRoot,
           PATH: "",
           PLUGIN_ROOT: process.cwd(),
-          AGY_FAST_AUTO_UPDATE: "off",
+          UNIVERSAL_FAST_AUTO_UPDATE: "off",
         },
         input: JSON.stringify({ cwd: wsDir, workspacePaths: [wsDir] }),
         encoding: "utf8",
@@ -294,7 +294,7 @@ describe("node-path resolution and hook rendering", () => {
           PATH: "",
           PLUGIN_ROOT: process.cwd(),
           ANTIGRAVITY_NODE_PATH: quotedNode,
-          AGY_FAST_AUTO_UPDATE: "off",
+          UNIVERSAL_FAST_AUTO_UPDATE: "off",
         },
         input: JSON.stringify({ cwd: wsDir, workspacePaths: [wsDir] }),
         encoding: "utf8",

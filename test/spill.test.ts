@@ -50,11 +50,11 @@ async function withIsolatedSpillEnv<T>(
   fn: (ctx: { rootDir: string; cacheDir: string }) => Promise<T>,
   extraEnv: Record<string, string | undefined> = {},
 ): Promise<T> {
-  const rootDir = await fsp.mkdtemp(path.join(os.tmpdir(), "agy-fast-spill-test-"));
+  const rootDir = await fsp.mkdtemp(path.join(os.tmpdir(), "universal-fast-spill-test-"));
   const cacheDir = path.join(rootDir, "cache");
   const savedKeys = new Set([
-    "AGY_FAST_CACHE_DIR",
-    "AGY_FAST_SPILL",
+    "UNIVERSAL_FAST_CACHE_DIR",
+    "UNIVERSAL_FAST_SPILL",
     "GEMINI_HOME",
     ...Object.keys(extraEnv),
   ]);
@@ -62,8 +62,8 @@ async function withIsolatedSpillEnv<T>(
   for (const key of savedKeys) {
     prev.set(key, process.env[key]);
   }
-  process.env.AGY_FAST_CACHE_DIR = cacheDir;
-  delete process.env.AGY_FAST_SPILL;
+  process.env.UNIVERSAL_FAST_CACHE_DIR = cacheDir;
+  delete process.env.UNIVERSAL_FAST_SPILL;
   delete process.env.GEMINI_HOME;
   for (const [key, val] of Object.entries(extraEnv)) {
     if (val === undefined) delete process.env[key];
@@ -398,37 +398,37 @@ describe("spill-on-overflow (Issue #80)", () => {
   it("enforces security & privacy guardrails (private cache dir, kill switch, anti-symlink, POSIX 0o700/0o600, fail-open)", async () => {
     // 1. Private cache dir resolution precedence (NEVER /tmp)
     assert.equal(
-      resolveSpillDir({ AGY_FAST_CACHE_DIR: "/custom/cache", GEMINI_HOME: "/gem", HOME: "/home/u" }, "linux"),
+      resolveSpillDir({ UNIVERSAL_FAST_CACHE_DIR: "/custom/cache", GEMINI_HOME: "/gem", HOME: "/home/u" }, "linux"),
       path.join(path.resolve("/custom/cache"), "spills"),
     );
     assert.equal(
-      resolveSpillDir({ AGY_FAST_CACHE_DIR: "   ", GEMINI_HOME: "/gem-home", HOME: "/home/u" }, "linux"),
-      path.join(path.resolve("/gem-home"), "cache", "agy-fast", "spills"),
+      resolveSpillDir({ UNIVERSAL_FAST_CACHE_DIR: "   ", GEMINI_HOME: "/gem-home", HOME: "/home/u" }, "linux"),
+      path.join(path.resolve("/gem-home"), "cache", "universal-fast", "spills"),
     );
     assert.equal(
       resolveSpillDir({ HOME: "/home/alice" }, "linux"),
-      path.join(path.resolve("/home/alice"), ".gemini", "cache", "agy-fast", "spills"),
+      path.join(path.resolve("/home/alice"), ".gemini", "cache", "universal-fast", "spills"),
     );
     assert.equal(
       resolveSpillDir({ USERPROFILE: "C:\\Users\\Alice" }, "win32"),
-      path.join(path.resolve("C:\\Users\\Alice"), ".gemini", "cache", "agy-fast", "spills"),
+      path.join(path.resolve("C:\\Users\\Alice"), ".gemini", "cache", "universal-fast", "spills"),
     );
 
-    // 2. Kill switch AGY_FAST_SPILL (isolated from real host ~/.gemini/cache/agy-fast/config.json)
+    // 2. Kill switch UNIVERSAL_FAST_SPILL (isolated from real host ~/.gemini/cache/universal-fast/config.json)
     const isolatedNoCfgCache = path.join(
       os.tmpdir(),
-      `agy-fast-no-config-cache-${process.pid}-${Date.now()}`,
+      `universal-fast-no-config-cache-${process.pid}-${Date.now()}`,
     );
     for (const offVal of ["0", "off", "OFF", "false", "False", "no", " NO "]) {
       assert.equal(
-        isSpillEnabled({ AGY_FAST_CACHE_DIR: isolatedNoCfgCache, AGY_FAST_SPILL: offVal }),
+        isSpillEnabled({ UNIVERSAL_FAST_CACHE_DIR: isolatedNoCfgCache, UNIVERSAL_FAST_SPILL: offVal }),
         false,
         `expected disabled for ${offVal}`,
       );
     }
     for (const onVal of [undefined, "", "1", "on", "true", "yes"]) {
       assert.equal(
-        isSpillEnabled({ AGY_FAST_CACHE_DIR: isolatedNoCfgCache, AGY_FAST_SPILL: onVal }),
+        isSpillEnabled({ UNIVERSAL_FAST_CACHE_DIR: isolatedNoCfgCache, UNIVERSAL_FAST_SPILL: onVal }),
         true,
         `expected enabled for ${String(onVal)}`,
       );
@@ -447,7 +447,7 @@ describe("spill-on-overflow (Issue #80)", () => {
         assert.deepEqual(await listSpillFiles(cacheDir), []);
         assert.equal(fs.existsSync(path.join(cacheDir, "spills")), false);
       },
-      { AGY_FAST_SPILL: "0" },
+      { UNIVERSAL_FAST_SPILL: "0" },
     );
 
     // 3. POSIX permissions (0o700 dir, 0o600 file), anti-symlink checks, and fail-open behavior
@@ -482,13 +482,13 @@ describe("spill-on-overflow (Issue #80)", () => {
         const blocked = writeSpillFile({
           tool: "run_checks",
           rawContent: "must not reach victim",
-          env: { AGY_FAST_CACHE_DIR: symCache },
+          env: { UNIVERSAL_FAST_CACHE_DIR: symCache },
         });
         assert.equal(blocked, null);
         assert.deepEqual(await fsp.readdir(victimDir), []);
 
         // End-to-end tool call fails open with normal truncated output
-        process.env.AGY_FAST_CACHE_DIR = symCache;
+        process.env.UNIVERSAL_FAST_CACHE_DIR = symCache;
         const failOpenRes = await runChecks({
           outputMode: "full",
           commands: [{ name: "sym-test", command: `${nodeBin} -e "console.log('S'.repeat(12000))"` }],
@@ -504,7 +504,7 @@ describe("spill-on-overflow (Issue #80)", () => {
         const blockedParent = writeSpillFile({
           tool: "batch_search",
           rawContent: "must not reach victim via parent",
-          env: { AGY_FAST_CACHE_DIR: symParent },
+          env: { UNIVERSAL_FAST_CACHE_DIR: symParent },
         });
         assert.equal(blockedParent, null);
         assert.deepEqual(await fsp.readdir(victimDir), []);
@@ -518,12 +518,12 @@ describe("spill-on-overflow (Issue #80)", () => {
         writeSpillFile({
           tool: "apply_edits",
           rawContent: "blocked by regular file",
-          env: { AGY_FAST_CACHE_DIR: fileBlockerCache },
+          env: { UNIVERSAL_FAST_CACHE_DIR: fileBlockerCache },
         }),
         null,
       );
 
-      // GEMINI_HOME precedence when AGY_FAST_CACHE_DIR is unset
+      // GEMINI_HOME precedence when UNIVERSAL_FAST_CACHE_DIR is unset
       const isolatedHome = path.join(rootDir, "iso-home");
       const customGemHome = path.join(rootDir, "gem-home");
       await fsp.mkdir(customGemHome, { recursive: true });
@@ -535,7 +535,7 @@ describe("spill-on-overflow (Issue #80)", () => {
       assert.ok(gemWritten);
       assert.equal(
         path.dirname(gemWritten.filePath),
-        path.join(customGemHome, "cache", "agy-fast", "spills"),
+        path.join(customGemHome, "cache", "universal-fast", "spills"),
       );
 
       // Symlink planted at GEMINI_HOME itself -> refuses & fails open without touching victimDir
@@ -557,7 +557,7 @@ describe("spill-on-overflow (Issue #80)", () => {
         await fsp.mkdir(roCache, { recursive: true, mode: 0o500 });
         try {
           fs.chmodSync(roCache, 0o500);
-          process.env.AGY_FAST_CACHE_DIR = roCache;
+          process.env.UNIVERSAL_FAST_CACHE_DIR = roCache;
           const roRes = await runChecks({
             outputMode: "full",
             commands: [{ name: "ro-failopen", command: `${nodeBin} -e "console.log('R'.repeat(12000))"` }],
@@ -630,7 +630,7 @@ describe("spill-on-overflow (Issue #80)", () => {
       const fresh = writeSpillFile({
         tool: "run_checks",
         rawContent: "just-written-payload\n",
-        env: { AGY_FAST_CACHE_DIR: rotCache },
+        env: { UNIVERSAL_FAST_CACHE_DIR: rotCache },
         nowMs: fixedNow,
       });
       assert.ok(fresh);
@@ -677,7 +677,7 @@ describe("spill-on-overflow (Issue #80)", () => {
       const ttlNew = writeSpillFile({
         tool: "batch_search",
         rawContent: "fresh-ttl\n",
-        env: { AGY_FAST_CACHE_DIR: ttlCache },
+        env: { UNIVERSAL_FAST_CACHE_DIR: ttlCache },
         nowMs: fixedNow,
       });
       assert.ok(ttlNew);
@@ -708,8 +708,8 @@ describe("spill-on-overflow (Issue #80)", () => {
         encoding: "utf8",
         env: {
           ...process.env,
-          AGY_FAST_CACHE_DIR: cacheDir,
-          AGY_FAST_AUTO_UPDATE: "off",
+          UNIVERSAL_FAST_CACHE_DIR: cacheDir,
+          UNIVERSAL_FAST_AUTO_UPDATE: "off",
         },
         timeout: 10_000,
       });
@@ -725,16 +725,16 @@ describe("spill-on-overflow (Issue #80)", () => {
       const configPath = path.join(cacheDir, "config.json");
 
       // 1. Default without config.json -> enabled
-      assert.equal(isSpillEnabled({ AGY_FAST_CACHE_DIR: cacheDir }), true);
+      assert.equal(isSpillEnabled({ UNIVERSAL_FAST_CACHE_DIR: cacheDir }), true);
 
       // 2. Persisted boolean false disables spill end-to-end (no spills dir created)
       await fsp.writeFile(configPath, JSON.stringify({ spill: false }), "utf8");
-      assert.equal(isSpillEnabled({ AGY_FAST_CACHE_DIR: cacheDir }), false);
+      assert.equal(isSpillEnabled({ UNIVERSAL_FAST_CACHE_DIR: cacheDir }), false);
       assert.equal(
         writeSpillFile({
           tool: "run_checks",
           rawContent: "must not spill when disabled in config.json",
-          env: { AGY_FAST_CACHE_DIR: cacheDir },
+          env: { UNIVERSAL_FAST_CACHE_DIR: cacheDir },
         }),
         null,
       );
@@ -749,14 +749,14 @@ describe("spill-on-overflow (Issue #80)", () => {
       // 3. UTF-8 BOM + string falsey variants in config.json disable; truthy/boolean true re-enables
       await fsp.writeFile(configPath, `\uFEFF${JSON.stringify({ spill: false })}`, "utf8");
       assert.equal(
-        isSpillEnabled({ AGY_FAST_CACHE_DIR: cacheDir }),
+        isSpillEnabled({ UNIVERSAL_FAST_CACHE_DIR: cacheDir }),
         false,
         "expected UTF-8 BOM config.json with spill=false to disable",
       );
       for (const val of ["off", "OFF", "0", "false", "no", " NO "]) {
         await fsp.writeFile(configPath, JSON.stringify({ spill: val }), "utf8");
         assert.equal(
-          isSpillEnabled({ AGY_FAST_CACHE_DIR: cacheDir }),
+          isSpillEnabled({ UNIVERSAL_FAST_CACHE_DIR: cacheDir }),
           false,
           `expected config.json spill=${JSON.stringify(val)} to disable`,
         );
@@ -764,29 +764,29 @@ describe("spill-on-overflow (Issue #80)", () => {
       for (const val of [true, "on", "1", "true", "yes", null, 123, "unknown"]) {
         await fsp.writeFile(configPath, JSON.stringify({ spill: val }), "utf8");
         assert.equal(
-          isSpillEnabled({ AGY_FAST_CACHE_DIR: cacheDir }),
+          isSpillEnabled({ UNIVERSAL_FAST_CACHE_DIR: cacheDir }),
           true,
           `expected config.json spill=${JSON.stringify(val)} to enable/fail-open`,
         );
       }
 
-      // 4. Env AGY_FAST_SPILL strictly takes precedence over config.json in both directions
+      // 4. Env UNIVERSAL_FAST_SPILL strictly takes precedence over config.json in both directions
       await fsp.writeFile(configPath, JSON.stringify({ spill: false }), "utf8");
-      assert.equal(isSpillEnabled({ AGY_FAST_CACHE_DIR: cacheDir, AGY_FAST_SPILL: "1" }), true);
-      assert.equal(isSpillEnabled({ AGY_FAST_CACHE_DIR: cacheDir, AGY_FAST_SPILL: "on" }), true);
+      assert.equal(isSpillEnabled({ UNIVERSAL_FAST_CACHE_DIR: cacheDir, UNIVERSAL_FAST_SPILL: "1" }), true);
+      assert.equal(isSpillEnabled({ UNIVERSAL_FAST_CACHE_DIR: cacheDir, UNIVERSAL_FAST_SPILL: "on" }), true);
       const envOverrideWrite = writeSpillFile({
         tool: "run_checks",
         rawContent: "env overrides config.json false\n",
-        env: { AGY_FAST_CACHE_DIR: cacheDir, AGY_FAST_SPILL: "1" },
+        env: { UNIVERSAL_FAST_CACHE_DIR: cacheDir, UNIVERSAL_FAST_SPILL: "1" },
       });
       assert.ok(envOverrideWrite);
       await fsp.writeFile(configPath, JSON.stringify({ spill: true }), "utf8");
-      assert.equal(isSpillEnabled({ AGY_FAST_CACHE_DIR: cacheDir, AGY_FAST_SPILL: "0" }), false);
-      assert.equal(isSpillEnabled({ AGY_FAST_CACHE_DIR: cacheDir, AGY_FAST_SPILL: "off" }), false);
+      assert.equal(isSpillEnabled({ UNIVERSAL_FAST_CACHE_DIR: cacheDir, UNIVERSAL_FAST_SPILL: "0" }), false);
+      assert.equal(isSpillEnabled({ UNIVERSAL_FAST_CACHE_DIR: cacheDir, UNIVERSAL_FAST_SPILL: "off" }), false);
 
-      // 5. GEMINI_HOME config.json resolution + canonical ~/.gemini/cache/agy-fast/config.json fallback
+      // 5. GEMINI_HOME config.json resolution + canonical ~/.gemini/cache/universal-fast/config.json fallback
       const fakeHome = path.join(rootDir, "fake-home");
-      const canonicalCache = path.join(fakeHome, ".gemini", "cache", "agy-fast");
+      const canonicalCache = path.join(fakeHome, ".gemini", "cache", "universal-fast");
       await fsp.mkdir(canonicalCache, { recursive: true, mode: 0o700 });
       await fsp.writeFile(
         path.join(canonicalCache, "config.json"),
@@ -796,7 +796,7 @@ describe("spill-on-overflow (Issue #80)", () => {
 
       const isoGem = path.join(rootDir, "iso-gem");
       const isoGemEnv = { HOME: fakeHome, USERPROFILE: fakeHome, GEMINI_HOME: isoGem };
-      // When GEMINI_HOME has no config.json, falls back to canonical ~/.gemini/cache/agy-fast/config.json
+      // When GEMINI_HOME has no config.json, falls back to canonical ~/.gemini/cache/universal-fast/config.json
       assert.equal(isSpillEnabled(isoGemEnv), false);
       assert.equal(
         writeSpillFile({
@@ -806,10 +806,10 @@ describe("spill-on-overflow (Issue #80)", () => {
         }),
         null,
       );
-      assert.equal(isSpillEnabled({ ...isoGemEnv, AGY_FAST_SPILL: "on" }), true);
+      assert.equal(isSpillEnabled({ ...isoGemEnv, UNIVERSAL_FAST_SPILL: "on" }), true);
 
       // When GEMINI_HOME config.json exists without explicit `spill` key, still falls back to canonical config
-      const isoGemCache = path.join(isoGem, "cache", "agy-fast");
+      const isoGemCache = path.join(isoGem, "cache", "universal-fast");
       await fsp.mkdir(isoGemCache, { recursive: true, mode: 0o700 });
       await fsp.writeFile(
         path.join(isoGemCache, "config.json"),
@@ -838,7 +838,7 @@ describe("spill-on-overflow (Issue #80)", () => {
         "utf8",
       );
       assert.equal(isSpillEnabled(isoGemEnv), false);
-      assert.equal(isSpillEnabled({ ...isoGemEnv, AGY_FAST_SPILL: "on" }), true);
+      assert.equal(isSpillEnabled({ ...isoGemEnv, UNIVERSAL_FAST_SPILL: "on" }), true);
 
       // 6. Adversarial: oversized (>64 KiB) or malformed/non-object config.json fails open to true
       const oversizedPayload = JSON.stringify({
@@ -847,12 +847,12 @@ describe("spill-on-overflow (Issue #80)", () => {
       });
       assert.ok(Buffer.byteLength(oversizedPayload, "utf8") > SPILL_CONFIG_MAX_BYTES);
       await fsp.writeFile(configPath, oversizedPayload, "utf8");
-      assert.equal(isSpillEnabled({ AGY_FAST_CACHE_DIR: cacheDir }), true);
+      assert.equal(isSpillEnabled({ UNIVERSAL_FAST_CACHE_DIR: cacheDir }), true);
 
       for (const badJson of ["{not valid json", "[]", "false", '"off"']) {
         await fsp.writeFile(configPath, badJson, "utf8");
         assert.equal(
-          isSpillEnabled({ AGY_FAST_CACHE_DIR: cacheDir }),
+          isSpillEnabled({ UNIVERSAL_FAST_CACHE_DIR: cacheDir }),
           true,
           `expected malformed/non-object config.json (${badJson}) to fail open`,
         );
@@ -861,7 +861,7 @@ describe("spill-on-overflow (Issue #80)", () => {
       // 7. Adversarial: directory named config.json fails open to true
       const dirCfgCache = path.join(rootDir, "dir-cfg-cache");
       await fsp.mkdir(path.join(dirCfgCache, "config.json"), { recursive: true });
-      assert.equal(isSpillEnabled({ AGY_FAST_CACHE_DIR: dirCfgCache }), true);
+      assert.equal(isSpillEnabled({ UNIVERSAL_FAST_CACHE_DIR: dirCfgCache }), true);
 
       // 8. Adversarial: symlinked config.json or symlinked cacheDir MUST be ignored (fail-open to true)
       const extCfgDir = path.join(rootDir, "ext-cfg");
@@ -879,14 +879,14 @@ describe("spill-on-overflow (Issue #80)", () => {
       }
       if (fileSymlinkOk) {
         assert.equal(
-          isSpillEnabled({ AGY_FAST_CACHE_DIR: symFileCache }),
+          isSpillEnabled({ UNIVERSAL_FAST_CACHE_DIR: symFileCache }),
           true,
           "symlinked config.json MUST be ignored and fail open to true",
         );
 
-        // Symlinked canonical ~/.gemini/cache/agy-fast/config.json under GEMINI_HOME fallback MUST also fail open
+        // Symlinked canonical ~/.gemini/cache/universal-fast/config.json under GEMINI_HOME fallback MUST also fail open
         const symHome = path.join(rootDir, "sym-fallback-home");
-        const symHomeCache = path.join(symHome, ".gemini", "cache", "agy-fast");
+        const symHomeCache = path.join(symHome, ".gemini", "cache", "universal-fast");
         await fsp.mkdir(symHomeCache, { recursive: true });
         await fsp.symlink(extCfgFile, path.join(symHomeCache, "config.json"));
         assert.equal(
@@ -909,7 +909,7 @@ describe("spill-on-overflow (Issue #80)", () => {
       }
       if (dirSymlinkOk) {
         assert.equal(
-          isSpillEnabled({ AGY_FAST_CACHE_DIR: symDirCache }),
+          isSpillEnabled({ UNIVERSAL_FAST_CACHE_DIR: symDirCache }),
           true,
           "symlinked cacheDir MUST be ignored and fail open to true",
         );

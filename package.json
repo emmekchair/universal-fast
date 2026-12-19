@@ -1,25 +1,22 @@
 {
-  "name": "agy-fast",
+  "name": "universal-fast",
   "version": "0.4.0",
   "description": "Policy-compliant latency and tool-call accelerator plugin for Google Antigravity",
   "type": "module",
-  "author": "inkwhite <714395048@qq.com>",
-  "homepage": "https://github.com/INK-Q/agy-fast#readme",
+  "author": "emmekchair",
+  "homepage": "https://github.com/emmekchair/universal-fast#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/INK-Q/agy-fast.git"
+    "url": "https://github.com/emmekchair/universal-fast.git"
   },
   "license": "MIT",
+  "private": true,
   "engines": {
     "node": ">=20.0.0"
   },
   "bin": {
-    "agy-fast": "./scripts/install.mjs",
-    "agy-fast-mcp": "./dist/mcp-server.mjs"
-  },
-  "publishConfig": {
-    "registry": "https://registry.npmjs.org/",
-    "access": "public"
+    "universal-fast": "./scripts/install.mjs",
+    "universal-fast-mcp": "./dist/mcp-server.mjs"
   },
   "files": [
     "plugin.json",
@@ -38,16 +35,17 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "bun scripts/build.mjs",
+    "check": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node scripts/test.mjs",
+    "test": "bun run build && bun scripts/test.mjs",
     "validate": "agy plugin validate --strict .",
-    "install:plugin": "node scripts/install.mjs install",
-    "update:plugin": "node scripts/install.mjs update",
-    "uninstall:plugin": "node scripts/install.mjs uninstall",
-    "doctor": "node scripts/install.mjs doctor",
-    "benchmark": "node dist/benchmark.mjs",
-    "bench:stress": "npm run build && node scripts/stress-benchmark.mjs"
+    "install:plugin": "bun scripts/install.mjs install",
+    "update:plugin": "bun scripts/install.mjs update",
+    "uninstall:plugin": "bun scripts/install.mjs uninstall",
+    "doctor": "bun scripts/install.mjs doctor",
+    "benchmark": "bun dist/benchmark.mjs",
+    "bench:stress": "bun run build && bun scripts/stress-benchmark.mjs"
   },
   "keywords": [
     "antigravity",

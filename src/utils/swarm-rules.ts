@@ -11,10 +11,10 @@ import {
 } from "./session-workspace.js";
 import { isHomeOrSystemRoot } from "./snapshot.js";
 
-export const SWARM_RULES_START_MARKER = "<!-- agy-fast:swarm-cli:start -->";
-export const SWARM_RULES_END_MARKER = "<!-- agy-fast:swarm-cli:end -->";
-export const SWARM_RULES_EXCLUDE_START = "# agy-fast:swarm-cli:start";
-export const SWARM_RULES_EXCLUDE_END = "# agy-fast:swarm-cli:end";
+export const SWARM_RULES_START_MARKER = "<!-- universal-fast:swarm-cli:start -->";
+export const SWARM_RULES_END_MARKER = "<!-- universal-fast:swarm-cli:end -->";
+export const SWARM_RULES_EXCLUDE_START = "# universal-fast:swarm-cli:start";
+export const SWARM_RULES_EXCLUDE_END = "# universal-fast:swarm-cli:end";
 export const SWARM_RULES_STATE_FILENAME = "swarm-rules-state.json";
 export const SWARM_RULES_MAX_TRACKED = 200;
 export const ANTIGRAVITY_RULE_CAP_BYTES = 24_000;
@@ -131,7 +131,7 @@ function resolveCachePaths(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
 ): ResolvedCachePaths | null {
-  const customCache = getEnvValue(env, "AGY_FAST_CACHE_DIR", platform)?.trim();
+  const customCache = getEnvValue(env, "UNIVERSAL_FAST_CACHE_DIR", platform)?.trim();
   if (customCache) {
     if (hasUnsafeControlChars(customCache)) return null;
     const cacheDir = path.resolve(customCache);
@@ -142,14 +142,14 @@ function resolveCachePaths(
     if (hasUnsafeControlChars(geminiHome)) return null;
     const base = path.resolve(geminiHome);
     const cacheParent = path.join(base, "cache");
-    const cacheDir = path.join(cacheParent, "agy-fast");
+    const cacheDir = path.join(cacheParent, "universal-fast");
     return { cacheDir, strictDirs: [base, cacheParent, cacheDir] };
   }
   const home = getPrivateHomeDir(env, platform);
   if (!home || hasUnsafeControlChars(home)) return null;
   const base = path.join(path.resolve(home), ".gemini");
   const cacheParent = path.join(base, "cache");
-  const cacheDir = path.join(cacheParent, "agy-fast");
+  const cacheDir = path.join(cacheParent, "universal-fast");
   return { cacheDir, strictDirs: [cacheParent, cacheDir] };
 }
 
@@ -261,7 +261,7 @@ export function isSwarmRulesEnabled(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
 ): boolean {
-  const rawEnv = getEnvValue(env, "AGY_FAST_SWARM_RULES", platform)?.trim().toLowerCase();
+  const rawEnv = getEnvValue(env, "UNIVERSAL_FAST_SWARM_RULES", platform)?.trim().toLowerCase();
   if (rawEnv) {
     if (ENABLED_VALUES.has(rawEnv)) return true;
     if (DISABLED_VALUES.has(rawEnv)) return false;
@@ -308,8 +308,8 @@ export function resolveSwarmCliCommand(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
 ): string {
-  if (isExecutableBinOnPath("agy-fast-mcp", env, platform)) {
-    return "agy-fast-mcp --cli";
+  if (isExecutableBinOnPath("universal-fast-mcp", env, platform)) {
+    return "universal-fast-mcp --cli";
   }
   const entry = path.join(path.resolve(pluginDir), "dist", "mcp-server.mjs");
   const entryPosix = entry.split(path.sep).join("/");
@@ -323,12 +323,12 @@ export function resolveSwarmCliCommand(
 export function renderWorkspaceSwarmRulesBlock(cliCmd: string): string {
   return [
     SWARM_RULES_START_MARKER,
-    "## agy-fast Worker CLI (only when `mcp_agy-fast_fast_*` tools are absent)",
-    "If `mcp_agy-fast_fast_*` MCP tools are NOT mounted (e.g., Swarm workers / subagents), batch multi-op calls via `run_command` instead of serial `rg`/`find`/multi-`edit_file` turns (keep parallel `read_file` for `<=3` known-small files or known line ranges):",
+    "## universal-fast Worker CLI (only when `mcp_universal-fast_fast_*` tools are absent)",
+    "If `mcp_universal-fast_fast_*` MCP tools are NOT mounted (e.g., Swarm workers / subagents), batch multi-op calls via `run_command` instead of serial `rg`/`find`/multi-`edit_file` turns (keep parallel `read_file` for `<=3` known-small files or known line ranges):",
     `- \`${cliCmd} search --path <dir> --text "foo" --git "status --short"\` (per-query modifiers precede each query)`,
     `- \`${cliCmd} outline --skeleton a.ts b.ts\` (before reading \`>800\`-line or \`>=3\` unknown files)`,
     `- \`${cliCmd} slice a.ts:1-60 b.ts::Sym\` | \`${cliCmd} edit --best-effort --stdin\` (omit \`startLine\`/\`endLine\` on unique blocks) | \`${cliCmd} check --compact "c1" "c2"\``,
-    `If \`mcp_agy-fast_fast_*\` IS mounted, follow plugin rules instead (\`${cliCmd} --help\` for full flags).`,
+    `If \`mcp_universal-fast_fast_*\` IS mounted, follow plugin rules instead (\`${cliCmd} --help\` for full flags).`,
     SWARM_RULES_END_MARKER,
   ].join("\n");
 }

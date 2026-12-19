@@ -209,7 +209,7 @@ function printUsage(): void {
       "                  (e.g. 2026-11-19T12:51:00+08:00, 2026-11-19, 7d, 24h, 30m, 2w, today, yesterday, now)",
       "  --until <TIME>  Include only steps at or before an ISO-8601 date/timestamp or relative time",
       "  --days <N>      Shorthand for --since <N>d (positive integer 1..3650; cannot combine with --since)",
-      "  --split-usage   Split metrics into sessions with vs. without agy-fast tool calls",
+      "  --split-usage   Split metrics into sessions with vs. without universal-fast tool calls",
       "  --json          Output raw JSON metrics",
     ].join("\n") + "\n",
   );

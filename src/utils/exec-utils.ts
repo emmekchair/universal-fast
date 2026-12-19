@@ -2275,7 +2275,7 @@ export async function runPowerShellScript(
   const startMs = Date.now();
   const tmpPs1 = path.join(
     os.tmpdir(),
-    `agy-fast-ps-${process.pid}-${Date.now()}-${tempScriptSeq++}.ps1`,
+    `universal-fast-ps-${process.pid}-${Date.now()}-${tempScriptSeq++}.ps1`,
   );
   try {
     try {
@@ -2329,7 +2329,7 @@ export async function runWindowsMultilineCmdBatch(
   const startMs = Date.now();
   const tmpCmd = path.join(
     os.tmpdir(),
-    `agy-fast-cmd-${process.pid}-${Date.now()}-${tempScriptSeq++}.cmd`,
+    `universal-fast-cmd-${process.pid}-${Date.now()}-${tempScriptSeq++}.cmd`,
   );
   const cmdExe = process.env.ComSpec || getWindowsSystem32Binary("cmd.exe").bin;
   try {
@@ -2834,8 +2834,8 @@ export function getBundledRipgrepCandidates(
   ];
 
   const appRoots: string[] = [];
-  if (env.AGY_FAST_IDE_ROOT?.trim()) {
-    appRoots.push(env.AGY_FAST_IDE_ROOT.trim());
+  if (env.UNIVERSAL_FAST_IDE_ROOT?.trim()) {
+    appRoots.push(env.UNIVERSAL_FAST_IDE_ROOT.trim());
   }
   if (platform === "darwin") {
     const roots = ["/Applications", ...(homeDir ? [pathMod.join(homeDir, "Applications")] : [])];
@@ -2888,11 +2888,11 @@ export function resolveBundledRipgrepBinary(
   env: NodeJS.ProcessEnv = process.env,
   platform: NodeJS.Platform = process.platform,
 ): string | null {
-  const explicitRg = env.AGY_FAST_RG_PATH?.trim();
+  const explicitRg = env.UNIVERSAL_FAST_RG_PATH?.trim();
   if (explicitRg) {
     return isExecutableFileSync(explicitRg, platform) ? path.resolve(explicitRg) : null;
   }
-  if (env.AGY_FAST_DISABLE_BUNDLED_RG === "1") return null;
+  if (env.UNIVERSAL_FAST_DISABLE_BUNDLED_RG === "1") return null;
   const homeDir = getHomeDirSafe(env, platform);
   for (const cand of getBundledRipgrepCandidates(platform, env, homeDir)) {
     if (isExecutableFileSync(cand, platform)) {
@@ -3031,9 +3031,9 @@ let cachedRgBinaryValue: string | null = null;
 /**
  * Resolves the ripgrep executable path without mutating global child `PATH`.
  * Precedence:
- * 1. Explicit `AGY_FAST_RG_PATH` (overrides any `rg` on PATH, supports custom basenames like `rg-14`)
+ * 1. Explicit `UNIVERSAL_FAST_RG_PATH` (overrides any `rg` on PATH, supports custom basenames like `rg-14`)
  * 2. `rg` on enriched `PATH` (respects explicit empty `PATH=""` isolation)
- * 3. IDE-bundled `@vscode/ripgrep` binary (unless `AGY_FAST_DISABLE_BUNDLED_RG=1`)
+ * 3. IDE-bundled `@vscode/ripgrep` binary (unless `UNIVERSAL_FAST_DISABLE_BUNDLED_RG=1`)
  */
 export function resolveRipgrepBinary(
   env: NodeJS.ProcessEnv = process.env,
@@ -3048,16 +3048,16 @@ export function resolveRipgrepBinary(
     env.LOCALAPPDATA ?? "",
     env.ProgramFiles ?? "",
     env["ProgramFiles(x86)"] ?? "",
-    env.AGY_FAST_RG_PATH ?? "",
-    env.AGY_FAST_IDE_ROOT ?? "",
-    env.AGY_FAST_DISABLE_BUNDLED_RG ?? "",
+    env.UNIVERSAL_FAST_RG_PATH ?? "",
+    env.UNIVERSAL_FAST_IDE_ROOT ?? "",
+    env.UNIVERSAL_FAST_DISABLE_BUNDLED_RG ?? "",
   ].join("|");
   if (cachedRgBinaryKey === cacheKey) {
     return cachedRgBinaryValue;
   }
 
   let resolved: string | null = null;
-  const explicitRg = env.AGY_FAST_RG_PATH?.trim();
+  const explicitRg = env.UNIVERSAL_FAST_RG_PATH?.trim();
   if (explicitRg) {
     resolved = isExecutableFileSync(explicitRg, platform) ? path.resolve(explicitRg) : null;
   } else if (rawPath.trim() === "") {

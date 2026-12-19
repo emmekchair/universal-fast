@@ -40,24 +40,24 @@ export const ALL_MCP_TOOLS = [
   "run_checks",
 ] as const;
 
-export type AgyFastToolName = (typeof ALL_MCP_TOOLS)[number];
+export type UniversalFastToolName = (typeof ALL_MCP_TOOLS)[number];
 const ALL_MCP_TOOL_SET = new Set<string>(ALL_MCP_TOOLS);
 
 export type SchemaCompatMode = "standard" | "minimal";
 
-export interface AgyFastServerOptions {
+export interface UniversalFastServerOptions {
   env?: NodeJS.ProcessEnv;
   configEditsFormat?: EditsFormatMode;
   schemaCompat?: SchemaCompatMode;
   processCwd?: () => string;
   pluginRoot?: string;
-  tools?: readonly AgyFastToolName[] | ReadonlySet<AgyFastToolName>;
+  tools?: readonly UniversalFastToolName[] | ReadonlySet<UniversalFastToolName>;
 }
 
 export function parseToolFilter(
   raw: string,
   sourceLabel = "--tools",
-): Set<AgyFastToolName> {
+): Set<UniversalFastToolName> {
   const parts = raw.split(",").map((s) => s.trim());
   if (parts.length === 0 || parts.some((p) => p.length === 0)) {
     throw new Error(
@@ -70,12 +70,12 @@ export function parseToolFilter(
       `Unknown tool(s) in ${sourceLabel}: ${invalid.join(", ")}. Valid tools: ${ALL_MCP_TOOLS.join(", ")}.`,
     );
   }
-  return new Set(parts as AgyFastToolName[]);
+  return new Set(parts as UniversalFastToolName[]);
 }
 
 function normalizeProvidedTools(
-  tools: Iterable<AgyFastToolName>,
-): Set<AgyFastToolName> {
+  tools: Iterable<UniversalFastToolName>,
+): Set<UniversalFastToolName> {
   const list = [...tools];
   if (list.length === 0) {
     throw new Error(
@@ -169,7 +169,7 @@ type ParsedServerCliArgs =
       ok: true;
       help: false;
       schemaCompat?: SchemaCompatMode;
-      tools?: Set<AgyFastToolName>;
+      tools?: Set<UniversalFastToolName>;
     }
   | { ok: false; error: string };
 
@@ -178,7 +178,7 @@ export function parseMcpServerCliArgs(
   env: NodeJS.ProcessEnv = process.env,
 ): ParsedServerCliArgs {
   let schemaCompat: SchemaCompatMode | undefined;
-  let tools: Set<AgyFastToolName> | undefined;
+  let tools: Set<UniversalFastToolName> | undefined;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
     if (arg === "-h" || arg === "--help") {
@@ -235,10 +235,10 @@ export function parseMcpServerCliArgs(
     };
   }
   if (tools === undefined) {
-    const envTools = env.AGY_FAST_TOOLS?.trim();
+    const envTools = env.UNIVERSAL_FAST_TOOLS?.trim();
     if (envTools) {
       try {
-        tools = parseToolFilter(envTools, "AGY_FAST_TOOLS");
+        tools = parseToolFilter(envTools, "UNIVERSAL_FAST_TOOLS");
       } catch (err) {
         return {
           ok: false,
@@ -253,7 +253,7 @@ export function parseMcpServerCliArgs(
 export function parseServerCliArgs(
   argv: readonly string[],
   env: NodeJS.ProcessEnv = process.env,
-): { help: boolean; schemaCompat?: SchemaCompatMode; tools?: Set<AgyFastToolName> } {
+): { help: boolean; schemaCompat?: SchemaCompatMode; tools?: Set<UniversalFastToolName> } {
   const parsed = parseMcpServerCliArgs(argv, env);
   if (!parsed.ok) {
     throw new Error(parsed.error);
@@ -271,19 +271,19 @@ export function parseServerCliArgs(
 export function printMcpServerHelp(): void {
   process.stdout.write(
     [
-      "agy-fast MCP stdio server",
+      "universal-fast MCP stdio server",
       "",
       "Usage:",
-      "  agy-fast-mcp [--tools <tool1,tool2,...>] [--schema-compat <standard|minimal>]",
-      "  agy-fast mcp [--tools <tool1,tool2,...>] [--schema-compat <standard|minimal>]",
-      "  agy-fast-mcp --cli <search|outline|slice|edit|check> [args...]",
+      "  universal-fast-mcp [--tools <tool1,tool2,...>] [--schema-compat <standard|minimal>]",
+      "  universal-fast mcp [--tools <tool1,tool2,...>] [--schema-compat <standard|minimal>]",
+      "  universal-fast-mcp --cli <search|outline|slice|edit|check> [args...]",
       "",
       "Options:",
       "  --tools <list>",
       "      Comma-separated subset of MCP tools to expose",
-      `      (valid: ${ALL_MCP_TOOLS.join(", ")}; env: AGY_FAST_TOOLS).`,
+      `      (valid: ${ALL_MCP_TOOLS.join(", ")}; env: UNIVERSAL_FAST_TOOLS).`,
       "  --schema-compat <standard|minimal>",
-      "      Schema keyword profile for tools/list (env: AGY_FAST_SCHEMA_COMPAT).",
+      "      Schema keyword profile for tools/list (env: UNIVERSAL_FAST_SCHEMA_COMPAT).",
       "      'minimal' strips numeric/array range keywords (minimum/maximum/minItems/maxItems)",
       "      for strict JSON Schema subset hosts while keeping all runtime checks intact.",
       "  -h, --help",
@@ -372,8 +372,8 @@ function buildApplyEditsToolDefinition(
   };
 }
 
-export function createAgyFastServer(
-  options: AgyFastServerOptions = {},
+export function createUniversalFastServer(
+  options: UniversalFastServerOptions = {},
 ): McpStdioServer {
   const env = options.env ?? process.env;
   const getProcessCwd = options.processCwd ?? (() => process.cwd());
@@ -382,11 +382,11 @@ export function createAgyFastServer(
     options.configEditsFormat ?? readSavedEditsFormatSync(env);
   const selectedTools =
     options.tools !== undefined ? normalizeProvidedTools(options.tools) : undefined;
-  const shouldRegister = (name: AgyFastToolName): boolean =>
+  const shouldRegister = (name: UniversalFastToolName): boolean =>
     !selectedTools || selectedTools.has(name);
   const schemaCompat: SchemaCompatMode =
     options.schemaCompat ??
-    parseSchemaCompatMode(env.AGY_FAST_SCHEMA_COMPAT) ??
+    parseSchemaCompatMode(env.UNIVERSAL_FAST_SCHEMA_COMPAT) ??
     "standard";
   const applySchemaCompat = (def: McpToolDefinition): McpToolDefinition =>
     schemaCompat === "minimal"
@@ -404,7 +404,7 @@ export function createAgyFastServer(
   let defaultCwd: string | undefined;
 
   const resolveToolArgs = <T extends { cwd?: string }>(
-    toolName: AgyFastToolName,
+    toolName: UniversalFastToolName,
     args: Record<string, unknown>,
   ): { ok: true; value: T } | { ok: false; error: string } => {
     if (args.cwd !== undefined && args.cwd !== null && typeof args.cwd !== "string") {
@@ -500,7 +500,7 @@ export function createAgyFastServer(
   let alwaysLoadTools = shouldAlwaysLoadTools(undefined, env);
 
   const server = new McpStdioServer({
-    name: "agy-fast",
+    name: "universal-fast",
     version: SERVER_VERSION,
     toolDefinitionMeta: () =>
       alwaysLoadTools ? { "anthropic/alwaysLoad": true } : undefined,

@@ -3607,7 +3607,7 @@ async function executeSingleQuery(
 export type SearchEngineMode = "auto" | "rg" | "node";
 
 /**
- * Normalizes `AGY_FAST_SEARCH_ENGINE` (`auto` | `rg` | `node`).
+ * Normalizes `UNIVERSAL_FAST_SEARCH_ENGINE` (`auto` | `rg` | `node`).
  * Unset or unrecognized values fail open to `"auto"`.
  */
 export function parseSearchEngineMode(raw: string | undefined): SearchEngineMode {
@@ -3715,7 +3715,7 @@ export async function runBatchSearch(
       q.type === "symbol" ||
       q.type === "related",
   );
-  const engineMode = parseSearchEngineMode(process.env.AGY_FAST_SEARCH_ENGINE);
+  const engineMode = parseSearchEngineMode(process.env.UNIVERSAL_FAST_SEARCH_ENGINE);
   const useRg =
     engineMode !== "node" &&
     needsTextSearch &&

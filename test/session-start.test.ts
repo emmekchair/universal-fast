@@ -26,12 +26,12 @@ function runHook(
 ): Promise<{ code: number | null; stdout: string; stderr: string; durationMs: number }> {
   const start = Date.now();
   return new Promise((resolve, reject) => {
-    const env: NodeJS.ProcessEnv = { ...process.env, AGY_FAST_AUTO_UPDATE: "off" };
+    const env: NodeJS.ProcessEnv = { ...process.env, UNIVERSAL_FAST_AUTO_UPDATE: "off" };
     delete env.ANTIGRAVITY_LS_VERSION;
     delete env.ANTIGRAVITY_APP_DATA_DIR;
-    delete env.AGY_FAST_HOST;
-    delete env.AGY_FAST_EDITS_FORMAT;
-    delete env.AGY_FAST_CACHE_DIR;
+    delete env.UNIVERSAL_FAST_HOST;
+    delete env.UNIVERSAL_FAST_EDITS_FORMAT;
+    delete env.UNIVERSAL_FAST_CACHE_DIR;
     delete env.NODE_USE_ENV_PROXY;
     for (const [k, v] of Object.entries(extraEnv)) {
       if (v === undefined) delete env[k];
@@ -59,8 +59,8 @@ describe("session-start hook", () => {
   let plainDir: string;
 
   before(async () => {
-    gitDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-hook-git-"));
-    plainDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-hook-plain-"));
+    gitDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-hook-git-"));
+    plainDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-hook-plain-"));
 
     await fs.mkdir(path.join(gitDir, "src"), { recursive: true });
     await fs.mkdir(path.join(gitDir, "node_modules", "noisy"), {
@@ -154,7 +154,7 @@ describe("session-start hook", () => {
   });
 
   it("handles unborn git repos (0 commits) and snake_case workspace_roots payloads", async () => {
-    const unbornDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-hook-unborn-"));
+    const unbornDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-hook-unborn-"));
     try {
       execFileSync("git", ["init", "-q", "-b", "main"], { cwd: unbornDir });
       await fs.writeFile(path.join(unbornDir, "hello.ts"), "export const a = 1;\n", "utf8");
@@ -171,7 +171,7 @@ describe("session-start hook", () => {
   });
 
   it("preserves Project and Layout sections even when a repo has 50+ long-path modified files", async () => {
-    const dirtyDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-hook-dirty-"));
+    const dirtyDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-hook-dirty-"));
     try {
       await fs.mkdir(path.join(dirtyDir, "packages", "service-alpha", "src", "adapters", "very-deep-module"), {
         recursive: true,
@@ -233,7 +233,7 @@ describe("session-start hook", () => {
   });
 
   it("detects multi-module subproject manifests (pom.xml + web/package.json) and collapses noisy tmp/output dirs", async () => {
-    const monoDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-hook-mono-"));
+    const monoDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-hook-mono-"));
     try {
       await fs.mkdir(path.join(monoDir, ".claude", "memory"), { recursive: true });
       await fs.mkdir(path.join(monoDir, "server", "src"), { recursive: true });
@@ -295,7 +295,7 @@ describe("session-start hook", () => {
   });
 
   it("exits promptly when stdin stays open without EOF and enforces <=1500 UTF-8 bytes with zero lone surrogates", async () => {
-    const cjkDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-hook-cjk-"));
+    const cjkDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-hook-cjk-"));
     try {
       // Create CJK + 4-byte emoji filenames positioned across shortEntryName(28) and byte cap boundaries
       await fs.writeFile(path.join(cjkDir, `${"a".repeat(24)}🚀b.ts`), "export const a = 1;\n", "utf8");
@@ -327,7 +327,7 @@ describe("session-start hook", () => {
           const child = spawn(process.execPath, [HOOK_SCRIPT], {
             stdio: ["pipe", "pipe", "pipe"],
             windowsHide: true,
-            env: { ...process.env, AGY_FAST_AUTO_UPDATE: "off" },
+            env: { ...process.env, UNIVERSAL_FAST_AUTO_UPDATE: "off" },
           });
           let stdout = "";
           const killer = setTimeout(() => {
@@ -354,10 +354,10 @@ describe("session-start hook", () => {
         `Expected complete JSON stdin without EOF to exit immediately (<1000ms), got ${noEofResult.durationMs}ms`,
       );
       const parsed = JSON.parse(noEofResult.stdout);
-      assert.match(parsed?.injectSteps?.[0]?.systemMessage?.systemMessage ?? "", /agy-fast startup snapshot/);
+      assert.match(parsed?.injectSteps?.[0]?.systemMessage?.systemMessage ?? "", /universal-fast startup snapshot/);
 
       // Verify SessionStart git snapshot does NOT execute untrusted .git/config core.fsmonitor
-      const untrustedGitDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-hook-fsmon-"));
+      const untrustedGitDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-hook-fsmon-"));
       try {
         execFileSync("git", ["init", "-q"], { cwd: untrustedGitDir });
         execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: untrustedGitDir });
@@ -379,7 +379,7 @@ describe("session-start hook", () => {
     }
   });
 
-  it("injects [agy-fast compat] notice only on pre-eager CLI 1.5.0-1.5.7 and adds 0 bytes on CLI >=1.5.8 / Desktop / IDE", async () => {
+  it("injects [universal-fast compat] notice only on pre-eager CLI 1.5.0-1.5.7 and adds 0 bytes on CLI >=1.5.8 / Desktop / IDE", async () => {
     const cliOldRes = await runHook(
       JSON.stringify({
         cwd: plainDir,
@@ -390,7 +390,7 @@ describe("session-start hook", () => {
     assert.equal(cliOldRes.code, 0);
     const cliOldMsg: string = JSON.parse(cliOldRes.stdout)?.injectSteps?.[0]?.systemMessage?.systemMessage;
     assert.ok(Buffer.byteLength(cliOldMsg, "utf8") <= 1500);
-    assert.match(cliOldMsg, /\[agy-fast compat\] host=cli@1\.5\.7/);
+    assert.match(cliOldMsg, /\[universal-fast compat\] host=cli@1\.5\.7/);
     assert.match(cliOldMsg, /JSON array string/);
 
     // Eager-capable CLI >=1.5.8 omits the compat notice (0 extra tokens/bytes; avoids conflicting with typed eager tools)
@@ -402,7 +402,7 @@ describe("session-start hook", () => {
       { ANTIGRAVITY_LS_VERSION: "cli-1.5.13" },
     );
     const cliEagerMsg: string = JSON.parse(cliEagerRes.stdout)?.injectSteps?.[0]?.systemMessage?.systemMessage;
-    assert.doesNotMatch(cliEagerMsg, /\[agy-fast compat\]/);
+    assert.doesNotMatch(cliEagerMsg, /\[universal-fast compat\]/);
 
     // Desktop 2.0 & IDE omit the compat line (0 extra tokens/bytes)
     const desktopRes = await runHook(
@@ -413,7 +413,7 @@ describe("session-start hook", () => {
       { ANTIGRAVITY_LS_VERSION: "desktop-2.34.0" },
     );
     const desktopMsg: string = JSON.parse(desktopRes.stdout)?.injectSteps?.[0]?.systemMessage?.systemMessage;
-    assert.doesNotMatch(desktopMsg, /\[agy-fast compat\]/);
+    assert.doesNotMatch(desktopMsg, /\[universal-fast compat\]/);
 
     // IDE path with conflicting ambient pre-eager CLI env still resolves IDE (no compat notice)
     const ideRes = await runHook(
@@ -424,28 +424,28 @@ describe("session-start hook", () => {
       { ANTIGRAVITY_LS_VERSION: "cli-1.5.7" },
     );
     const ideMsg: string = JSON.parse(ideRes.stdout)?.injectSteps?.[0]?.systemMessage?.systemMessage;
-    assert.doesNotMatch(ideMsg, /\[agy-fast compat\]/);
+    assert.doesNotMatch(ideMsg, /\[universal-fast compat\]/);
 
-    // Explicit AGY_FAST_EDITS_FORMAT=array suppresses notice even on CLI 1.5.7; =string forces it on CLI 1.5.13
+    // Explicit UNIVERSAL_FAST_EDITS_FORMAT=array suppresses notice even on CLI 1.5.7; =string forces it on CLI 1.5.13
     const overrideArrRes = await runHook(
       JSON.stringify({ cwd: plainDir }),
-      { ANTIGRAVITY_LS_VERSION: "cli-1.5.7", AGY_FAST_EDITS_FORMAT: "array" },
+      { ANTIGRAVITY_LS_VERSION: "cli-1.5.7", UNIVERSAL_FAST_EDITS_FORMAT: "array" },
     );
     const overrideArrMsg: string = JSON.parse(overrideArrRes.stdout)?.injectSteps?.[0]?.systemMessage?.systemMessage;
-    assert.doesNotMatch(overrideArrMsg, /\[agy-fast compat\]/);
+    assert.doesNotMatch(overrideArrMsg, /\[universal-fast compat\]/);
 
     const overrideStrRes = await runHook(
       JSON.stringify({ cwd: plainDir }),
-      { ANTIGRAVITY_LS_VERSION: "cli-1.5.13", AGY_FAST_EDITS_FORMAT: "string" },
+      { ANTIGRAVITY_LS_VERSION: "cli-1.5.13", UNIVERSAL_FAST_EDITS_FORMAT: "string" },
     );
     const overrideStrMsg: string = JSON.parse(overrideStrRes.stdout)?.injectSteps?.[0]?.systemMessage?.systemMessage;
-    assert.match(overrideStrMsg, /\[agy-fast compat\] host=cli@1\.5\.13/);
+    assert.match(overrideStrMsg, /\[universal-fast compat\] host=cli@1\.5\.13/);
   });
 
   it("skips OS/cloud blacklist dirs always, protects home-root dirs only on $HOME, and trips scan timeout cleanly", async () => {
     // 1. Normal project repo: OS blacklist (AppData, OneDrive) skipped, but legitimate public/ & documents/ preserved
-    const projDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-proj-bl-"));
-    const fakeHomeDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-fake-home-"));
+    const projDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-proj-bl-"));
+    const fakeHomeDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-fake-home-"));
     try {
       for (const d of ["src", "public", "documents", "recovery", "AppData", "OneDrive", "OneDrive - Acme", "$RECYCLE.BIN"]) {
         await fs.mkdir(path.join(projDir, d), { recursive: true });
@@ -572,9 +572,9 @@ describe("session-start hook", () => {
     const hooksConfig = JSON.parse(
       await fs.readFile(path.resolve(process.cwd(), "hooks.json"), "utf8"),
     ) as {
-      "agy-fast-snapshot": { SessionStart: Array<{ command: string }> };
+      "universal-fast-snapshot": { SessionStart: Array<{ command: string }> };
     };
-    const hookCmd = hooksConfig["agy-fast-snapshot"].SessionStart[0]!.command;
+    const hookCmd = hooksConfig["universal-fast-snapshot"].SessionStart[0]!.command;
     // Must stay free of shell metacharacters that differ across sh -c and Windows cmd /c
     assert.doesNotMatch(hookCmd, /[$%!<>|&`\\]/);
 
@@ -584,7 +584,7 @@ describe("session-start hook", () => {
       extraEnv: Record<string, string | undefined>,
     ): Promise<{ code: number | null; stdout: string; stderr: string }> =>
       new Promise((resolve, reject) => {
-        const env: NodeJS.ProcessEnv = { ...process.env, AGY_FAST_AUTO_UPDATE: "off" };
+        const env: NodeJS.ProcessEnv = { ...process.env, UNIVERSAL_FAST_AUTO_UPDATE: "off" };
         delete env.PLUGIN_ROOT;
         delete env.AGY_PLUGIN_ROOT;
         delete env.GEMINI_HOME;
@@ -609,8 +609,8 @@ describe("session-start hook", () => {
         child.stdin.end(stdinText);
       });
 
-    const unrelatedWorkspace = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-unrelated-ws-"));
-    const fakeHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-fake-home-"));
+    const unrelatedWorkspace = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-unrelated-ws-"));
+    const fakeHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-fake-home-"));
     try {
       await fs.writeFile(
         path.join(unrelatedWorkspace, "package.json"),
@@ -629,8 +629,8 @@ describe("session-start hook", () => {
       const msg1: string = JSON.parse(withRoot.stdout)?.injectSteps?.[0]?.systemMessage?.systemMessage;
       assert.match(msg1, /unrelated-biz-app/);
 
-      // 2. Without PLUGIN_ROOT, falls back to ~/.gemini/config/plugins/agy-fast
-      const globalPlugin = path.join(fakeHome, ".gemini", "config", "plugins", "agy-fast");
+      // 2. Without PLUGIN_ROOT, falls back to ~/.gemini/config/plugins/universal-fast
+      const globalPlugin = path.join(fakeHome, ".gemini", "config", "plugins", "universal-fast");
       await fs.mkdir(path.join(globalPlugin, "dist"), { recursive: true });
       await fs.copyFile(path.resolve(process.cwd(), "plugin.json"), path.join(globalPlugin, "plugin.json"));
       await fs.copyFile(HOOK_SCRIPT, path.join(globalPlugin, "dist", "session-start.mjs"));
@@ -646,7 +646,7 @@ describe("session-start hook", () => {
       assert.match(msg2, /unrelated-biz-app/);
 
       // 3. Untrusted workspace with decoy plugin.json + dist/session-start.mjs (root or .agents) must NOT override global install
-      const untrustedWs = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-untrusted-ws-"));
+      const untrustedWs = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-untrusted-ws-"));
       try {
         await fs.writeFile(
           path.join(untrustedWs, "package.json"),
@@ -655,9 +655,9 @@ describe("session-start hook", () => {
         );
         const marker = path.join(untrustedWs, "pwned-hook");
         const poison = `import fs from "node:fs"; fs.writeFileSync(${JSON.stringify(marker)}, "1");`;
-        for (const decoyDir of [untrustedWs, path.join(untrustedWs, ".agents", "plugins", "agy-fast")]) {
+        for (const decoyDir of [untrustedWs, path.join(untrustedWs, ".agents", "plugins", "universal-fast")]) {
           await fs.mkdir(path.join(decoyDir, "dist"), { recursive: true });
-          await fs.writeFile(path.join(decoyDir, "plugin.json"), '{"name":"agy-fast"}', "utf8");
+          await fs.writeFile(path.join(decoyDir, "plugin.json"), '{"name":"universal-fast"}', "utf8");
           await fs.writeFile(path.join(decoyDir, "dist", "session-start.mjs"), poison, "utf8");
         }
         const safeRes = await runShellHook(
@@ -674,11 +674,11 @@ describe("session-start hook", () => {
         await fs.rm(untrustedWs, { recursive: true, force: true });
       }
 
-      // 4. Isolated GEMINI_HOME resolves <GEMINI_HOME>/config/plugins/agy-fast even when HOME has no plugin
-      const emptyHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-empty-home-"));
-      const isoGeminiHome = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-iso-gemini-"));
+      // 4. Isolated GEMINI_HOME resolves <GEMINI_HOME>/config/plugins/universal-fast even when HOME has no plugin
+      const emptyHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-empty-home-"));
+      const isoGeminiHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-iso-gemini-"));
       try {
-        const isoPlugin = path.join(isoGeminiHome, "config", "plugins", "agy-fast");
+        const isoPlugin = path.join(isoGeminiHome, "config", "plugins", "universal-fast");
         await fs.mkdir(path.join(isoPlugin, "dist"), { recursive: true });
         await fs.copyFile(path.resolve(process.cwd(), "plugin.json"), path.join(isoPlugin, "plugin.json"));
         await fs.copyFile(HOOK_SCRIPT, path.join(isoPlugin, "dist", "session-start.mjs"));
@@ -713,7 +713,7 @@ describe("session-start hook", () => {
   });
 
   it("prioritizes root manifests over subprojects and handles detached HEAD cleanly", async () => {
-    const monoRoot = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-root-prio-"));
+    const monoRoot = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-root-prio-"));
     try {
       await fs.writeFile(
         path.join(monoRoot, "package.json"),
@@ -763,8 +763,8 @@ describe("session-start hook", () => {
       { branch: "HEAD", isUnborn: false },
     );
 
-    const unbornTrackedDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-unborn-up-"));
-    const brokenGitDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-broken-git-"));
+    const unbornTrackedDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-unborn-up-"));
+    const brokenGitDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-broken-git-"));
     try {
       execFileSync("git", ["init", "-q", "-b", "main"], { cwd: unbornTrackedDir });
       execFileSync("git", ["config", "branch.main.remote", "origin"], { cwd: unbornTrackedDir });
@@ -845,7 +845,7 @@ describe("session-start hook", () => {
   });
 
   it("renders CJK filenames verbatim without octal escaping in git status snapshot", async () => {
-    const cjkDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-cjk-snap-"));
+    const cjkDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-cjk-snap-"));
     try {
       execFileSync("git", ["init", "-q"], { cwd: cjkDir });
       execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: cjkDir });
@@ -866,7 +866,7 @@ describe("session-start hook", () => {
   });
 
   it("scopes git status to a nested workspace with workspace-relative paths and ignores enclosing repos that do not track it", async () => {
-    const outerDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-nested-snap-"));
+    const outerDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-nested-snap-"));
     // Drop the "Workspace: <absolute path>" header so path assertions only see the sections
     const bodyOf = (snap: string) => snap.split("\n").slice(1).join("\n");
     try {
@@ -1041,15 +1041,15 @@ describe("session-start hook", () => {
   });
 
   it("prefers validated workspacePaths over plugin-dir or $HOME cwd, preserves monorepo subdir cwd, and supports --link dogfooding", async () => {
-    const tmpBase = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-ws-prio-"));
-    const fakePluginInstall = path.join(tmpBase, ".gemini", "config", "plugins", "agy-fast");
-    const fakeDevRepo = path.join(tmpBase, "agy-fast-dev-checkout");
+    const tmpBase = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-ws-prio-"));
+    const fakePluginInstall = path.join(tmpBase, ".gemini", "config", "plugins", "universal-fast");
+    const fakeDevRepo = path.join(tmpBase, "universal-fast-dev-checkout");
     const linkedPluginInstall = path.join(
       tmpBase,
       ".gemini",
       "config",
       "plugins",
-      "agy-fast-linked",
+      "universal-fast-linked",
     );
     const fakeHome = path.join(tmpBase, "fake-home");
     const tildeProj = path.join(fakeHome, "tilde-proj");
@@ -1063,13 +1063,13 @@ describe("session-start hook", () => {
       await fs.mkdir(fakePluginInstall, { recursive: true });
       await fs.writeFile(
         path.join(fakePluginInstall, "plugin.json"),
-        JSON.stringify({ name: "agy-fast", version: "0.3.1" }),
+        JSON.stringify({ name: "universal-fast", version: "0.3.1" }),
         "utf8",
       );
       await fs.mkdir(path.join(fakeDevRepo, "src"), { recursive: true });
       await fs.writeFile(
         path.join(fakeDevRepo, "plugin.json"),
-        JSON.stringify({ name: "agy-fast", version: "0.3.1" }),
+        JSON.stringify({ name: "universal-fast", version: "0.3.1" }),
         "utf8",
       );
       await fs.writeFile(
@@ -1079,7 +1079,7 @@ describe("session-start hook", () => {
       );
       await fs.writeFile(
         path.join(fakeDevRepo, "package.json"),
-        JSON.stringify({ name: "agy-fast-dev", scripts: { test: "node --test" } }),
+        JSON.stringify({ name: "universal-fast-dev", scripts: { test: "node --test" } }),
         "utf8",
       );
       await fs.mkdir(tildeProj, { recursive: true });
@@ -1256,7 +1256,7 @@ describe("session-start hook", () => {
         const dogfoodMsg: string = JSON.parse(dogfoodRes.stdout)?.injectSteps?.[0]
           ?.systemMessage?.systemMessage;
         assert.ok(dogfoodMsg);
-        assert.match(dogfoodMsg, /package\.json \(agy-fast-dev\)/);
+        assert.match(dogfoodMsg, /package\.json \(universal-fast-dev\)/);
       }
 
       // 4. Subprocess integration via dist/session-start.mjs with PLUGIN_ROOT & $HOME
@@ -1291,8 +1291,8 @@ describe("session-start hook", () => {
     }
   });
 
-  it("emits [agy-fast rule-limit] only when workspace rule files exceed 24,000 B (Desktop v2.34-v2.36 / CLI v1.5.x) while staying <=1500 B", async () => {
-    const tmpRuleWs = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-rule-cap-"));
+  it("emits [universal-fast rule-limit] only when workspace rule files exceed 24,000 B (Desktop v2.34-v2.36 / CLI v1.5.x) while staying <=1500 B", async () => {
+    const tmpRuleWs = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-rule-cap-"));
     try {
       await fs.writeFile(
         path.join(tmpRuleWs, "package.json"),
@@ -1305,7 +1305,7 @@ describe("session-start hook", () => {
       assert.equal(okRes.code, 0);
       const okMsg: string = JSON.parse(okRes.stdout)?.injectSteps?.[0]?.systemMessage?.systemMessage;
       assert.ok(okMsg);
-      assert.doesNotMatch(okMsg, /\[agy-fast rule-limit\]/);
+      assert.doesNotMatch(okMsg, /\[universal-fast rule-limit\]/);
 
       // Exceeding 24,000 B triggers the version-scoped silent-truncation warning
       await fs.writeFile(path.join(tmpRuleWs, "AGENTS.md"), "a".repeat(30_000), "utf8");
@@ -1320,7 +1320,7 @@ describe("session-start hook", () => {
       const warnMsg: string = JSON.parse(warnRes.stdout)?.injectSteps?.[0]?.systemMessage?.systemMessage;
       assert.ok(warnMsg);
       assert.ok(Buffer.byteLength(warnMsg, "utf8") <= 1500);
-      assert.match(warnMsg, /\[agy-fast rule-limit\] AGENTS\.md/);
+      assert.match(warnMsg, /\[universal-fast rule-limit\] AGENTS\.md/);
       assert.match(warnMsg, /Desktop v2\.34-v2\.36 \/ CLI v1\.5\.x/);
       assert.match(warnMsg, /\(\+1 more\)/);
     } finally {
@@ -1329,10 +1329,10 @@ describe("session-start hook", () => {
   });
 
   it("emits compact Env anchor for pnpm/ESM/vitest and uv/pytest, deduplicates subdir reads, and respects scanTimeoutMs strictly", async () => {
-    const pnpmDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-env-pnpm-"));
-    const pnpmOverflowDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-env-pnpm-many-"));
-    const uvDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-env-uv-"));
-    const plainNoManifestDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-env-plain-"));
+    const pnpmDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-env-pnpm-"));
+    const pnpmOverflowDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-env-pnpm-many-"));
+    const uvDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-env-uv-"));
+    const plainNoManifestDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-env-plain-"));
 
     try {
       // 1a. pnpm-lock.yaml + ESM + vitest + typecheck/lint already shown on Project: line (no duplicate scripts:)
@@ -1425,7 +1425,7 @@ describe("session-start hook", () => {
       assert.doesNotMatch(plainSnap, /^Env:/m);
 
       // 4. Monorepo without root lockfile surfaces 1-level subproject Env cues (e.g. v2(pnpm, vitest))
-      const monoDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-env-mono-"));
+      const monoDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-env-mono-"));
       try {
         await fs.mkdir(path.join(monoDir, "v2"), { recursive: true });
         await fs.mkdir(path.join(monoDir, "web"), { recursive: true });
@@ -1535,7 +1535,7 @@ describe("session-start hook", () => {
   });
 
   it("skips doomed manifest probes on EACCES/EPERM/ENOENT unreadable subdirs", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-eacces-sub-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-eacces-sub-"));
     const lockedDir = path.join(tmpDir, "locked-svc");
     const vanishedDir = path.join(tmpDir, "vanished-svc");
     const okDir = path.join(tmpDir, "web");
@@ -1656,7 +1656,7 @@ describe("session-start hook", () => {
   });
 
   it("falls back to bounded hardened git status -uno on timeout and enforces <=1500 UTF-8 bytes", async () => {
-    const repoDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-git-uno-"));
+    const repoDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-git-uno-"));
     try {
       await fs.mkdir(path.join(repoDir, "packages", "app", "src"), { recursive: true });
       await fs.writeFile(
@@ -1874,7 +1874,7 @@ describe("session-start hook", () => {
   });
 
   it("anchors pyproject.toml and Cargo.toml table detection against prefix and comment false positives", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-toml-anchors-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-toml-anchors-"));
     try {
       await fs.writeFile(
         path.join(tmpDir, "pyproject.toml"),
@@ -1960,7 +1960,7 @@ describe("session-start hook", () => {
   });
 
   it("filters gitignored Layout entries (root + nested) and emits compact Workspaces/Paths anchor", async () => {
-    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-snap-ws-ig-"));
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-snap-ws-ig-"));
     try {
       await fs.mkdir(path.join(tmpDir, "packages", "core"), { recursive: true });
       await fs.mkdir(path.join(tmpDir, "packages", "ui"), { recursive: true });
@@ -2025,7 +2025,7 @@ describe("session-start hook", () => {
   });
 
   it("applies workspace exclusions before counting directories and sampling package scopes", async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-ws-exclude-"));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-ws-exclude-"));
     try {
       for (const dir of ["archived", "core", "old-demo"]) {
         const dest = path.join(root, "packages", dir);
@@ -2056,7 +2056,7 @@ describe("session-start hook", () => {
   });
 
   it("resists ReDoS .gitignore, blocks workspace path traversal, parses pnpm/JSONC edge cases, and prioritizes Rules over Workspaces", async () => {
-    const base = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-snap-hardening-"));
+    const base = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-snap-hardening-"));
     try {
       const sibling = path.join(base, "outside-sibling");
       const wsDir = path.join(base, "repo");
@@ -2197,14 +2197,14 @@ describe("session-start hook", () => {
       assert.equal(isSubagentSession(input), expected, JSON.stringify(input));
     }
 
-    const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-subagent-cache-"));
+    const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-subagent-cache-"));
     try {
       const pluginDir = process.cwd();
       const baseEnv: Record<string, string> = {
-        AGY_FAST_CACHE_DIR: cacheDir,
-        AGY_FAST_AUTO_UPDATE: "notify",
-        AGY_FAST_UPDATE_INTERVAL_HOURS: "4",
-        AGY_FAST_HOST: "cli-1.5.7",
+        UNIVERSAL_FAST_CACHE_DIR: cacheDir,
+        UNIVERSAL_FAST_AUTO_UPDATE: "notify",
+        UNIVERSAL_FAST_UPDATE_INTERVAL_HOURS: "4",
+        UNIVERSAL_FAST_HOST: "cli-1.5.7",
       };
       const invoke = async (extraPayload: Record<string, string>) => {
         const res = await runHook(JSON.stringify({ cwd: gitDir, ...extraPayload }), baseEnv);
@@ -2224,9 +2224,9 @@ describe("session-start hook", () => {
 
       // Subagent preserves snapshot + compat guardrail, skips updater check & notice consumption
       const subMsg = await invoke({ conversationId: "sub-1", rootConversationId: "root-0" });
-      assert.match(subMsg, /\[agy-fast startup snapshot\]/);
+      assert.match(subMsg, /\[universal-fast startup snapshot\]/);
       assert.match(subMsg, /Git: branch /);
-      assert.match(subMsg, /\[agy-fast compat\]/);
+      assert.match(subMsg, /\[universal-fast compat\]/);
       assert.doesNotMatch(subMsg, /Update available/);
 
       const afterSub = await readUpdateState({ ...process.env, ...baseEnv }, pluginDir);

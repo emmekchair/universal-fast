@@ -21,7 +21,7 @@ interface InstallerFixture {
 }
 
 async function withFixture(run: (fixture: InstallerFixture) => Promise<void>): Promise<void> {
-  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-shell-safety-"));
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-shell-safety-"));
   try {
     const project = path.join(tmp, "workspace");
     const binDir = path.join(tmp, "bin");
@@ -42,7 +42,7 @@ async function withFixture(run: (fixture: InstallerFixture) => Promise<void>): P
       HOME: home,
       PATH: `${binDir}${path.delimiter}${process.env.PATH ?? "/usr/bin:/bin"}`,
     };
-    delete env.AGY_FAST_REPO;
+    delete env.UNIVERSAL_FAST_REPO;
     await run({ tmp, project, repo, env });
   } finally {
     await fs.rm(tmp, { recursive: true, force: true });
@@ -51,7 +51,7 @@ async function withFixture(run: (fixture: InstallerFixture) => Promise<void>): P
 
 test("piped install never executes a workspace-local decoy installer", posixOnly, async () => {
   await withFixture(async ({ project, env }) => {
-    await fs.writeFile(path.join(project, "plugin.json"), JSON.stringify({ name: "agy-fast" }));
+    await fs.writeFile(path.join(project, "plugin.json"), JSON.stringify({ name: "universal-fast" }));
     await fs.writeFile(path.join(project, "scripts", "install.mjs"), 'console.log("DECOY_EXECUTED");\n');
     const source = await fs.readFile(INSTALL_SH, "utf8");
     const res = spawnSync("sh", ["-s"], {
@@ -69,7 +69,7 @@ test("piped install never executes a workspace-local decoy installer", posixOnly
 test("explicit local shell install resolves its own directory from another cwd", posixOnly, async () => {
   await withFixture(async ({ project, repo, env }) => {
     await fs.copyFile(INSTALL_SH, path.join(repo, "install.sh"));
-    await fs.writeFile(path.join(repo, "plugin.json"), JSON.stringify({ name: "agy-fast" }));
+    await fs.writeFile(path.join(repo, "plugin.json"), JSON.stringify({ name: "universal-fast" }));
     await fs.writeFile(
       path.join(repo, "scripts", "install.mjs"),
       'console.log("LOCAL_INSTALLER", process.argv.slice(2).join(" "));\n',
@@ -101,7 +101,7 @@ test("explicit local shell install rejects another plugin's manifest", posixOnly
 test("explicit and installed shell invocations forward mcp and mcp-config without injecting install", posixOnly, async () => {
   await withFixture(async ({ project, repo, env }) => {
     await fs.copyFile(INSTALL_SH, path.join(repo, "install.sh"));
-    await fs.writeFile(path.join(repo, "plugin.json"), JSON.stringify({ name: "agy-fast" }));
+    await fs.writeFile(path.join(repo, "plugin.json"), JSON.stringify({ name: "universal-fast" }));
     await fs.writeFile(
       path.join(repo, "scripts", "install.mjs"),
       "console.log(JSON.stringify(process.argv.slice(2)));\n",
@@ -142,7 +142,7 @@ test("explicit and installed shell invocations forward mcp and mcp-config withou
     assert.deepEqual(JSON.parse(flagRes.stdout), ["install", "--project", project]);
 
     // Installed target fallback when piped without a local checkout
-    const installedScripts = path.join(env.HOME!, ".gemini", "config", "plugins", "agy-fast", "scripts");
+    const installedScripts = path.join(env.HOME!, ".gemini", "config", "plugins", "universal-fast", "scripts");
     await fs.mkdir(installedScripts, { recursive: true });
     await fs.writeFile(
       path.join(installedScripts, "install.mjs"),
@@ -268,7 +268,7 @@ test("explicit and installed shell invocations forward mcp and mcp-config withou
   });
 });
 
-test("piped install rejects dash-prefixed AGY_FAST_REPO before invoking git and passes -- to git clone", posixOnly, async () => {
+test("piped install rejects dash-prefixed UNIVERSAL_FAST_REPO before invoking git and passes -- to git clone", posixOnly, async () => {
   await withFixture(async ({ project, env }) => {
     const source = await fs.readFile(INSTALL_SH, "utf8");
     assert.match(source, /git clone --depth 1 -- "\$\{REPO_URL\}" "\$\{TMP_CLONE\}"/);
@@ -276,12 +276,12 @@ test("piped install rejects dash-prefixed AGY_FAST_REPO before invoking git and 
     for (const badRepo of ["--upload-pack=evil", "--version", "-bad"]) {
       const res = spawnSync("sh", ["-s"], {
         cwd: project,
-        env: { ...env, AGY_FAST_REPO: badRepo },
+        env: { ...env, UNIVERSAL_FAST_REPO: badRepo },
         input: source,
         encoding: "utf8",
       });
-      assert.equal(res.status, 1, `Expected exit 1 for AGY_FAST_REPO=${badRepo}`);
-      assert.match(res.stderr, /Invalid AGY_FAST_REPO URL/);
+      assert.equal(res.status, 1, `Expected exit 1 for UNIVERSAL_FAST_REPO=${badRepo}`);
+      assert.match(res.stderr, /Invalid UNIVERSAL_FAST_REPO URL/);
       assert.doesNotMatch(res.stderr, /REMOTE_CLONE_ATTEMPT/);
     }
   });
@@ -290,7 +290,7 @@ test("piped install rejects dash-prefixed AGY_FAST_REPO before invoking git and 
 test("shell installer handles unset or empty HOME safely under set -eu", posixOnly, async () => {
   await withFixture(async ({ tmp, project, repo, env }) => {
     await fs.copyFile(INSTALL_SH, path.join(repo, "install.sh"));
-    await fs.writeFile(path.join(repo, "plugin.json"), JSON.stringify({ name: "agy-fast" }));
+    await fs.writeFile(path.join(repo, "plugin.json"), JSON.stringify({ name: "universal-fast" }));
     await fs.writeFile(
       path.join(repo, "scripts", "install.mjs"),
       "console.log(JSON.stringify(process.argv.slice(2)));\n",
@@ -346,7 +346,7 @@ test("scripts/test.mjs strips Antigravity/plugin host env vars case-insensitivel
     "ANTIGRAVITY_LS_VERSION",
     "ANTIGRAVITY_APP_DATA_DIR",
     "antigravity_host_session",
-    "AGY_FAST_AUTO_UPDATE",
+    "UNIVERSAL_FAST_AUTO_UPDATE",
     "HOME",
     "UserProfile",
     "GIT_CONFIG_GLOBAL",
@@ -421,14 +421,14 @@ test("install.ps1 keeps value-flag parity with install.sh and detects subcommand
 
   await withFixture(async ({ tmp, project, repo, env }) => {
     await fs.copyFile(INSTALL_PS1, path.join(repo, "install.ps1"));
-    await fs.writeFile(path.join(repo, "plugin.json"), JSON.stringify({ name: "agy-fast" }), "utf8");
+    await fs.writeFile(path.join(repo, "plugin.json"), JSON.stringify({ name: "universal-fast" }), "utf8");
     await fs.writeFile(
       path.join(repo, "scripts", "install.mjs"),
       "console.log(JSON.stringify(process.argv.slice(2)));\n",
       "utf8",
     );
 
-    const installedScripts = path.join(env.HOME!, ".gemini", "config", "plugins", "agy-fast", "scripts");
+    const installedScripts = path.join(env.HOME!, ".gemini", "config", "plugins", "universal-fast", "scripts");
     await fs.mkdir(installedScripts, { recursive: true });
     await fs.writeFile(
       path.join(installedScripts, "install.mjs"),

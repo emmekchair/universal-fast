@@ -282,7 +282,7 @@ export function formatRuleLimitNotice(
   const sizeKb = (top.bytes / 1024).toFixed(1);
   const truncKb = (top.truncatedBytes / 1024).toFixed(1);
   const extra = oversized.length > 1 ? ` (+${oversized.length - 1} more)` : "";
-  return `[agy-fast rule-limit] ${top.relPath} is ${sizeKb}KB (>${limitBytes}B cap on Antigravity Desktop v2.34-v2.36 / CLI v1.5.x; tail ~${truncKb}KB silently truncated${extra} — read tail via read_file if needed & advise splitting).`;
+  return `[universal-fast rule-limit] ${top.relPath} is ${sizeKb}KB (>${limitBytes}B cap on Antigravity Desktop v2.34-v2.36 / CLI v1.5.x; tail ~${truncKb}KB silently truncated${extra} — read tail via read_file if needed & advise splitting).`;
 }
 
 export interface SnapshotOptions {
@@ -2099,7 +2099,7 @@ export async function buildWorkspaceSnapshot(
   const { treeSummary, rulesSummary } = treeAndRules;
   const { projectSummary, envSummary, workspacesSummary } = projectAndEnv;
 
-  const header = `[agy-fast startup snapshot] Workspace: ${workspaceDir}`;
+  const header = `[universal-fast startup snapshot] Workspace: ${workspaceDir}`;
   const sections = [
     header,
     gitSummary,

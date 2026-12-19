@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// agy-fast MCP Stdio Server (bundled zero-dependency ESM)
+// universal-fast MCP Stdio Server (bundled zero-dependency ESM)
 
 
 // src/cli-runner.ts
@@ -4570,7 +4570,7 @@ async function runPowerShellScript(psExecutable, extraFlags, fullScript, useEnco
   const startMs = Date.now();
   const tmpPs1 = path4.join(
     os2.tmpdir(),
-    `agy-fast-ps-${process.pid}-${Date.now()}-${tempScriptSeq++}.ps1`
+    `universal-fast-ps-${process.pid}-${Date.now()}-${tempScriptSeq++}.ps1`
   );
   try {
     try {
@@ -4618,7 +4618,7 @@ async function runWindowsMultilineCmdBatch(command, options, writeScriptFile = d
   const startMs = Date.now();
   const tmpCmd = path4.join(
     os2.tmpdir(),
-    `agy-fast-cmd-${process.pid}-${Date.now()}-${tempScriptSeq++}.cmd`
+    `universal-fast-cmd-${process.pid}-${Date.now()}-${tempScriptSeq++}.cmd`
   );
   const cmdExe = process.env.ComSpec || getWindowsSystem32Binary("cmd.exe").bin;
   try {
@@ -4993,8 +4993,8 @@ function getBundledRipgrepCandidates(platform = process.platform, env = process.
     )
   ];
   const appRoots = [];
-  if (env.AGY_FAST_IDE_ROOT?.trim()) {
-    appRoots.push(env.AGY_FAST_IDE_ROOT.trim());
+  if (env.UNIVERSAL_FAST_IDE_ROOT?.trim()) {
+    appRoots.push(env.UNIVERSAL_FAST_IDE_ROOT.trim());
   }
   if (platform === "darwin") {
     const roots = ["/Applications", ...homeDir ? [pathMod.join(homeDir, "Applications")] : []];
@@ -5042,11 +5042,11 @@ function getBundledRipgrepCandidates(platform = process.platform, env = process.
   return out;
 }
 function resolveBundledRipgrepBinary(env = process.env, platform = process.platform) {
-  const explicitRg = env.AGY_FAST_RG_PATH?.trim();
+  const explicitRg = env.UNIVERSAL_FAST_RG_PATH?.trim();
   if (explicitRg) {
     return isExecutableFileSync(explicitRg, platform) ? path4.resolve(explicitRg) : null;
   }
-  if (env.AGY_FAST_DISABLE_BUNDLED_RG === "1") return null;
+  if (env.UNIVERSAL_FAST_DISABLE_BUNDLED_RG === "1") return null;
   const homeDir = getHomeDirSafe(env, platform);
   for (const cand of getBundledRipgrepCandidates(platform, env, homeDir)) {
     if (isExecutableFileSync(cand, platform)) {
@@ -5154,15 +5154,15 @@ function resolveRipgrepBinary(env = process.env, platform = process.platform) {
     env.LOCALAPPDATA ?? "",
     env.ProgramFiles ?? "",
     env["ProgramFiles(x86)"] ?? "",
-    env.AGY_FAST_RG_PATH ?? "",
-    env.AGY_FAST_IDE_ROOT ?? "",
-    env.AGY_FAST_DISABLE_BUNDLED_RG ?? ""
+    env.UNIVERSAL_FAST_RG_PATH ?? "",
+    env.UNIVERSAL_FAST_IDE_ROOT ?? "",
+    env.UNIVERSAL_FAST_DISABLE_BUNDLED_RG ?? ""
   ].join("|");
   if (cachedRgBinaryKey === cacheKey) {
     return cachedRgBinaryValue;
   }
   let resolved = null;
-  const explicitRg = env.AGY_FAST_RG_PATH?.trim();
+  const explicitRg = env.UNIVERSAL_FAST_RG_PATH?.trim();
   if (explicitRg) {
     resolved = isExecutableFileSync(explicitRg, platform) ? path4.resolve(explicitRg) : null;
   } else if (rawPath.trim() === "") {
@@ -6747,7 +6747,7 @@ function getEnvValue(env, key, platform = process.platform) {
   return void 0;
 }
 function isSpillEnabled(env = process.env, platform = process.platform) {
-  const raw = getEnvValue(env, "AGY_FAST_SPILL", platform)?.trim().toLowerCase();
+  const raw = getEnvValue(env, "UNIVERSAL_FAST_SPILL", platform)?.trim().toLowerCase();
   if (raw) return !DISABLED_VALUES.has(raw);
   return readSpillConfigEnabled(env, platform);
 }
@@ -6780,12 +6780,12 @@ function resolveDefaultSpillPaths(env = process.env, platform = process.platform
   if (!home || hasUnsafeControlChars(home)) return null;
   const base = path7.join(path7.resolve(home), ".gemini");
   const cacheParent = path7.join(base, "cache");
-  const cacheDir = path7.join(cacheParent, "agy-fast");
+  const cacheDir = path7.join(cacheParent, "universal-fast");
   const spillDir = path7.join(cacheDir, "spills");
   return { cacheDir, spillDir, strictDirs: [cacheParent, cacheDir, spillDir] };
 }
 function resolveSpillPaths(env = process.env, platform = process.platform) {
-  const customCache = getEnvValue(env, "AGY_FAST_CACHE_DIR", platform)?.trim();
+  const customCache = getEnvValue(env, "UNIVERSAL_FAST_CACHE_DIR", platform)?.trim();
   if (customCache) {
     if (hasUnsafeControlChars(customCache)) return null;
     const cacheDir = path7.resolve(customCache);
@@ -6797,7 +6797,7 @@ function resolveSpillPaths(env = process.env, platform = process.platform) {
     if (hasUnsafeControlChars(geminiHome)) return null;
     const base = path7.resolve(geminiHome);
     const cacheParent = path7.join(base, "cache");
-    const cacheDir = path7.join(cacheParent, "agy-fast");
+    const cacheDir = path7.join(cacheParent, "universal-fast");
     const spillDir = path7.join(cacheDir, "spills");
     return { cacheDir, spillDir, strictDirs: [base, cacheParent, cacheDir, spillDir] };
   }
@@ -6922,7 +6922,7 @@ function readSpillConfigEnabled(env, platform) {
     platform
   );
   if (primaryFlag !== null) return primaryFlag;
-  const hasCustomCache = Boolean(getEnvValue(env, "AGY_FAST_CACHE_DIR", platform)?.trim());
+  const hasCustomCache = Boolean(getEnvValue(env, "UNIVERSAL_FAST_CACHE_DIR", platform)?.trim());
   const hasGeminiHome = Boolean(getEnvValue(env, "GEMINI_HOME", platform)?.trim());
   if (!hasCustomCache && hasGeminiHome) {
     const canonicalPaths = resolveDefaultSpillPaths(env, platform);
@@ -8035,13 +8035,13 @@ function isOutsideCwdWriteAllowed(env = process.env) {
   let raw;
   if (process.platform === "win32") {
     for (const [key, value] of Object.entries(env)) {
-      if (key.toUpperCase() === "AGY_FAST_ALLOW_OUTSIDE_CWD") {
+      if (key.toUpperCase() === "UNIVERSAL_FAST_ALLOW_OUTSIDE_CWD") {
         raw = value;
         break;
       }
     }
   } else {
-    raw = env.AGY_FAST_ALLOW_OUTSIDE_CWD;
+    raw = env.UNIVERSAL_FAST_ALLOW_OUTSIDE_CWD;
   }
   const norm = (raw ?? "").trim().toLowerCase();
   return norm === "1" || norm === "true" || norm === "yes" || norm === "on";
@@ -8989,7 +8989,7 @@ async function runApplyEdits(input) {
     if (!allowOutsideCwd && (!isPathWithinDir(resolvedVerifyCwd, baseCwd) || !isPathWithinDir(canonicalVerifyCwd, canonicalBaseCwd))) {
       return {
         text: `Validation failed (0 files modified):
-- 'verify.cwd' escapes workspace cwd (${baseCwd}): ${validatedVerify.cwd}. Pass the target project's 'cwd' explicitly, or set AGY_FAST_ALLOW_OUTSIDE_CWD=1 if cross-workspace execution is intentional.`,
+- 'verify.cwd' escapes workspace cwd (${baseCwd}): ${validatedVerify.cwd}. Pass the target project's 'cwd' explicitly, or set UNIVERSAL_FAST_ALLOW_OUTSIDE_CWD=1 if cross-workspace execution is intentional.`,
         isError: true
       };
     }
@@ -9034,7 +9034,7 @@ async function runApplyEdits(input) {
     }
     if (!allowOutsideCwd && (!isPathWithinDir(absPath, baseCwd) || !isPathWithinDir(writeTargetPath, canonicalBaseCwd))) {
       errors.push(
-        `${relPath}: refusing to write outside workspace cwd (${baseCwd}). Pass the target project's 'cwd' explicitly, or set AGY_FAST_ALLOW_OUTSIDE_CWD=1 if cross-workspace writes are intentional`
+        `${relPath}: refusing to write outside workspace cwd (${baseCwd}). Pass the target project's 'cwd' explicitly, or set UNIVERSAL_FAST_ALLOW_OUTSIDE_CWD=1 if cross-workspace writes are intentional`
       );
       continue;
     }
@@ -20143,7 +20143,7 @@ async function runBatchSearch(input, options = {}) {
   const needsTextSearch = queries.some(
     (q) => q.type === "text" || q.type === "regex" || q.type === "symbol" || q.type === "related"
   );
-  const engineMode = parseSearchEngineMode(process.env.AGY_FAST_SEARCH_ENGINE);
+  const engineMode = parseSearchEngineMode(process.env.UNIVERSAL_FAST_SEARCH_ENGINE);
   const useRg = engineMode !== "node" && needsTextSearch && !options.forceNodeFallback && await isRipgrepAvailable();
   const callTimeoutMs = options.callTimeoutMs !== void 0 && Number.isFinite(options.callTimeoutMs) && options.callTimeoutMs > 0 ? Math.max(1, Math.trunc(options.callTimeoutMs)) : DEFAULT_BATCH_SEARCH_CALL_TIMEOUT_MS;
   const walkTimeoutMs = options.walkTimeoutMs !== void 0 && Number.isFinite(options.walkTimeoutMs) && options.walkTimeoutMs > 0 ? Math.max(1, Math.trunc(options.walkTimeoutMs)) : DEFAULT_WALK_TIMEOUT_MS;
@@ -22509,7 +22509,7 @@ function resolveCliToolAlias(name) {
 }
 function formatCliUsage() {
   return [
-    "agy-fast direct CLI mode (for Swarm workers, scripts, and non-MCP environments)",
+    "universal-fast direct CLI mode (for Swarm workers, scripts, and non-MCP environments)",
     "",
     "Usage:",
     "  node <plugin>/dist/mcp-server.mjs --cli <command> [options] [args...]",
@@ -23268,7 +23268,7 @@ function parseToolFlags(tool, rawArgs) {
   }
   return opts;
 }
-async function runAgyFastCli(argv, io = {}) {
+async function runUniversalFastCli(argv, io = {}) {
   const stdin = io.stdin ?? process.stdin;
   const stdout = io.stdout ?? process.stdout;
   const stderr = io.stderr ?? process.stderr;
@@ -23572,7 +23572,7 @@ async function runAgyFastCli(argv, io = {}) {
 `);
   return shouldCliExitNonZero(tool, result) ? 1 : 0;
 }
-var GIT_QUERY_ERROR_LINE_RE = /^## Query \d+ \[git\] [^\n]*\nERROR: (?:Path does not exist:|Query 'pattern' must be |multiline must be |enclosing must be |Invalid |Unsupported |Unterminated quote in git query|Empty git query\.|Git (?:query must start with |subcommand ')|Shell operator '|Flag '|Expected commit ref |Positional (?:branch|tag) argument|Mutating |Remote target '|git (?:query timed out|execution error:|exited with code )|fatal:|error:|usage: git |致命错误：|错误：|用法：git )/;
+var GIT_QUERY_ERROR_LINE_RE = /^## Query \d+ \[git\] [^\n]*\nERROR: (?:Path does not exist:|Query 'pattern' must be |multiline must be |enclosing must be |Invalid |Unsupported |Unterminated quote in git query|Empty git query\.|Git (?:query must start with |subcommand ')|Shell operator '|Flag '|Expected commit ref |Positional (?:branch|tag) argument|Mutating |Remote target '|git (?:query timed out|execution error:|exited with code )|fatal:|error:|usage: git |uso: git |致命错误：|错误：|用法：git )/;
 var SLICE_VALID_BLOCK_RE = /\n--- L\d+-L\d+ \((?:of \d+|out of bounds; file has \d+ lines)\) ---/;
 var SYMBOLS_VALID_BLOCK_RE = /\n--- \[[^\]]+\] [^\n]+ L\d+-L\d+ \(of \d+\) ---/;
 function isOutlineOrSliceErrorSection(sec) {
@@ -23729,7 +23729,7 @@ var McpStdioServer = class {
     }
     this.rootsRequestCount += 1;
     const seq = this.rootsRequestCount;
-    const id = `agy-fast-roots-${seq}`;
+    const id = `universal-fast-roots-${seq}`;
     const timer = setTimeout(() => {
       if (this.pendingRoots.delete(id)) {
         this.pruneKnownRootsIds();
@@ -24701,10 +24701,10 @@ var HOST_COMPAT_RULES = [
     surface: "cli",
     minVersion: "1.5.0",
     // Antigravity CLI >= 1.5.8 supports `"eager": true` in mcp_config.json,
-    // which registers typed native mcp_agy-fast_fast_* tools and bypasses
+    // which registers typed native mcp_universal-fast_fast_* tools and bypasses
     // lazy call_mcp_tool altogether (keeping token-saving native array edits).
     // Pre-eager CLI 1.5.0-1.5.7 keeps the JSON-string workaround automatically;
-    // any lazy/custom setup can still opt in via AGY_FAST_EDITS_FORMAT=string.
+    // any lazy/custom setup can still opt in via UNIVERSAL_FAST_EDITS_FORMAT=string.
     maxVersionExclusive: "1.5.8",
     editsFormat: "string",
     reason: "Pre-eager Antigravity CLI 1.5.0-1.5.7 loads tools lazily via call_mcp_tool where long native edits arrays can drop to []; JSON array string avoids payload loss"
@@ -24788,7 +24788,7 @@ function isExplicitThirdPartyClient(rawName) {
   return EXPLICIT_THIRD_PARTY_CLIENT_RE.test(rawName.trim());
 }
 function shouldAlwaysLoadTools(clientName, env = process.env) {
-  const flag = env.AGY_FAST_ALWAYS_LOAD?.trim().toLowerCase();
+  const flag = env.UNIVERSAL_FAST_ALWAYS_LOAD?.trim().toLowerCase();
   if (flag === "0" || flag === "false" || flag === "off" || flag === "no") return false;
   if (flag === "1" || flag === "true" || flag === "on" || flag === "yes") return true;
   return typeof clientName === "string" && /^claude[-_\s]?code$/i.test(clientName.trim());
@@ -24796,7 +24796,7 @@ function shouldAlwaysLoadTools(clientName, env = process.env) {
 function parseSurfaceFromClientName(rawName) {
   if (typeof rawName !== "string") return null;
   const s = rawName.trim().toLowerCase();
-  if (!s || s.startsWith("agy-fast")) return null;
+  if (!s || s.startsWith("universal-fast")) return null;
   if (/^(?:google[-_\s]?)?antigravity[-_\s]?cli$/.test(s) || /^agy(?:[-_\s]?cli)?$/.test(s)) {
     return "cli";
   }
@@ -24854,7 +24854,7 @@ function detectHostIdentity(signals = {}) {
   const rawClientName = typeof signals.clientInfo?.name === "string" && signals.clientInfo.name.trim() ? signals.clientInfo.name.trim() : void 0;
   const rawClientVersion = typeof signals.clientInfo?.version === "string" && signals.clientInfo.version.trim() ? signals.clientInfo.version.trim() : void 0;
   const modelName = typeof signals.modelName === "string" && signals.modelName.trim() ? signals.modelName.trim() : void 0;
-  const override = parseHostOverride(env.AGY_FAST_HOST);
+  const override = parseHostOverride(env.UNIVERSAL_FAST_HOST);
   if (override) {
     return {
       surface: override.surface,
@@ -24940,7 +24940,7 @@ function resolveHostCompat(signals = {}, rules = HOST_COMPAT_RULES) {
     if (rule.inlineMaxBytes !== void 0) inlineMaxBytes = rule.inlineMaxBytes;
     if (rule.reason) reasons.push(rule.reason);
   }
-  const envMode = parseEditsFormatMode(env.AGY_FAST_EDITS_FORMAT);
+  const envMode = parseEditsFormatMode(env.UNIVERSAL_FAST_EDITS_FORMAT);
   const cfgMode = parseEditsFormatMode(signals.configEditsFormat);
   let editsFormat = "array";
   let editsFormatSource = "token-saving-default";
@@ -24948,11 +24948,11 @@ function resolveHostCompat(signals = {}, rules = HOST_COMPAT_RULES) {
   if (envMode === "array" || envMode === "string") {
     editsFormat = envMode;
     editsFormatSource = "env-override";
-    reason = `Forced by AGY_FAST_EDITS_FORMAT=${envMode}`;
+    reason = `Forced by UNIVERSAL_FAST_EDITS_FORMAT=${envMode}`;
   } else if (envMode !== "auto" && (cfgMode === "array" || cfgMode === "string")) {
     editsFormat = cfgMode;
     editsFormatSource = "config-override";
-    reason = `Configured in agy-fast config.json (editsFormat=${cfgMode})`;
+    reason = `Configured in universal-fast config.json (editsFormat=${cfgMode})`;
   } else if (ruleEditsFormat !== void 0) {
     editsFormat = ruleEditsFormat;
     editsFormatSource = "compat-rule";
@@ -24968,9 +24968,9 @@ function resolveHostCompat(signals = {}, rules = HOST_COMPAT_RULES) {
   };
 }
 function getConfigPath(env = process.env) {
-  const custom = env.AGY_FAST_CACHE_DIR?.trim();
+  const custom = env.UNIVERSAL_FAST_CACHE_DIR?.trim();
   const home = process.platform === "win32" ? env.USERPROFILE || env.HOME || os5.homedir() : env.HOME || env.USERPROFILE || os5.homedir();
-  const cacheDir = custom ? path16.resolve(custom) : path16.join(home, ".gemini", "cache", "agy-fast");
+  const cacheDir = custom ? path16.resolve(custom) : path16.join(home, ".gemini", "cache", "universal-fast");
   return path16.join(cacheDir, "config.json");
 }
 function readSavedEditsFormatSync(env = process.env) {
@@ -25128,10 +25128,10 @@ function parseMcpServerCliArgs(argv, env = process.env) {
     };
   }
   if (tools === void 0) {
-    const envTools = env.AGY_FAST_TOOLS?.trim();
+    const envTools = env.UNIVERSAL_FAST_TOOLS?.trim();
     if (envTools) {
       try {
-        tools = parseToolFilter(envTools, "AGY_FAST_TOOLS");
+        tools = parseToolFilter(envTools, "UNIVERSAL_FAST_TOOLS");
       } catch (err) {
         return {
           ok: false,
@@ -25159,19 +25159,19 @@ function parseServerCliArgs(argv, env = process.env) {
 function printMcpServerHelp() {
   process.stdout.write(
     [
-      "agy-fast MCP stdio server",
+      "universal-fast MCP stdio server",
       "",
       "Usage:",
-      "  agy-fast-mcp [--tools <tool1,tool2,...>] [--schema-compat <standard|minimal>]",
-      "  agy-fast mcp [--tools <tool1,tool2,...>] [--schema-compat <standard|minimal>]",
-      "  agy-fast-mcp --cli <search|outline|slice|edit|check> [args...]",
+      "  universal-fast-mcp [--tools <tool1,tool2,...>] [--schema-compat <standard|minimal>]",
+      "  universal-fast mcp [--tools <tool1,tool2,...>] [--schema-compat <standard|minimal>]",
+      "  universal-fast-mcp --cli <search|outline|slice|edit|check> [args...]",
       "",
       "Options:",
       "  --tools <list>",
       "      Comma-separated subset of MCP tools to expose",
-      `      (valid: ${ALL_MCP_TOOLS.join(", ")}; env: AGY_FAST_TOOLS).`,
+      `      (valid: ${ALL_MCP_TOOLS.join(", ")}; env: UNIVERSAL_FAST_TOOLS).`,
       "  --schema-compat <standard|minimal>",
-      "      Schema keyword profile for tools/list (env: AGY_FAST_SCHEMA_COMPAT).",
+      "      Schema keyword profile for tools/list (env: UNIVERSAL_FAST_SCHEMA_COMPAT).",
       "      'minimal' strips numeric/array range keywords (minimum/maximum/minItems/maxItems)",
       "      for strict JSON Schema subset hosts while keeping all runtime checks intact.",
       "  -h, --help",
@@ -25244,14 +25244,14 @@ function buildApplyEditsToolDefinition(compat) {
     }
   };
 }
-function createAgyFastServer(options = {}) {
+function createUniversalFastServer(options = {}) {
   const env = options.env ?? process.env;
   const getProcessCwd = options.processCwd ?? (() => process.cwd());
   const scriptPluginRoot = options.pluginRoot ?? DEFAULT_PLUGIN_ROOT;
   const savedEditsFormat = options.configEditsFormat ?? readSavedEditsFormatSync(env);
   const selectedTools = options.tools !== void 0 ? normalizeProvidedTools(options.tools) : void 0;
   const shouldRegister = (name) => !selectedTools || selectedTools.has(name);
-  const schemaCompat = options.schemaCompat ?? parseSchemaCompatMode(env.AGY_FAST_SCHEMA_COMPAT) ?? "standard";
+  const schemaCompat = options.schemaCompat ?? parseSchemaCompatMode(env.UNIVERSAL_FAST_SCHEMA_COMPAT) ?? "standard";
   const applySchemaCompat = (def) => schemaCompat === "minimal" ? { ...def, inputSchema: sanitizeSchemaToMinimalSubset(def.inputSchema) } : def;
   let hostCompat = resolveHostCompat({
     env,
@@ -25350,7 +25350,7 @@ function createAgyFastServer(options = {}) {
   };
   let alwaysLoadTools = shouldAlwaysLoadTools(void 0, env);
   const server = new McpStdioServer({
-    name: "agy-fast",
+    name: "universal-fast",
     version: SERVER_VERSION,
     toolDefinitionMeta: () => alwaysLoadTools ? { "anthropic/alwaysLoad": true } : void 0,
     onInitialize: ({ clientInfo }) => {
@@ -25573,7 +25573,7 @@ function createAgyFastServer(options = {}) {
 // src/mcp-server.ts
 function main() {
   if (process.argv[2] === "--cli") {
-    void runAgyFastCli(process.argv.slice(3)).then((code) => {
+    void runUniversalFastCli(process.argv.slice(3)).then((code) => {
       process.exitCode = code;
     }).catch((err) => {
       process.stderr.write(
@@ -25595,7 +25595,7 @@ function main() {
     printMcpServerHelp();
     return;
   }
-  const server = createAgyFastServer({
+  const server = createUniversalFastServer({
     schemaCompat: cliParsed.schemaCompat,
     tools: cliParsed.tools
   });
@@ -25637,7 +25637,7 @@ function main() {
 main();
 export {
   ALL_MCP_TOOLS,
-  createAgyFastServer,
+  createUniversalFastServer,
   parseMcpServerCliArgs,
   parseSchemaCompatMode,
   parseServerCliArgs,

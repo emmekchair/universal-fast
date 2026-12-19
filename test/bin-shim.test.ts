@@ -108,9 +108,9 @@ function makeIsolatedEnv(
   };
   delete env.GEMINI_HOME;
   delete env.ANTIGRAVITY_APP_DATA_DIR;
-  delete env.AGY_FAST_TOOLS;
-  delete env.AGY_FAST_REPO;
-  delete env.AGY_FAST_CACHE_DIR;
+  delete env.UNIVERSAL_FAST_TOOLS;
+  delete env.UNIVERSAL_FAST_REPO;
+  delete env.UNIVERSAL_FAST_CACHE_DIR;
   if (IS_WIN) {
     delete env.Path;
     const drive = path.parse(homeDir).root.replace(/[\\/]+$/, "");
@@ -226,7 +226,7 @@ describe("installer --bin-shim", () => {
   let repoVersion: string;
 
   before(async () => {
-    tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-bin-shim-"));
+    tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-bin-shim-"));
     helpers = (await import(pathToFileURL(INSTALL_SCRIPT).href)) as ShimHelpers;
     const manifest = JSON.parse(
       await fs.readFile(path.resolve(process.cwd(), "plugin.json"), "utf8"),
@@ -238,7 +238,7 @@ describe("installer --bin-shim", () => {
     await fs.rm(tmpRoot, { recursive: true, force: true });
   });
 
-  it("installs shims into ~/.local/bin when on PATH and executes agy-fast & agy-fast-mcp cleanly", async () => {
+  it("installs shims into ~/.local/bin when on PATH and executes universal-fast & universal-fast-mcp cleanly", async () => {
     const home = path.join(tmpRoot, "case-default-home");
     const localBin = path.join(home, ".local", "bin");
     const pluginDir = path.join(tmpRoot, "case-default-plugin");
@@ -251,22 +251,22 @@ describe("installer --bin-shim", () => {
       { env, encoding: "utf8" },
     );
 
-    assert.match(out, /Installed bin shim\(s\) in .*\.local[\\/]+bin: agy-fast(?:\.cmd)?, agy-fast-mcp(?:\.cmd)?/);
+    assert.match(out, /Installed bin shim\(s\) in .*\.local[\\/]+bin: universal-fast(?:\.cmd)?, universal-fast-mcp(?:\.cmd)?/);
     assert.match(
       out,
-      /Bin shims\s+: OK \(agy-fast(?:\.cmd)?, agy-fast-mcp(?:\.cmd)?(?:, agy-fast\.ps1, agy-fast-mcp\.ps1)? in /,
+      /Bin shims\s+: OK \(universal-fast(?:\.cmd)?, universal-fast-mcp(?:\.cmd)?(?:, universal-fast\.ps1, universal-fast-mcp\.ps1)? in /,
     );
 
-    const cliShim = path.join(localBin, shimFileName("agy-fast"));
-    const mcpShim = path.join(localBin, shimFileName("agy-fast-mcp"));
+    const cliShim = path.join(localBin, shimFileName("universal-fast"));
+    const mcpShim = path.join(localBin, shimFileName("universal-fast-mcp"));
 
     if (IS_WIN) {
       const cliBody = await fs.readFile(cliShim, "utf8");
       const mcpBody = await fs.readFile(mcpShim, "utf8");
-      assert.match(cliBody, /@rem agy-fast-bin-shim/);
+      assert.match(cliBody, /@rem universal-fast-bin-shim/);
       assert.match(cliBody, /@setlocal DisableDelayedExpansion/);
       assert.doesNotMatch(cliBody, /@?endlocal/i);
-      assert.match(mcpBody, /@rem agy-fast-bin-shim/);
+      assert.match(mcpBody, /@rem universal-fast-bin-shim/);
       assert.match(mcpBody, /@setlocal DisableDelayedExpansion/);
       assert.doesNotMatch(mcpBody, /@?endlocal/i);
       assert.equal(
@@ -280,8 +280,8 @@ describe("installer --bin-shim", () => {
     } else {
       const cliStat = await fs.lstat(cliShim);
       const mcpStat = await fs.lstat(mcpShim);
-      assert.ok(cliStat.isSymbolicLink(), "agy-fast shim should be a symlink on POSIX");
-      assert.ok(mcpStat.isSymbolicLink(), "agy-fast-mcp shim should be a symlink on POSIX");
+      assert.ok(cliStat.isSymbolicLink(), "universal-fast shim should be a symlink on POSIX");
+      assert.ok(mcpStat.isSymbolicLink(), "universal-fast-mcp shim should be a symlink on POSIX");
       assert.equal(
         await fs.realpath(cliShim),
         await fs.realpath(path.join(pluginDir, "scripts", "install.mjs")),
@@ -294,18 +294,18 @@ describe("installer --bin-shim", () => {
       assert.notEqual((await fs.stat(mcpShim)).mode & 0o111, 0);
     }
 
-    const helpRes = runShimCommand("agy-fast", ["--help"], env);
+    const helpRes = runShimCommand("universal-fast", ["--help"], env);
     assert.equal(helpRes.status, 0, helpRes.stderr);
-    assert.match(helpRes.stdout, /agy-fast installer/);
+    assert.match(helpRes.stdout, /universal-fast installer/);
     assert.match(helpRes.stdout, /--bin-shim/);
 
-    const mcpHelpRes = runShimCommand("agy-fast-mcp", ["--cli", "--help"], env);
+    const mcpHelpRes = runShimCommand("universal-fast-mcp", ["--cli", "--help"], env);
     assert.equal(mcpHelpRes.status, 0, mcpHelpRes.stderr);
-    assert.match(mcpHelpRes.stdout, /agy-fast direct CLI mode/);
+    assert.match(mcpHelpRes.stdout, /universal-fast direct CLI mode/);
 
-    const forwardedMcpHelp = runShimCommand("agy-fast", ["mcp", "--cli", "--help"], env);
+    const forwardedMcpHelp = runShimCommand("universal-fast", ["mcp", "--cli", "--help"], env);
     assert.equal(forwardedMcpHelp.status, 0, forwardedMcpHelp.stderr);
-    assert.match(forwardedMcpHelp.stdout, /agy-fast direct CLI mode/);
+    assert.match(forwardedMcpHelp.stdout, /universal-fast direct CLI mode/);
   });
 
   it("includes ~/bin as a default user PATH bin directory alongside ~/.local/bin", async () => {
@@ -320,21 +320,21 @@ describe("installer --bin-shim", () => {
       [INSTALL_SCRIPT, "install", "--target", pluginDir, "--bin-shim", "--no-enable"],
       { env, encoding: "utf8" },
     );
-    assert.match(installOut, /Installed bin shim\(s\) in .*[\\/]bin: agy-fast(?:\.cmd)?, agy-fast-mcp(?:\.cmd)?/);
+    assert.match(installOut, /Installed bin shim\(s\) in .*[\\/]bin: universal-fast(?:\.cmd)?, universal-fast-mcp(?:\.cmd)?/);
     assert.match(installOut, /Bin shims\s+: OK /);
 
-    const cliShim = path.join(homeBin, shimFileName("agy-fast"));
+    const cliShim = path.join(homeBin, shimFileName("universal-fast"));
     assert.ok(await fs.lstat(cliShim));
 
-    const helpRes = runShimCommand("agy-fast", ["--help"], env);
+    const helpRes = runShimCommand("universal-fast", ["--help"], env);
     assert.equal(helpRes.status, 0, helpRes.stderr);
-    assert.match(helpRes.stdout, /agy-fast installer/);
+    assert.match(helpRes.stdout, /universal-fast installer/);
 
     const docRes = runInstaller(["doctor", "--target", pluginDir], env);
     assert.equal(docRes.status, 0, docRes.stderr);
     assert.match(
       docRes.stdout,
-      /Bin shims\s+: OK \(agy-fast(?:\.cmd)?, agy-fast-mcp(?:\.cmd)?(?:, agy-fast\.ps1, agy-fast-mcp\.ps1)? in /,
+      /Bin shims\s+: OK \(universal-fast(?:\.cmd)?, universal-fast-mcp(?:\.cmd)?(?:, universal-fast\.ps1, universal-fast-mcp\.ps1)? in /,
     );
 
     const rmOut = execFileSync(
@@ -400,8 +400,8 @@ describe("installer --bin-shim", () => {
       ],
       { env, encoding: "utf8" },
     );
-    const cliShim = path.join(customBin, shimFileName("agy-fast"));
-    const mcpShim = path.join(customBin, shimFileName("agy-fast-mcp"));
+    const cliShim = path.join(customBin, shimFileName("universal-fast"));
+    const mcpShim = path.join(customBin, shimFileName("universal-fast-mcp"));
     if (!IS_WIN) {
       assert.equal(
         await fs.realpath(cliShim),
@@ -417,11 +417,11 @@ describe("installer --bin-shim", () => {
 
     const res = runShimCommand(cliShim, ["--help"], env);
     assert.equal(res.status, 0, res.stderr);
-    assert.match(res.stdout, /agy-fast installer/);
+    assert.match(res.stdout, /universal-fast installer/);
 
     const mcpRes = runShimCommand(mcpShim, ["--cli", "--help"], env);
     assert.equal(mcpRes.status, 0, mcpRes.stderr);
-    assert.match(mcpRes.stdout, /agy-fast direct CLI mode/);
+    assert.match(mcpRes.stdout, /universal-fast direct CLI mode/);
   });
 
   it("prints a non-fatal actionable hint without modifying shell rc files when no user PATH bin dir exists", async () => {
@@ -484,7 +484,7 @@ describe("installer --bin-shim", () => {
       { env, encoding: "utf8" },
     );
     assert.match(projSkipOut, /skipped --bin-shim for --project/i);
-    await assert.rejects(fs.lstat(path.join(localBin, shimFileName("agy-fast"))));
+    await assert.rejects(fs.lstat(path.join(localBin, shimFileName("universal-fast"))));
 
     // 2. --project with explicit --bin-shim-dir installs shims into custom dir
     const projExplicitOut = execFileSync(
@@ -503,7 +503,7 @@ describe("installer --bin-shim", () => {
     assert.match(linkOut, /Linked /);
     assert.match(linkOut, /Installed bin shim\(s\) in /);
 
-    const helpRes = runShimCommand("agy-fast", ["--help"], env);
+    const helpRes = runShimCommand("universal-fast", ["--help"], env);
     assert.equal(helpRes.status, 0, helpRes.stderr);
 
     const rmOut = execFileSync(
@@ -512,24 +512,24 @@ describe("installer --bin-shim", () => {
       { env, encoding: "utf8" },
     );
     assert.match(rmOut, /Removed bin shim\(s\) from /);
-    await assert.rejects(fs.lstat(path.join(localBin, shimFileName("agy-fast"))));
-    await assert.rejects(fs.lstat(path.join(localBin, shimFileName("agy-fast-mcp"))));
+    await assert.rejects(fs.lstat(path.join(localBin, shimFileName("universal-fast"))));
+    await assert.rejects(fs.lstat(path.join(localBin, shimFileName("universal-fast-mcp"))));
   });
 
   it("protects pre-existing unrelated files, symlinks, and global npm/pnpm node_modules symlinks from overwriting", async () => {
     // Unit-level segment matching checks (POSIX & Windows)
-    assert.equal(helpers.isInsideNodeModules("/usr/local/lib/node_modules/agy-fast"), true);
+    assert.equal(helpers.isInsideNodeModules("/usr/local/lib/node_modules/universal-fast"), true);
     assert.equal(
-      helpers.isInsideNodeModules("/home/u/.local/share/pnpm/global/5/.pnpm/agy-fast@0.3.3/node_modules/agy-fast"),
+      helpers.isInsideNodeModules("/home/u/.local/share/pnpm/global/5/.pnpm/universal-fast@0.3.3/node_modules/universal-fast"),
       true,
     );
     assert.equal(
-      helpers.isInsideNodeModules("C:\\Users\\dev\\AppData\\Roaming\\npm\\node_modules\\agy-fast"),
+      helpers.isInsideNodeModules("C:\\Users\\dev\\AppData\\Roaming\\npm\\node_modules\\universal-fast"),
       true,
     );
-    assert.equal(helpers.isInsideNodeModules("/home/u/.gemini/config/plugins/agy-fast"), false);
-    assert.equal(helpers.isInsideNodeModules("/home/u/my_node_modules/agy-fast"), false);
-    assert.equal(helpers.isInsideNodeModules("/home/u/node_modules/../agy-fast"), false);
+    assert.equal(helpers.isInsideNodeModules("/home/u/.gemini/config/plugins/universal-fast"), false);
+    assert.equal(helpers.isInsideNodeModules("/home/u/my_node_modules/universal-fast"), false);
+    assert.equal(helpers.isInsideNodeModules("/home/u/node_modules/../universal-fast"), false);
 
     const home = path.join(tmpRoot, "case-collision-home");
     const binDir = path.join(tmpRoot, "case-collision-bin");
@@ -539,14 +539,14 @@ describe("installer --bin-shim", () => {
     await fs.mkdir(binDir, { recursive: true });
     await fs.mkdir(path.join(unrelatedDir, "scripts"), { recursive: true });
 
-    const foreignCli = path.join(binDir, shimFileName("agy-fast"));
+    const foreignCli = path.join(binDir, shimFileName("universal-fast"));
     const originalContent = IS_WIN ? "@echo FOREIGN_CLI\r\n" : "#!/bin/sh\necho FOREIGN_CLI\n";
     await fs.writeFile(foreignCli, originalContent, "utf8");
     if (!IS_WIN) {
       await fs.chmod(foreignCli, 0o755);
     }
 
-    const foreignMcp = path.join(binDir, shimFileName("agy-fast-mcp"));
+    const foreignMcp = path.join(binDir, shimFileName("universal-fast-mcp"));
     const unrelatedScript = path.join(unrelatedDir, "scripts", "install.mjs");
     await fs.writeFile(unrelatedScript, "// unrelated tool\n", "utf8");
     if (!IS_WIN) {
@@ -561,42 +561,42 @@ describe("installer --bin-shim", () => {
       env,
     );
     assert.equal(res.status, 0, res.stderr);
-    assert.match(res.stderr, /Warning: skipped bin shim .*agy-fast/);
-    assert.match(res.stderr, /Warning: skipped bin shim .*agy-fast-mcp/);
+    assert.match(res.stderr, /Warning: skipped bin shim .*universal-fast/);
+    assert.match(res.stderr, /Warning: skipped bin shim .*universal-fast-mcp/);
     assert.equal(await fs.readFile(foreignCli, "utf8"), originalContent);
     if (!IS_WIN) {
       assert.equal(await fs.readlink(foreignMcp), unrelatedScript);
     }
 
-    // Partial collision: remove foreign agy-fast-mcp and verify it gets installed while foreign agy-fast stays untouched
+    // Partial collision: remove foreign universal-fast-mcp and verify it gets installed while foreign universal-fast stays untouched
     await fs.unlink(foreignMcp);
     const partialRes = runInstaller(
       ["install", "--target", pluginDir, "--bin-shim-dir", binDir, "--no-enable"],
       env,
     );
     assert.equal(partialRes.status, 0, partialRes.stderr);
-    assert.match(partialRes.stderr, /Warning: skipped bin shim .*agy-fast/);
-    assert.match(partialRes.stdout, /Installed bin shim\(s\) in .*agy-fast-mcp/);
+    assert.match(partialRes.stderr, /Warning: skipped bin shim .*universal-fast/);
+    assert.match(partialRes.stdout, /Installed bin shim\(s\) in .*universal-fast-mcp/);
     assert.equal(await fs.readFile(foreignCli, "utf8"), originalContent);
     assert.ok(await fs.lstat(foreignMcp));
 
-    // P1 #1 POSIX regression: existing global npm/pnpm node_modules/agy-fast symlink must be
+    // P1 #1 POSIX regression: existing global npm/pnpm node_modules/universal-fast symlink must be
     // classified as foreign and NEVER overwritten by install or deleted by uninstall.
     if (!IS_WIN) {
       const npmPrefix = path.join(tmpRoot, "case-npm-global-prefix");
       const npmBin = path.join(npmPrefix, "bin");
-      const npmPkgRoot = path.join(npmPrefix, "lib", "node_modules", "agy-fast");
+      const npmPkgRoot = path.join(npmPrefix, "lib", "node_modules", "universal-fast");
       await fs.mkdir(npmBin, { recursive: true });
       await fs.mkdir(path.join(npmPkgRoot, "scripts"), { recursive: true });
       await fs.mkdir(path.join(npmPkgRoot, "dist"), { recursive: true });
       await fs.writeFile(
         path.join(npmPkgRoot, "plugin.json"),
-        JSON.stringify({ name: "agy-fast", version: repoVersion }),
+        JSON.stringify({ name: "universal-fast", version: repoVersion }),
         "utf8",
       );
       await fs.writeFile(
         path.join(npmPkgRoot, "package.json"),
-        JSON.stringify({ name: "agy-fast", version: repoVersion }),
+        JSON.stringify({ name: "universal-fast", version: repoVersion }),
         "utf8",
       );
       const npmCliTarget = path.join(npmPkgRoot, "scripts", "install.mjs");
@@ -606,13 +606,13 @@ describe("installer --bin-shim", () => {
       await fs.chmod(npmCliTarget, 0o755);
       await fs.chmod(npmMcpTarget, 0o755);
 
-      const npmCliLink = path.join(npmBin, "agy-fast");
-      const npmMcpLink = path.join(npmBin, "agy-fast-mcp");
-      await fs.symlink("../lib/node_modules/agy-fast/scripts/install.mjs", npmCliLink);
-      await fs.symlink("../lib/node_modules/agy-fast/dist/mcp-server.mjs", npmMcpLink);
+      const npmCliLink = path.join(npmBin, "universal-fast");
+      const npmMcpLink = path.join(npmBin, "universal-fast-mcp");
+      await fs.symlink("../lib/node_modules/universal-fast/scripts/install.mjs", npmCliLink);
+      await fs.symlink("../lib/node_modules/universal-fast/dist/mcp-server.mjs", npmMcpLink);
 
       const inspectedCli = await helpers.inspectBinShim(npmBin, {
-        name: "agy-fast",
+        name: "universal-fast",
         relTarget: path.join("scripts", "install.mjs"),
       });
       assert.equal(inspectedCli.status, "foreign");
@@ -623,24 +623,24 @@ describe("installer --bin-shim", () => {
         makeIsolatedEnv(home, [npmBin]),
       );
       assert.equal(npmInstallRes.status, 0, npmInstallRes.stderr);
-      assert.match(npmInstallRes.stderr, /Warning: skipped bin shim .*agy-fast/);
-      assert.match(npmInstallRes.stderr, /Warning: skipped bin shim .*agy-fast-mcp/);
+      assert.match(npmInstallRes.stderr, /Warning: skipped bin shim .*universal-fast/);
+      assert.match(npmInstallRes.stderr, /Warning: skipped bin shim .*universal-fast-mcp/);
       assert.equal(
         await fs.readlink(npmCliLink),
-        "../lib/node_modules/agy-fast/scripts/install.mjs",
+        "../lib/node_modules/universal-fast/scripts/install.mjs",
       );
       assert.equal(
         await fs.readlink(npmMcpLink),
-        "../lib/node_modules/agy-fast/dist/mcp-server.mjs",
+        "../lib/node_modules/universal-fast/dist/mcp-server.mjs",
       );
 
-      // doctor passes and notes non-agy-fast present
+      // doctor passes and notes non-universal-fast present
       const npmDocRes = runInstaller(
         ["doctor", "--target", pluginDir, "--bin-shim-dir", npmBin],
         makeIsolatedEnv(home, [npmBin]),
       );
       assert.equal(npmDocRes.status, 0, npmDocRes.stderr);
-      assert.match(npmDocRes.stdout, /Bin shims\s+: none in .*non-agy-fast present: agy-fast, agy-fast-mcp/);
+      assert.match(npmDocRes.stdout, /Bin shims\s+: none in .*non-universal-fast present: universal-fast, universal-fast-mcp/);
 
       // uninstall against npmPkgRoot must NOT delete node_modules-managed symlinks
       const npmUninstRes = runInstaller(
@@ -650,7 +650,7 @@ describe("installer --bin-shim", () => {
       assert.equal(npmUninstRes.status, 0, npmUninstRes.stderr);
       assert.equal(
         await fs.readlink(npmCliLink),
-        "../lib/node_modules/agy-fast/scripts/install.mjs",
+        "../lib/node_modules/universal-fast/scripts/install.mjs",
       );
     }
   });
@@ -766,8 +766,8 @@ describe("installer --bin-shim", () => {
 
     const bareRepoUrl = await createLocalTagRepo(repoFixtureRoot, repoVersion);
     const env = makeIsolatedEnv(home, [localBin], {
-      AGY_FAST_CACHE_DIR: cacheDir,
-      AGY_FAST_REPO: bareRepoUrl,
+      UNIVERSAL_FAST_CACHE_DIR: cacheDir,
+      UNIVERSAL_FAST_REPO: bareRepoUrl,
     });
 
     // Install plugin WITHOUT --bin-shim
@@ -776,8 +776,8 @@ describe("installer --bin-shim", () => {
       [INSTALL_SCRIPT, "install", "--target", pluginDir, "--no-enable"],
       { env, encoding: "utf8" },
     );
-    const cliShim = path.join(localBin, shimFileName("agy-fast"));
-    const mcpShim = path.join(localBin, shimFileName("agy-fast-mcp"));
+    const cliShim = path.join(localBin, shimFileName("universal-fast"));
+    const mcpShim = path.join(localBin, shimFileName("universal-fast-mcp"));
     await assert.rejects(fs.lstat(cliShim));
 
     // update --check --bin-shim must NOT create shims
@@ -816,7 +816,7 @@ describe("installer --bin-shim", () => {
       await fs.chmod(installedMcpScript, 0o755);
     }
 
-    // Break agy-fast shim (dangling target) and verify update --bin-shim-dir repairs it when up-to-date
+    // Break universal-fast shim (dangling target) and verify update --bin-shim-dir repairs it when up-to-date
     await fs.unlink(cliShim);
     const deletedPlugin = path.join(tmpRoot, "case-update-deleted-plugin");
     if (IS_WIN) {
@@ -852,14 +852,14 @@ describe("installer --bin-shim", () => {
 
   it("emits DisableDelayedExpansion and ASCII-only non-ASCII Windows .cmd trampolines with faithful argv forwarding (P1 #4)", async () => {
     // 1. ASCII path containing spaces, '!', and '%'
-    const asciiBangPath = "C:\\Users\\dev!1\\100% dir\\agy-fast\\scripts\\install.mjs";
+    const asciiBangPath = "C:\\Users\\dev!1\\100% dir\\universal-fast\\scripts\\install.mjs";
     const asciiCmd = helpers.renderWindowsCmdShim(asciiBangPath);
     const asciiLines = asciiCmd.split("\r\n").filter(Boolean);
-    assert.equal(asciiLines[0], "@rem agy-fast-bin-shim");
+    assert.equal(asciiLines[0], "@rem universal-fast-bin-shim");
     assert.equal(asciiLines[1], "@setlocal DisableDelayedExpansion");
     assert.equal(
       asciiLines[2],
-      '@node "C:\\Users\\dev!1\\100%% dir\\agy-fast\\scripts\\install.mjs" %*',
+      '@node "C:\\Users\\dev!1\\100%% dir\\universal-fast\\scripts\\install.mjs" %*',
     );
     assert.equal(asciiLines.length, 3, "Final line must be @node without trailing @endlocal");
     assert.doesNotMatch(asciiCmd, /@?endlocal/i);
@@ -869,12 +869,12 @@ describe("installer --bin-shim", () => {
     });
 
     // 2. Non-ASCII / CJK / emoji / '!' / '%' / "'" / '&' path
-    const cjkPath = "C:\\Users\\张三!100% O'Brien & 🚀\\agy-fast\\scripts\\install.mjs";
+    const cjkPath = "C:\\Users\\张三!100% O'Brien & 🚀\\universal-fast\\scripts\\install.mjs";
     const cjkCmd = helpers.renderWindowsCmdShim(cjkPath);
     assert.match(cjkCmd, /^[\x20-\x7e\r\n]+$/, "Non-ASCII Windows .cmd shim must be strictly ASCII-only");
     const cjkLines = cjkCmd.split("\r\n").filter(Boolean);
-    assert.equal(cjkLines[0], "@rem agy-fast-bin-shim");
-    assert.match(cjkLines[1]!, /^@rem agy-fast-target: "/);
+    assert.equal(cjkLines[0], "@rem universal-fast-bin-shim");
+    assert.match(cjkLines[1]!, /^@rem universal-fast-target: "/);
     assert.ok(!cjkLines[1]!.includes("%") && !cjkLines[1]!.includes("!"));
     assert.equal(cjkLines[2], "@setlocal DisableDelayedExpansion");
     assert.match(cjkLines[3]!, /^@node -e "[^"%!]+" -- %\*$/);
@@ -898,7 +898,7 @@ describe("installer --bin-shim", () => {
     }
 
     // 3. Execute the rendered non-ASCII node -e trampoline logic in real Node across all OSes
-    const unicodePluginDir = path.join(tmpRoot, "用户!100% O'Brien", "agy-fast");
+    const unicodePluginDir = path.join(tmpRoot, "用户!100% O'Brien", "universal-fast");
     const unicodeHome = path.join(tmpRoot, "case-unicode-home");
     await fs.mkdir(unicodeHome, { recursive: true });
     const unicodeEnv = makeIsolatedEnv(unicodeHome);
@@ -924,7 +924,7 @@ describe("installer --bin-shim", () => {
       encoding: "utf8",
     });
     assert.equal(cliHelp.status, 0, cliHelp.stderr);
-    assert.match(cliHelp.stdout, /agy-fast installer/);
+    assert.match(cliHelp.stdout, /universal-fast installer/);
 
     const cliMcpForward = spawnSync(
       process.execPath,
@@ -932,7 +932,7 @@ describe("installer --bin-shim", () => {
       { env: unicodeEnv, encoding: "utf8" },
     );
     assert.equal(cliMcpForward.status, 0, cliMcpForward.stderr);
-    assert.match(cliMcpForward.stdout, /agy-fast direct CLI mode/);
+    assert.match(cliMcpForward.stdout, /universal-fast direct CLI mode/);
 
     const cliBadFlag = spawnSync(
       process.execPath,
@@ -947,7 +947,7 @@ describe("installer --bin-shim", () => {
       encoding: "utf8",
     });
     assert.equal(mcpHelp.status, 0, mcpHelp.stderr);
-    assert.match(mcpHelp.stdout, /agy-fast direct CLI mode/);
+    assert.match(mcpHelp.stdout, /universal-fast direct CLI mode/);
 
     const mcpBadFlag = spawnSync(
       process.execPath,
@@ -992,13 +992,13 @@ describe("installer --bin-shim", () => {
         { env: unicodeEnv, encoding: "utf8" },
       );
       const bangRes = runShimCommand(
-        path.join(bangBin, "agy-fast.cmd"),
+        path.join(bangBin, "universal-fast.cmd"),
         ["--help"],
         unicodeEnv,
         ["/v:on"],
       );
       assert.equal(bangRes.status, 0, bangRes.stderr);
-      assert.match(bangRes.stdout, /agy-fast installer/);
+      assert.match(bangRes.stdout, /universal-fast installer/);
 
       const cjkBin = path.join(tmpRoot, "win-cjk-bin");
       execFileSync(
@@ -1015,13 +1015,13 @@ describe("installer --bin-shim", () => {
         { env: unicodeEnv, encoding: "utf8" },
       );
       const cjkRes = runShimCommand(
-        path.join(cjkBin, "agy-fast.cmd"),
+        path.join(cjkBin, "universal-fast.cmd"),
         ["--help"],
         unicodeEnv,
         ["/v:on"],
       );
       assert.equal(cjkRes.status, 0, cjkRes.stderr);
-      assert.match(cjkRes.stdout, /agy-fast installer/);
+      assert.match(cjkRes.stdout, /universal-fast installer/);
     }
   });
 
@@ -1041,8 +1041,8 @@ describe("installer --bin-shim", () => {
 
     const bareRepoUrl = await createLocalTagRepo(repoFixtureRoot, repoVersion);
     const env = makeIsolatedEnv(home, [localBin], {
-      AGY_FAST_CACHE_DIR: path.join(tmpRoot, "case-doctor-cache"),
-      AGY_FAST_REPO: bareRepoUrl,
+      UNIVERSAL_FAST_CACHE_DIR: path.join(tmpRoot, "case-doctor-cache"),
+      UNIVERSAL_FAST_REPO: bareRepoUrl,
     });
 
     // Absent shims must never fail doctor
@@ -1073,17 +1073,17 @@ describe("installer --bin-shim", () => {
     assert.equal(okDoc.status, 0, okDoc.stderr);
     assert.match(
       okDoc.stdout,
-      /Bin shims\s+: OK \(agy-fast(?:\.cmd)?, agy-fast-mcp(?:\.cmd)?(?:, agy-fast\.ps1, agy-fast-mcp\.ps1)? in /,
+      /Bin shims\s+: OK \(universal-fast(?:\.cmd)?, universal-fast-mcp(?:\.cmd)?(?:, universal-fast\.ps1, universal-fast-mcp\.ps1)? in /,
     );
 
     // POSIX fallback wrapper with marker (and single-quote escaping) is recognized and executable
     if (!IS_WIN) {
-      const wrapperCli = path.join(wrapperBin, "agy-fast");
+      const wrapperCli = path.join(wrapperBin, "universal-fast");
       const targetCli = path.join(pluginDir, "scripts", "install.mjs");
       const escapedTargetCli = targetCli.replace(/'/g, "'\\''");
       await fs.writeFile(
         wrapperCli,
-        `#!/usr/bin/env sh\n# agy-fast-bin-shim\n# agy-fast-target: ${JSON.stringify(targetCli)}\nexec node '${escapedTargetCli}' "$@"\n`,
+        `#!/usr/bin/env sh\n# universal-fast-bin-shim\n# universal-fast-target: ${JSON.stringify(targetCli)}\nexec node '${escapedTargetCli}' "$@"\n`,
         "utf8",
       );
       await fs.chmod(wrapperCli, 0o755);
@@ -1092,7 +1092,7 @@ describe("installer --bin-shim", () => {
         env,
       );
       assert.equal(wrapDoc.status, 0, wrapDoc.stderr);
-      assert.match(wrapDoc.stdout, /Bin shims\s+: OK \(agy-fast in /);
+      assert.match(wrapDoc.stdout, /Bin shims\s+: OK \(universal-fast in /);
 
       // Verify renderPosixShimWrapper + parseShimWrapper handle paths containing single quotes
       const quotePath = path.join(tmpRoot, "o'brien-plugin", "scripts", "install.mjs");
@@ -1103,8 +1103,8 @@ describe("installer --bin-shim", () => {
       });
     }
 
-    // Broken / dangling global agy-fast shim reports BROKEN and fails global doctor
-    const brokenShim = path.join(localBin, shimFileName("agy-fast"));
+    // Broken / dangling global universal-fast shim reports BROKEN and fails global doctor
+    const brokenShim = path.join(localBin, shimFileName("universal-fast"));
     await fs.unlink(brokenShim);
     const deletedPlugin = path.join(tmpRoot, "deleted-old-plugin");
     if (IS_WIN) {
@@ -1119,7 +1119,7 @@ describe("installer --bin-shim", () => {
 
     const brokenDoc = runInstaller(["doctor", "--target", pluginDir], env);
     assert.notEqual(brokenDoc.status, 0);
-    assert.match(brokenDoc.stdout, /Bin shims\s+: BROKEN \(agy-fast(?:\.cmd)? in /);
+    assert.match(brokenDoc.stdout, /Bin shims\s+: BROKEN \(universal-fast(?:\.cmd)? in /);
 
     // P2 regression: doctor --project, status --project, and update --project (both up-to-date
     // and full updated post-update health check) must NOT fail on unrelated broken global shims
@@ -1140,7 +1140,7 @@ describe("installer --bin-shim", () => {
     assert.equal(projUpdateUpToDate.status, 0, projUpdateUpToDate.stderr);
 
     // Trigger an actual update (parsed.status === "updated") so runUpdate executes runDoctor
-    const projManifestPath = path.join(projDir, ".agents", "plugins", "agy-fast", "plugin.json");
+    const projManifestPath = path.join(projDir, ".agents", "plugins", "universal-fast", "plugin.json");
     const projManifest = JSON.parse(await fs.readFile(projManifestPath, "utf8")) as Record<
       string,
       unknown
@@ -1149,11 +1149,11 @@ describe("installer --bin-shim", () => {
     await fs.writeFile(projManifestPath, `${JSON.stringify(projManifest, null, 2)}\n`, "utf8");
     const projUpdateApplied = runInstaller(["update", "--project", projDir], env);
     assert.equal(projUpdateApplied.status, 0, projUpdateApplied.stderr);
-    assert.match(projUpdateApplied.stdout, /Updated agy-fast v0\.0\.1 ->/);
+    assert.match(projUpdateApplied.stdout, /Updated universal-fast v0\.0\.1 ->/);
     assert.doesNotMatch(projUpdateApplied.stdout, /Bin shims\s+: BROKEN/);
 
     // Explicit --bin-shim-dir on doctor --project STILL checks that directory and reports BROKEN
-    const brokenProjShim = path.join(projBrokenBin, shimFileName("agy-fast"));
+    const brokenProjShim = path.join(projBrokenBin, shimFileName("universal-fast"));
     if (IS_WIN) {
       await fs.writeFile(
         brokenProjShim,
@@ -1185,18 +1185,18 @@ describe("installer --bin-shim", () => {
       [INSTALL_SCRIPT, "install", "--target", pluginA, "--bin-shim-dir", binDir, "--no-enable"],
       { env, encoding: "utf8" },
     );
-    // Point agy-fast-mcp to pluginB while keeping agy-fast pointing to pluginA
+    // Point universal-fast-mcp to pluginB while keeping universal-fast pointing to pluginA
     execFileSync(
       process.execPath,
       [INSTALL_SCRIPT, "install", "--target", pluginB, "--no-enable"],
       { env, encoding: "utf8" },
     );
-    const mcpShim = path.join(binDir, shimFileName("agy-fast-mcp"));
+    const mcpShim = path.join(binDir, shimFileName("universal-fast-mcp"));
     await fs.unlink(mcpShim);
     const pluginBMcpTarget = path.join(pluginB, "dist", "mcp-server.mjs");
     if (IS_WIN) {
       await fs.writeFile(mcpShim, helpers.renderWindowsCmdShim(pluginBMcpTarget), "utf8");
-      const mcpPs1Shim = path.join(binDir, "agy-fast-mcp.ps1");
+      const mcpPs1Shim = path.join(binDir, "universal-fast-mcp.ps1");
       if (fsSync.existsSync(mcpPs1Shim)) {
         await fs.writeFile(
           mcpPs1Shim,
@@ -1217,13 +1217,13 @@ describe("installer --bin-shim", () => {
       [INSTALL_SCRIPT, "uninstall", "--target", pluginA, "--bin-shim-dir", binDir, "--no-enable"],
       { env, encoding: "utf8" },
     );
-    assert.match(rmA, /Removed agy-fast from /);
-    assert.match(rmA, /Removed bin shim\(s\) from .*agy-fast(?:\.cmd(?:, agy-fast\.ps1)?)?$/m);
+    assert.match(rmA, /Removed universal-fast from /);
+    assert.match(rmA, /Removed bin shim\(s\) from .*universal-fast(?:\.cmd(?:, universal-fast\.ps1)?)?$/m);
 
-    // pluginA's agy-fast shim(s) were removed, while pluginB's agy-fast-mcp shim(s) & unrelated file survived
-    await assert.rejects(fs.lstat(path.join(binDir, shimFileName("agy-fast"))));
+    // pluginA's universal-fast shim(s) were removed, while pluginB's universal-fast-mcp shim(s) & unrelated file survived
+    await assert.rejects(fs.lstat(path.join(binDir, shimFileName("universal-fast"))));
     if (IS_WIN) {
-      await assert.rejects(fs.lstat(path.join(binDir, "agy-fast.ps1")));
+      await assert.rejects(fs.lstat(path.join(binDir, "universal-fast.ps1")));
     }
     assert.ok(await fs.lstat(mcpShim));
     assert.equal(await fs.readFile(unrelated, "utf8"), "unrelated");
@@ -1235,10 +1235,10 @@ describe("installer --bin-shim", () => {
       [INSTALL_SCRIPT, "uninstall", "--target", pluginB, "--bin-shim-dir", binDir, "--no-enable"],
       { env, encoding: "utf8" },
     );
-    assert.match(rmDangling, /Removed bin shim\(s\) from .*agy-fast-mcp(?:\.cmd)?/);
+    assert.match(rmDangling, /Removed bin shim\(s\) from .*universal-fast-mcp(?:\.cmd)?/);
     await assert.rejects(fs.lstat(mcpShim));
     if (IS_WIN) {
-      await assert.rejects(fs.lstat(path.join(binDir, "agy-fast-mcp.ps1")));
+      await assert.rejects(fs.lstat(path.join(binDir, "universal-fast-mcp.ps1")));
     }
   });
 
@@ -1274,25 +1274,25 @@ describe("installer --bin-shim", () => {
     }
     assert.deepEqual(
       helpers.probeWindowsPowerShellExecutionPolicy({
-        env: { AGY_FAST_BIN_SHIM_PS1: "1" },
+        env: { UNIVERSAL_FAST_BIN_SHIM_PS1: "1" },
         platform: "win32",
       }),
       { allowed: true, policy: "env-override", source: "env" },
     );
     assert.deepEqual(
       helpers.probeWindowsPowerShellExecutionPolicy({
-        env: { AGY_FAST_BIN_SHIM_PS1: "0" },
+        env: { UNIVERSAL_FAST_BIN_SHIM_PS1: "0" },
         platform: "win32",
       }),
       { allowed: false, policy: "env-disabled", source: "env" },
     );
 
     // 2. ASCII path + pinned node.exe with PATH fallback (e.g. bypasses Volta cmd.exe shims)
-    const asciiTarget = "C:\\Users\\O'Brien\\$dir 100%!\\agy-fast\\dist\\mcp-server.mjs";
+    const asciiTarget = "C:\\Users\\O'Brien\\$dir 100%!\\universal-fast\\dist\\mcp-server.mjs";
     const asciiNode = "C:\\Users\\O'Brien\\Volta\\tools\\image\\node\\24.14.1\\node.exe";
     const asciiPs1 = helpers.renderWindowsPs1Shim(asciiTarget, asciiNode);
     assert.match(asciiPs1, /^[\x20-\x7e\r\n]+$/);
-    assert.match(asciiPs1, /^# agy-fast-bin-shim\r\n/);
+    assert.match(asciiPs1, /^# universal-fast-bin-shim\r\n/);
     assert.match(asciiPs1, /\$nodeBin = 'C:\\Users\\O''Brien\\Volta\\tools\\image\\node\\24\.14\.1\\node\.exe'/);
     assert.match(asciiPs1, /if \(-not \(Test-Path -LiteralPath \$nodeBin\)\) \{ \$nodeBin = 'node' \}/);
     assert.match(asciiPs1, /\$MyInvocation\.ExpectingInput/);
@@ -1301,10 +1301,10 @@ describe("installer --bin-shim", () => {
       hasMarker: true,
       targetPath: asciiTarget,
     });
-    // Fallback parse when # agy-fast-target metadata line is removed
+    // Fallback parse when # universal-fast-target metadata line is removed
     const asciiWithoutMeta = asciiPs1
       .split("\r\n")
-      .filter((l) => !l.startsWith("# agy-fast-target:"))
+      .filter((l) => !l.startsWith("# universal-fast-target:"))
       .join("\r\n");
     assert.deepEqual(helpers.parseShimWrapper(asciiWithoutMeta), {
       hasMarker: true,
@@ -1317,7 +1317,7 @@ describe("installer --bin-shim", () => {
     assert.doesNotMatch(barePs1, /Test-Path/);
 
     // 4. Non-ASCII / CJK / emoji / single-quote / '$' / '`' in BOTH target & node path stay strictly 7-bit ASCII
-    const unicodeTarget = "C:\\Users\\张三!100% O'Brien $x `y & 🚀\\agy-fast\\dist\\mcp-server.mjs";
+    const unicodeTarget = "C:\\Users\\张三!100% O'Brien $x `y & 🚀\\universal-fast\\dist\\mcp-server.mjs";
     const unicodeNode = "C:\\Users\\张三\\node\\node.exe";
     const unicodePs1 = helpers.renderWindowsPs1Shim(unicodeTarget, unicodeNode);
     assert.match(
@@ -1331,7 +1331,7 @@ describe("installer --bin-shim", () => {
     });
     const unicodeWithoutMeta = unicodePs1
       .split("\r\n")
-      .filter((l) => !l.startsWith("# agy-fast-target:"))
+      .filter((l) => !l.startsWith("# universal-fast-target:"))
       .join("\r\n");
     assert.deepEqual(helpers.parseShimWrapper(unicodeWithoutMeta), {
       hasMarker: true,
@@ -1344,7 +1344,7 @@ describe("installer --bin-shim", () => {
       assert.throws(() => helpers.renderWindowsPs1Shim(asciiTarget, bad), /Unsafe character/);
     }
 
-    // 4b. resolveWindowsPs1NodeExecutable honors saved config.json nodePath, AGY_FAST_NODE_PATH, and explicit override
+    // 4b. resolveWindowsPs1NodeExecutable honors saved config.json nodePath, UNIVERSAL_FAST_NODE_PATH, and explicit override
     const ps1CfgCache = path.join(tmpRoot, "case-ps1-node-cache");
     await fs.mkdir(ps1CfgCache, { recursive: true });
     await fs.writeFile(
@@ -1354,8 +1354,8 @@ describe("installer --bin-shim", () => {
     );
     const savedNodeRes = await helpers.resolveWindowsPs1NodeExecutable("", {
       ...process.env,
-      AGY_FAST_CACHE_DIR: ps1CfgCache,
-      AGY_FAST_NODE_PATH: "",
+      UNIVERSAL_FAST_CACHE_DIR: ps1CfgCache,
+      UNIVERSAL_FAST_NODE_PATH: "",
     });
     assert.equal(
       savedNodeRes,
@@ -1364,14 +1364,14 @@ describe("installer --bin-shim", () => {
     );
     const explicitOverrideRes = await helpers.resolveWindowsPs1NodeExecutable(process.execPath, {
       ...process.env,
-      AGY_FAST_CACHE_DIR: ps1CfgCache,
-      AGY_FAST_NODE_PATH: "node",
+      UNIVERSAL_FAST_CACHE_DIR: ps1CfgCache,
+      UNIVERSAL_FAST_NODE_PATH: "node",
     });
     assert.equal(explicitOverrideRes, process.execPath);
     const envOverrideRes = await helpers.resolveWindowsPs1NodeExecutable("", {
       ...process.env,
-      AGY_FAST_CACHE_DIR: ps1CfgCache,
-      AGY_FAST_NODE_PATH: process.execPath,
+      UNIVERSAL_FAST_CACHE_DIR: ps1CfgCache,
+      UNIVERSAL_FAST_NODE_PATH: process.execPath,
     });
     assert.equal(envOverrideRes, process.execPath);
 
@@ -1381,19 +1381,19 @@ describe("installer --bin-shim", () => {
       const psExe = path.join(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
       const home = path.join(tmpRoot, "case-win-ps1-home");
       const binDir = path.join(tmpRoot, "case-win-ps1-bin");
-      const pluginDir = path.join(tmpRoot, "case-win-ps1-用户!O'Brien", "agy-fast");
+      const pluginDir = path.join(tmpRoot, "case-win-ps1-用户!O'Brien", "universal-fast");
       await fs.mkdir(home, { recursive: true });
       await fs.mkdir(binDir, { recursive: true });
 
-      // 5a. AGY_FAST_BIN_SHIM_PS1=0 simulates Restricted policy: skips .ps1, installs .cmd, doctor OK
-      const disabledEnv = makeIsolatedEnv(home, [binDir], { AGY_FAST_BIN_SHIM_PS1: "0" });
+      // 5a. UNIVERSAL_FAST_BIN_SHIM_PS1=0 simulates Restricted policy: skips .ps1, installs .cmd, doctor OK
+      const disabledEnv = makeIsolatedEnv(home, [binDir], { UNIVERSAL_FAST_BIN_SHIM_PS1: "0" });
       const disabledRes = runInstaller(
         ["install", "--target", pluginDir, "--bin-shim-dir", binDir, "--no-enable"],
         disabledEnv,
       );
       assert.equal(disabledRes.status, 0, disabledRes.stderr);
-      assert.ok(fsSync.existsSync(path.join(binDir, "agy-fast-mcp.cmd")));
-      assert.equal(fsSync.existsSync(path.join(binDir, "agy-fast-mcp.ps1")), false);
+      assert.ok(fsSync.existsSync(path.join(binDir, "universal-fast-mcp.cmd")));
+      assert.equal(fsSync.existsSync(path.join(binDir, "universal-fast-mcp.ps1")), false);
       const disabledDoc = runInstaller(
         ["doctor", "--target", pluginDir, "--bin-shim-dir", binDir],
         disabledEnv,
@@ -1401,13 +1401,13 @@ describe("installer --bin-shim", () => {
       assert.equal(disabledDoc.status, 0, disabledDoc.stderr);
 
       // 5b. With .ps1 enabled: installs both .cmd and .ps1 (strictly ASCII even for CJK/O'Brien path)
-      const enabledEnv = makeIsolatedEnv(home, [binDir], { AGY_FAST_BIN_SHIM_PS1: "1" });
+      const enabledEnv = makeIsolatedEnv(home, [binDir], { UNIVERSAL_FAST_BIN_SHIM_PS1: "1" });
       const enabledRes = runInstaller(
         ["install", "--target", pluginDir, "--bin-shim-dir", binDir, "--no-enable"],
         enabledEnv,
       );
       assert.equal(enabledRes.status, 0, enabledRes.stderr);
-      const ps1Path = path.join(binDir, "agy-fast-mcp.ps1");
+      const ps1Path = path.join(binDir, "universal-fast-mcp.ps1");
       assert.ok(fsSync.existsSync(ps1Path));
       const ps1Disk = await fs.readFile(ps1Path, "utf8");
       assert.match(ps1Disk, /^[\x20-\x7e\r\n]+$/);
@@ -1426,14 +1426,14 @@ describe("installer --bin-shim", () => {
         );
       };
 
-      // Verify PowerShell resolves agy-fast-mcp to .ps1 and preserves '|' regex without cmd.exe truncation
+      // Verify PowerShell resolves universal-fast-mcp to .ps1 and preserves '|' regex without cmd.exe truncation
       const manifestPath = path.join(pluginDir, "plugin.json");
       const pipeSearch = runPs(
-        `$r = (Get-Command agy-fast-mcp).Source; Write-Output "SRC=$r"; agy-fast-mcp --cli search --path '${manifestPath.replace(/'/g, "''")}' --regex 'version|name'; exit $LASTEXITCODE`,
+        `$r = (Get-Command universal-fast-mcp).Source; Write-Output "SRC=$r"; universal-fast-mcp --cli search --path '${manifestPath.replace(/'/g, "''")}' --regex 'version|name'; exit $LASTEXITCODE`,
       );
       assert.equal(pipeSearch.status, 0, pipeSearch.stderr + pipeSearch.stdout);
-      assert.match(pipeSearch.stdout, /SRC=.*agy-fast-mcp\.ps1/i);
-      assert.match(pipeSearch.stdout, /"name": "agy-fast"/);
+      assert.match(pipeSearch.stdout, /SRC=.*universal-fast-mcp\.ps1/i);
+      assert.match(pipeSearch.stdout, /"name": "universal-fast"/);
       assert.match(pipeSearch.stdout, /"version":/);
 
       // Verify piped stdin works through .ps1
@@ -1441,13 +1441,13 @@ describe("installer --bin-shim", () => {
         queries: [{ type: "regex", pattern: "version|name", path: manifestPath }],
       });
       const stdinTest = runPs(
-        `'${stdinPayload.replace(/'/g, "''")}' | agy-fast-mcp --cli search --stdin; exit $LASTEXITCODE`,
+        `'${stdinPayload.replace(/'/g, "''")}' | universal-fast-mcp --cli search --stdin; exit $LASTEXITCODE`,
       );
       assert.equal(stdinTest.status, 0, stdinTest.stderr + stdinTest.stdout);
-      assert.match(stdinTest.stdout, /"name": "agy-fast"/);
+      assert.match(stdinTest.stdout, /"name": "universal-fast"/);
 
       // Verify non-zero exit code propagates cleanly
-      const badExit = runPs("agy-fast-mcp --cli --no-such-flag-xyz; exit $LASTEXITCODE");
+      const badExit = runPs("universal-fast-mcp --cli --no-such-flag-xyz; exit $LASTEXITCODE");
       assert.notEqual(badExit.status, 0);
 
       // Verify exact argv forwarding of shell metacharacters (|, &, <, >, %, !, quotes) via custom fixture
@@ -1484,32 +1484,32 @@ describe("installer --bin-shim", () => {
         disabledEnv,
       );
       assert.equal(relockRes.status, 0, relockRes.stderr);
-      assert.ok(fsSync.existsSync(path.join(binDir, "agy-fast-mcp.cmd")));
-      assert.equal(fsSync.existsSync(path.join(binDir, "agy-fast-mcp.ps1")), false);
-      assert.equal(fsSync.existsSync(path.join(binDir, "agy-fast.ps1")), false);
+      assert.ok(fsSync.existsSync(path.join(binDir, "universal-fast-mcp.cmd")));
+      assert.equal(fsSync.existsSync(path.join(binDir, "universal-fast-mcp.ps1")), false);
+      assert.equal(fsSync.existsSync(path.join(binDir, "universal-fast.ps1")), false);
 
       // 5d. Anti-clobber: foreign .cmd prevents shadowing with .ps1; foreign .ps1 stays untouched (both enabled & disabled)
       const guardBin = path.join(tmpRoot, "case-win-ps1-guard-bin");
       await fs.mkdir(guardBin, { recursive: true });
-      const foreignCmd = path.join(guardBin, "agy-fast.cmd");
-      const foreignPs1 = path.join(guardBin, "agy-fast-mcp.ps1");
+      const foreignCmd = path.join(guardBin, "universal-fast.cmd");
+      const foreignPs1 = path.join(guardBin, "universal-fast-mcp.ps1");
       await fs.writeFile(foreignCmd, "@echo FOREIGN_CMD\r\n", "utf8");
       await fs.writeFile(foreignPs1, "Write-Output 'FOREIGN_PS1'\r\n", "utf8");
       const guardRes = runInstaller(
         ["install", "--target", pluginDir, "--bin-shim-dir", guardBin, "--no-enable"],
-        makeIsolatedEnv(home, [guardBin], { AGY_FAST_BIN_SHIM_PS1: "1" }),
+        makeIsolatedEnv(home, [guardBin], { UNIVERSAL_FAST_BIN_SHIM_PS1: "1" }),
       );
       assert.equal(guardRes.status, 0, guardRes.stderr);
       assert.equal(
-        fsSync.existsSync(path.join(guardBin, "agy-fast.ps1")),
+        fsSync.existsSync(path.join(guardBin, "universal-fast.ps1")),
         false,
-        "Must NOT create agy-fast.ps1 to shadow a foreign agy-fast.cmd",
+        "Must NOT create universal-fast.ps1 to shadow a foreign universal-fast.cmd",
       );
       assert.equal(await fs.readFile(foreignPs1, "utf8"), "Write-Output 'FOREIGN_PS1'\r\n");
-      assert.ok(fsSync.existsSync(path.join(guardBin, "agy-fast-mcp.cmd")));
+      assert.ok(fsSync.existsSync(path.join(guardBin, "universal-fast-mcp.cmd")));
       const guardDisabledRes = runInstaller(
         ["install", "--target", pluginDir, "--bin-shim-dir", guardBin, "--no-enable"],
-        makeIsolatedEnv(home, [guardBin], { AGY_FAST_BIN_SHIM_PS1: "0" }),
+        makeIsolatedEnv(home, [guardBin], { UNIVERSAL_FAST_BIN_SHIM_PS1: "0" }),
       );
       assert.equal(guardDisabledRes.status, 0, guardDisabledRes.stderr);
       assert.equal(

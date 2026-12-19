@@ -14,7 +14,7 @@ describe("read_slices", () => {
   let tmpDir: string;
 
   before(async () => {
-    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-slices-"));
+    tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-slices-"));
 
     await fs.writeFile(
       path.join(tmpDir, "sample.ts"),
@@ -1282,7 +1282,7 @@ describe("read_slices", () => {
   });
 
   it("coerces bare single strings for paths/outlines/lineRanges, preserves corruption guards, and appends 1-line examples on validation errors", async () => {
-    const bareDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-bare-str-"));
+    const bareDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-bare-str-"));
     try {
       await fs.writeFile(
         path.join(bareDir, "app.ts"),
@@ -1359,7 +1359,7 @@ describe("read_slices", () => {
   });
 
   it("extracts Python Flask/FastAPI route, dataclass, and fixture metadata safely across comments and string literals", async () => {
-    const pyDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-py-routes-"));
+    const pyDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-py-routes-"));
     try {
       await fs.writeFile(
         path.join(pyDir, "routes.py"),
@@ -1441,7 +1441,7 @@ describe("read_slices", () => {
   });
 
   it("rejects non-route mock/cache decorators, backslash-newline continuations, PEP 614 spoofing, and supports PEP 701 f-strings + route length cap", async () => {
-    const pyDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-py-routes-edge-"));
+    const pyDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-py-routes-edge-"));
     try {
       const longPath = "/" + "segment/".repeat(20) + "tail";
       await fs.writeFile(
@@ -1539,7 +1539,7 @@ describe("read_slices", () => {
   });
 
   it("reads BOM-marked UTF-16 LE/BE files (e.g. Windows PowerShell 5.1 `>` output) in outlines and slices", async () => {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-utf16-"));
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-utf16-"));
     try {
       const py = "def 计算总价(items):\r\n    return sum(items)\r\n\r\nclass Order:\r\n    def total(self):\r\n        return 1\r\n";
       const le = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(py, "utf16le")]);
@@ -3055,7 +3055,7 @@ describe("read_slices", () => {
   });
 
   it("reads symbol bodies directly via symbols shorthand, object form, nested Python depth, and Rust :: normalization", async () => {
-    const symDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-symbols-"));
+    const symDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-symbols-"));
     try {
       await fs.writeFile(
         path.join(symDir, "service.py"),
@@ -3265,7 +3265,7 @@ describe("read_slices", () => {
   });
 
   it("decodes GB18030/GBK files read-only in quick_outline, read_slices, and symbols with [encoding: gb18030 (read-only)] headers", async () => {
-    const gbkDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-gbk-slices-"));
+    const gbkDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-gbk-slices-"));
     try {
       // Exact GB18030 bytes: "中文" = D6 D0 CE C4, "测试" = B2 E2 CA D4, "计算" = BC C6 CB E3
       const gbkPy = Buffer.concat([
@@ -3586,7 +3586,7 @@ describe("read_slices", () => {
   });
 
   it("never emits low-outline-density noise on default outline mode (Audit fix #1)", async () => {
-    const sparseDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-no-low-density-"));
+    const sparseDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-no-low-density-"));
     try {
       const sparseLines =
         [
@@ -3735,7 +3735,7 @@ describe("read_slices", () => {
   });
 
   it("degrades a single huge class or interface gracefully under tight maxChars instead of emitting 0 signatures (Audit fix #3)", async () => {
-    const hugeDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-huge-skel-"));
+    const hugeDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-huge-skel-"));
     try {
       const methods = Array.from(
         { length: 40 },
@@ -3830,7 +3830,7 @@ describe("read_slices", () => {
   });
 
   it("emits compact Issue #135 truncation summary footer across outline/skeleton/CJK batches within <= 8800 UTF-8 bytes", async () => {
-    const truncDir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-trunc-135-"));
+    const truncDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-trunc-135-"));
     try {
       // Invalid mode validation
       const badMode = await runQuickOutline({
@@ -3955,7 +3955,7 @@ describe("read_slices", () => {
   });
 
   it("accepts OpenAI strict-schema null selectors/mode (#237) while preserving corrupted_literal guard when all selectors are null", async () => {
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "agy-fast-slices-strict-"));
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-slices-strict-"));
     try {
       await fs.writeFile(
         path.join(dir, "sample.ts"),

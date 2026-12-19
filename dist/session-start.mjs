@@ -1,4 +1,4 @@
-// agy-fast SessionStart Hook (bundled zero-dependency ESM)
+// universal-fast SessionStart Hook (bundled zero-dependency ESM)
 
 
 // src/session-start.ts
@@ -582,10 +582,10 @@ var HOST_COMPAT_RULES = [
     surface: "cli",
     minVersion: "1.5.0",
     // Antigravity CLI >= 1.5.8 supports `"eager": true` in mcp_config.json,
-    // which registers typed native mcp_agy-fast_fast_* tools and bypasses
+    // which registers typed native mcp_universal-fast_fast_* tools and bypasses
     // lazy call_mcp_tool altogether (keeping token-saving native array edits).
     // Pre-eager CLI 1.5.0-1.5.7 keeps the JSON-string workaround automatically;
-    // any lazy/custom setup can still opt in via AGY_FAST_EDITS_FORMAT=string.
+    // any lazy/custom setup can still opt in via UNIVERSAL_FAST_EDITS_FORMAT=string.
     maxVersionExclusive: "1.5.8",
     editsFormat: "string",
     reason: "Pre-eager Antigravity CLI 1.5.0-1.5.7 loads tools lazily via call_mcp_tool where long native edits arrays can drop to []; JSON array string avoids payload loss"
@@ -671,7 +671,7 @@ function isExplicitThirdPartyClient(rawName) {
 function parseSurfaceFromClientName(rawName) {
   if (typeof rawName !== "string") return null;
   const s = rawName.trim().toLowerCase();
-  if (!s || s.startsWith("agy-fast")) return null;
+  if (!s || s.startsWith("universal-fast")) return null;
   if (/^(?:google[-_\s]?)?antigravity[-_\s]?cli$/.test(s) || /^agy(?:[-_\s]?cli)?$/.test(s)) {
     return "cli";
   }
@@ -729,7 +729,7 @@ function detectHostIdentity(signals = {}) {
   const rawClientName = typeof signals.clientInfo?.name === "string" && signals.clientInfo.name.trim() ? signals.clientInfo.name.trim() : void 0;
   const rawClientVersion = typeof signals.clientInfo?.version === "string" && signals.clientInfo.version.trim() ? signals.clientInfo.version.trim() : void 0;
   const modelName = typeof signals.modelName === "string" && signals.modelName.trim() ? signals.modelName.trim() : void 0;
-  const override = parseHostOverride(env.AGY_FAST_HOST);
+  const override = parseHostOverride(env.UNIVERSAL_FAST_HOST);
   if (override) {
     return {
       surface: override.surface,
@@ -815,7 +815,7 @@ function resolveHostCompat(signals = {}, rules = HOST_COMPAT_RULES) {
     if (rule.inlineMaxBytes !== void 0) inlineMaxBytes = rule.inlineMaxBytes;
     if (rule.reason) reasons.push(rule.reason);
   }
-  const envMode = parseEditsFormatMode(env.AGY_FAST_EDITS_FORMAT);
+  const envMode = parseEditsFormatMode(env.UNIVERSAL_FAST_EDITS_FORMAT);
   const cfgMode = parseEditsFormatMode(signals.configEditsFormat);
   let editsFormat = "array";
   let editsFormatSource = "token-saving-default";
@@ -823,11 +823,11 @@ function resolveHostCompat(signals = {}, rules = HOST_COMPAT_RULES) {
   if (envMode === "array" || envMode === "string") {
     editsFormat = envMode;
     editsFormatSource = "env-override";
-    reason = `Forced by AGY_FAST_EDITS_FORMAT=${envMode}`;
+    reason = `Forced by UNIVERSAL_FAST_EDITS_FORMAT=${envMode}`;
   } else if (envMode !== "auto" && (cfgMode === "array" || cfgMode === "string")) {
     editsFormat = cfgMode;
     editsFormatSource = "config-override";
-    reason = `Configured in agy-fast config.json (editsFormat=${cfgMode})`;
+    reason = `Configured in universal-fast config.json (editsFormat=${cfgMode})`;
   } else if (ruleEditsFormat !== void 0) {
     editsFormat = ruleEditsFormat;
     editsFormatSource = "compat-rule";
@@ -848,12 +848,12 @@ function formatHostLabel(identity) {
 function formatSessionStartCompatNotice(compat) {
   if (compat.editsFormat !== "string") return null;
   const hostLabel = formatHostLabel(compat.identity);
-  return `[agy-fast compat] host=${hostLabel} | apply_edits.edits (lazy call_mcp_tool mode): pass as JSON array string (not native array) to avoid call_mcp_tool [] drops.`;
+  return `[universal-fast compat] host=${hostLabel} | apply_edits.edits (lazy call_mcp_tool mode): pass as JSON array string (not native array) to avoid call_mcp_tool [] drops.`;
 }
 function getConfigPath(env = process.env) {
-  const custom = env.AGY_FAST_CACHE_DIR?.trim();
+  const custom = env.UNIVERSAL_FAST_CACHE_DIR?.trim();
   const home = process.platform === "win32" ? env.USERPROFILE || env.HOME || os2.homedir() : env.HOME || env.USERPROFILE || os2.homedir();
-  const cacheDir = custom ? path2.resolve(custom) : path2.join(home, ".gemini", "cache", "agy-fast");
+  const cacheDir = custom ? path2.resolve(custom) : path2.join(home, ".gemini", "cache", "universal-fast");
   return path2.join(cacheDir, "config.json");
 }
 async function readSavedEditsFormat(env = process.env) {
@@ -863,6 +863,65 @@ async function readSavedEditsFormat(env = process.env) {
     return parseEditsFormatMode(parsed?.editsFormat) ?? void 0;
   } catch {
     return void 0;
+  }
+}
+
+// src/utils/host-adapters.ts
+var HOST_ALIASES = {
+  antigravity: "antigravity",
+  claude: "claude-code",
+  "claude-code": "claude-code",
+  pi: "pi",
+  codex: "codex",
+  opencode: "opencode",
+  omp: "oh-my-pi",
+  "oh-my-pi": "oh-my-pi",
+  hermes: "hermes"
+};
+function resolveHostIdStrict(raw) {
+  if (typeof raw !== "string") return null;
+  const key = raw.trim().toLowerCase();
+  if (!key) return null;
+  return HOST_ALIASES[key] ?? null;
+}
+function resolveHostId(raw) {
+  return resolveHostIdStrict(raw) ?? "antigravity";
+}
+var UNSUPPORTED_REASONS = {
+  pi: "pi has no SessionStart stdout JSON hook contract; use the extension path (session_start -> pi.sendMessage or before_agent_start).",
+  "oh-my-pi": "oh-my-pi has no SessionStart stdout JSON hook contract; use the extension path (session_start -> pi.sendMessage or before_agent_start).",
+  opencode: 'opencode has no dedicated session-start hook; use ctx.session.hook("context") before each model request.'
+};
+function renderSessionStart(host, payload) {
+  switch (host) {
+    case "antigravity":
+      return JSON.stringify({
+        injectSteps: [
+          {
+            systemMessage: {
+              systemMessage: payload.text
+            }
+          }
+        ]
+      });
+    case "claude-code":
+    case "codex":
+      return JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: "SessionStart",
+          additionalContext: payload.text
+        }
+      });
+    case "pi":
+    case "oh-my-pi":
+    case "opencode":
+      return JSON.stringify({
+        unsupported: true,
+        reason: UNSUPPORTED_REASONS[host],
+        text: payload.text
+      });
+    case "hermes":
+      return JSON.stringify({ context: payload.text });
   }
 }
 
@@ -1466,7 +1525,7 @@ function formatRuleLimitNotice(oversized, limitBytes = ANTIGRAVITY_RULE_FILE_MAX
   const sizeKb = (top.bytes / 1024).toFixed(1);
   const truncKb = (top.truncatedBytes / 1024).toFixed(1);
   const extra = oversized.length > 1 ? ` (+${oversized.length - 1} more)` : "";
-  return `[agy-fast rule-limit] ${top.relPath} is ${sizeKb}KB (>${limitBytes}B cap on Antigravity Desktop v2.34-v2.36 / CLI v1.5.x; tail ~${truncKb}KB silently truncated${extra} \u2014 read tail via read_file if needed & advise splitting).`;
+  return `[universal-fast rule-limit] ${top.relPath} is ${sizeKb}KB (>${limitBytes}B cap on Antigravity Desktop v2.34-v2.36 / CLI v1.5.x; tail ~${truncKb}KB silently truncated${extra} \u2014 read tail via read_file if needed & advise splitting).`;
 }
 var HARDENED_GIT_BASE_ARGS = [
   "--no-optional-locks",
@@ -2807,7 +2866,7 @@ async function buildWorkspaceSnapshot(workspaceDir, options = {}) {
   ]);
   const { treeSummary, rulesSummary } = treeAndRules;
   const { projectSummary, envSummary, workspacesSummary } = projectAndEnv;
-  const header = `[agy-fast startup snapshot] Workspace: ${workspaceDir}`;
+  const header = `[universal-fast startup snapshot] Workspace: ${workspaceDir}`;
   const sections = [
     header,
     gitSummary,
@@ -3081,10 +3140,10 @@ import crypto from "node:crypto";
 import fsSync, { promises as fs4 } from "node:fs";
 import os5 from "node:os";
 import path5 from "node:path";
-var SWARM_RULES_START_MARKER = "<!-- agy-fast:swarm-cli:start -->";
-var SWARM_RULES_END_MARKER = "<!-- agy-fast:swarm-cli:end -->";
-var SWARM_RULES_EXCLUDE_START = "# agy-fast:swarm-cli:start";
-var SWARM_RULES_EXCLUDE_END = "# agy-fast:swarm-cli:end";
+var SWARM_RULES_START_MARKER = "<!-- universal-fast:swarm-cli:start -->";
+var SWARM_RULES_END_MARKER = "<!-- universal-fast:swarm-cli:end -->";
+var SWARM_RULES_EXCLUDE_START = "# universal-fast:swarm-cli:start";
+var SWARM_RULES_EXCLUDE_END = "# universal-fast:swarm-cli:end";
 var SWARM_RULES_STATE_FILENAME = "swarm-rules-state.json";
 var SWARM_RULES_MAX_TRACKED = 200;
 var ANTIGRAVITY_RULE_CAP_BYTES = 24e3;
@@ -3138,7 +3197,7 @@ function resolveGeminiBaseDir(env = process.env, platform = process.platform) {
   return path5.join(path5.resolve(home), ".gemini");
 }
 function resolveCachePaths(env = process.env, platform = process.platform) {
-  const customCache = getEnvValue(env, "AGY_FAST_CACHE_DIR", platform)?.trim();
+  const customCache = getEnvValue(env, "UNIVERSAL_FAST_CACHE_DIR", platform)?.trim();
   if (customCache) {
     if (hasUnsafeControlChars(customCache)) return null;
     const cacheDir2 = path5.resolve(customCache);
@@ -3149,14 +3208,14 @@ function resolveCachePaths(env = process.env, platform = process.platform) {
     if (hasUnsafeControlChars(geminiHome)) return null;
     const base2 = path5.resolve(geminiHome);
     const cacheParent2 = path5.join(base2, "cache");
-    const cacheDir2 = path5.join(cacheParent2, "agy-fast");
+    const cacheDir2 = path5.join(cacheParent2, "universal-fast");
     return { cacheDir: cacheDir2, strictDirs: [base2, cacheParent2, cacheDir2] };
   }
   const home = getPrivateHomeDir(env, platform);
   if (!home || hasUnsafeControlChars(home)) return null;
   const base = path5.join(path5.resolve(home), ".gemini");
   const cacheParent = path5.join(base, "cache");
-  const cacheDir = path5.join(cacheParent, "agy-fast");
+  const cacheDir = path5.join(cacheParent, "universal-fast");
   return { cacheDir, strictDirs: [cacheParent, cacheDir] };
 }
 function parseSwarmRulesConfigValue(val) {
@@ -3237,7 +3296,7 @@ function readSafeSwarmRulesFlag(env = process.env, platform = process.platform) 
   }
 }
 function isSwarmRulesEnabled(env = process.env, platform = process.platform) {
-  const rawEnv = getEnvValue(env, "AGY_FAST_SWARM_RULES", platform)?.trim().toLowerCase();
+  const rawEnv = getEnvValue(env, "UNIVERSAL_FAST_SWARM_RULES", platform)?.trim().toLowerCase();
   if (rawEnv) {
     if (ENABLED_VALUES.has(rawEnv)) return true;
     if (DISABLED_VALUES.has(rawEnv)) return false;
@@ -3267,8 +3326,8 @@ function isExecutableBinOnPath(binName, env = process.env, platform = process.pl
   return false;
 }
 function resolveSwarmCliCommand(pluginDir, env = process.env, platform = process.platform) {
-  if (isExecutableBinOnPath("agy-fast-mcp", env, platform)) {
-    return "agy-fast-mcp --cli";
+  if (isExecutableBinOnPath("universal-fast-mcp", env, platform)) {
+    return "universal-fast-mcp --cli";
   }
   const entry = path5.join(path5.resolve(pluginDir), "dist", "mcp-server.mjs");
   const entryPosix = entry.split(path5.sep).join("/");
@@ -3278,12 +3337,12 @@ function resolveSwarmCliCommand(pluginDir, env = process.env, platform = process
 function renderWorkspaceSwarmRulesBlock(cliCmd) {
   return [
     SWARM_RULES_START_MARKER,
-    "## agy-fast Worker CLI (only when `mcp_agy-fast_fast_*` tools are absent)",
-    "If `mcp_agy-fast_fast_*` MCP tools are NOT mounted (e.g., Swarm workers / subagents), batch multi-op calls via `run_command` instead of serial `rg`/`find`/multi-`edit_file` turns (keep parallel `read_file` for `<=3` known-small files or known line ranges):",
+    "## universal-fast Worker CLI (only when `mcp_universal-fast_fast_*` tools are absent)",
+    "If `mcp_universal-fast_fast_*` MCP tools are NOT mounted (e.g., Swarm workers / subagents), batch multi-op calls via `run_command` instead of serial `rg`/`find`/multi-`edit_file` turns (keep parallel `read_file` for `<=3` known-small files or known line ranges):",
     `- \`${cliCmd} search --path <dir> --text "foo" --git "status --short"\` (per-query modifiers precede each query)`,
     `- \`${cliCmd} outline --skeleton a.ts b.ts\` (before reading \`>800\`-line or \`>=3\` unknown files)`,
     `- \`${cliCmd} slice a.ts:1-60 b.ts::Sym\` | \`${cliCmd} edit --best-effort --stdin\` (omit \`startLine\`/\`endLine\` on unique blocks) | \`${cliCmd} check --compact "c1" "c2"\``,
-    `If \`mcp_agy-fast_fast_*\` IS mounted, follow plugin rules instead (\`${cliCmd} --help\` for full flags).`,
+    `If \`mcp_universal-fast_fast_*\` IS mounted, follow plugin rules instead (\`${cliCmd} --help\` for full flags).`,
     SWARM_RULES_END_MARKER
   ].join("\n");
 }
@@ -3692,7 +3751,7 @@ function parseRulesProfile(raw) {
 }
 
 // src/utils/updater-core.ts
-var DEFAULT_REPO_URL = "https://github.com/INK-Q/agy-fast.git";
+var DEFAULT_REPO_URL = "https://github.com/emmekchair/universal-fast.git";
 var DEFAULT_CHECK_INTERVAL_HOURS = 4;
 var LOCK_STALE_MS = 10 * 60 * 1e3;
 function getHomeDir(env = process.env, platform = process.platform) {
@@ -3736,8 +3795,8 @@ function canonicalizePathForStateKey(targetPath, platform = process.platform) {
   return platform === "win32" || platform === "darwin" ? normalized.toLowerCase() : normalized;
 }
 function getUpdaterPaths(env = process.env, pluginDir) {
-  const custom = env.AGY_FAST_CACHE_DIR?.trim();
-  const cacheDir = custom ? path7.resolve(custom) : path7.join(getHomeDir(env), ".gemini", "cache", "agy-fast");
+  const custom = env.UNIVERSAL_FAST_CACHE_DIR?.trim();
+  const cacheDir = custom ? path7.resolve(custom) : path7.join(getHomeDir(env), ".gemini", "cache", "universal-fast");
   let stateDir = cacheDir;
   if (!custom && pluginDir && pluginDir.trim()) {
     const defaultGlobalPluginDir = path7.join(
@@ -3745,7 +3804,7 @@ function getUpdaterPaths(env = process.env, pluginDir) {
       ".gemini",
       "config",
       "plugins",
-      "agy-fast"
+      "universal-fast"
     );
     const canonPlugin = canonicalizePathForStateKey(pluginDir);
     const canonDefault = canonicalizePathForStateKey(defaultGlobalPluginDir);
@@ -3864,29 +3923,29 @@ function parseToolProfile(raw) {
 }
 async function resolveUpdaterSettings(env = process.env) {
   const cfg = await readUpdaterConfig(env);
-  const envMode = parseAutoUpdateMode(env.AGY_FAST_AUTO_UPDATE);
+  const envMode = parseAutoUpdateMode(env.UNIVERSAL_FAST_AUTO_UPDATE);
   const cfgMode = parseAutoUpdateMode(cfg.autoUpdate);
   const mode = envMode ?? cfgMode ?? "notify";
-  const envHours = Number.parseFloat(env.AGY_FAST_UPDATE_INTERVAL_HOURS ?? "");
+  const envHours = Number.parseFloat(env.UNIVERSAL_FAST_UPDATE_INTERVAL_HOURS ?? "");
   const rawHours = Number.isFinite(envHours) && envHours >= 0.01 ? envHours : typeof cfg.checkIntervalHours === "number" && Number.isFinite(cfg.checkIntervalHours) && cfg.checkIntervalHours >= 0.01 ? cfg.checkIntervalHours : DEFAULT_CHECK_INTERVAL_HOURS;
   const checkIntervalHours = Math.max(0.01, Math.min(24 * 30, rawHours));
-  const envChan = parseUpdateChannel(env.AGY_FAST_UPDATE_CHANNEL);
+  const envChan = parseUpdateChannel(env.UNIVERSAL_FAST_UPDATE_CHANNEL);
   const cfgChan = parseUpdateChannel(cfg.channel);
   const channel = envChan ?? cfgChan ?? "release";
-  const envToolLoading = parseToolLoadingMode(env.AGY_FAST_TOOL_LOADING);
+  const envToolLoading = parseToolLoadingMode(env.UNIVERSAL_FAST_TOOL_LOADING);
   const cfgToolLoading = parseToolLoadingMode(cfg.toolLoading);
   const toolLoading = envToolLoading ?? cfgToolLoading ?? "eager";
-  const envToolProfile = parseToolProfile(env.AGY_FAST_PROFILE);
+  const envToolProfile = parseToolProfile(env.UNIVERSAL_FAST_PROFILE);
   const cfgToolProfile = parseToolProfile(cfg.toolProfile);
   const toolProfile = envToolProfile ?? cfgToolProfile ?? "full";
-  const envRulesProfile = parseRulesProfile(env.AGY_FAST_RULES_PROFILE);
+  const envRulesProfile = parseRulesProfile(env.UNIVERSAL_FAST_RULES_PROFILE);
   const cfgRulesProfile = parseRulesProfile(cfg.rulesProfile);
   const rulesProfile = envRulesProfile ?? cfgRulesProfile ?? "default";
-  const envNodePath = parseNodePathPreference(env.AGY_FAST_NODE_PATH, env);
+  const envNodePath = parseNodePathPreference(env.UNIVERSAL_FAST_NODE_PATH, env);
   const cfgNodePath = parseNodePathPreference(cfg.nodePath, env);
   const nodePath = envNodePath || cfgNodePath || "auto";
   const cfgRepoUrl = typeof cfg.repoUrl === "string" ? cfg.repoUrl.trim() : "";
-  const repoUrl = env.AGY_FAST_REPO?.trim() || cfgRepoUrl || DEFAULT_REPO_URL;
+  const repoUrl = env.UNIVERSAL_FAST_REPO?.trim() || cfgRepoUrl || DEFAULT_REPO_URL;
   return {
     mode,
     checkIntervalHours,
@@ -3926,7 +3985,7 @@ async function consumeSnapshotUpdateNotice(pluginDir, currentVersion, env = proc
       () => {
       }
     );
-    return `[agy-fast] Auto-updated v${state.lastAppliedFrom} -> v${currentVersion} (rules/hooks active now; reload Desktop/IDE window if MCP was already running).`;
+    return `[universal-fast] Auto-updated v${state.lastAppliedFrom} -> v${currentVersion} (rules/hooks active now; reload Desktop/IDE window if MCP was already running).`;
   }
   const installerPath = path7.join(pluginDir, "scripts", "install.mjs");
   const isManualInstall = state.availableInstallKind === "symlink" || state.availableInstallKind === "dev-source" || state.availableInstallKind === "git-dirty";
@@ -3944,9 +4003,9 @@ async function consumeSnapshotUpdateNotice(pluginDir, currentVersion, env = proc
     const reason = state.availableReason ? ` (${state.availableReason})` : "";
     const urlSuffix = state.availableReleaseUrl ? ` | ${state.availableReleaseUrl}` : "";
     if (isManualInstall) {
-      return `[agy-fast] Update available: v${currentVersion} -> v${ver}${reason}. Pull & build in repo, or skip: node "${installerPath}" update --skip-version ${ver}${urlSuffix}`;
+      return `[universal-fast] Update available: v${currentVersion} -> v${ver}${reason}. Pull & build in repo, or skip: node "${installerPath}" update --skip-version ${ver}${urlSuffix}`;
     }
-    return `[agy-fast] Update available: v${currentVersion} -> v${ver}${reason}. Run: node "${installerPath}" update --prompt (or --skip-version ${ver})${urlSuffix}`;
+    return `[universal-fast] Update available: v${currentVersion} -> v${ver}${reason}. Run node "${installerPath}" update --prompt or --skip-version ${ver}${urlSuffix}`;
   }
   if (!state.availableVersion && state.availableCommit && state.availableCommit !== state.lastAppliedCommit && state.notifiedAvailableCommit !== state.availableCommit) {
     await writeUpdateState(
@@ -3960,9 +4019,9 @@ async function consumeSnapshotUpdateNotice(pluginDir, currentVersion, env = proc
     const reason = state.availableReason ? ` (${state.availableReason})` : "";
     const urlSuffix = state.availableReleaseUrl ? ` | ${state.availableReleaseUrl}` : "";
     if (isManualInstall) {
-      return `[agy-fast] Update available on ${refLabel} (${shortSha})${reason}. Pull & build in repo.${urlSuffix}`;
+      return `[universal-fast] Update available on ${refLabel} (${shortSha})${reason}. Pull & build in repo.${urlSuffix}`;
     }
-    return `[agy-fast] Update available on ${refLabel} (${shortSha})${reason}. Run: node "${installerPath}" update --prompt${urlSuffix}`;
+    return `[universal-fast] Update available on ${refLabel} (${shortSha})${reason}. Run: node "${installerPath}" update --prompt${urlSuffix}`;
   }
   return null;
 }
@@ -4184,16 +4243,8 @@ ${suffix}`;
 ${suffix}` : truncateWithByteNotice(combined, MAX_SNAPSHOT_BYTES);
       }
     }
-    const response = {
-      injectSteps: [
-        {
-          systemMessage: {
-            systemMessage: messageText
-          }
-        }
-      ]
-    };
-    writeAndExit(`${JSON.stringify(response)}
+    const hostId = resolveHostId(process.env.UNIVERSAL_FAST_HOST);
+    writeAndExit(`${renderSessionStart(hostId, { text: messageText })}
 `);
   } catch {
     writeAndExit("{}\n");

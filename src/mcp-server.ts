@@ -1,6 +1,6 @@
-import { runAgyFastCli } from "./cli-runner.js";
+import { runUniversalFastCli } from "./cli-runner.js";
 import {
-  createAgyFastServer,
+  createUniversalFastServer,
   parseMcpServerCliArgs,
   printMcpServerHelp,
 } from "./mcp-server-core.js";
@@ -8,21 +8,21 @@ import { terminateActiveChildren } from "./utils/exec-utils.js";
 
 export {
   ALL_MCP_TOOLS,
-  createAgyFastServer,
+  createUniversalFastServer,
   parseMcpServerCliArgs,
   parseSchemaCompatMode,
   parseServerCliArgs,
   parseToolFilter,
   printMcpServerHelp,
   sanitizeSchemaToMinimalSubset,
-  type AgyFastServerOptions,
-  type AgyFastToolName,
+  type UniversalFastServerOptions,
+  type UniversalFastToolName,
   type SchemaCompatMode,
 } from "./mcp-server-core.js";
 
 function main(): void {
   if (process.argv[2] === "--cli") {
-    void runAgyFastCli(process.argv.slice(3))
+    void runUniversalFastCli(process.argv.slice(3))
       .then((code) => {
         process.exitCode = code;
       })
@@ -46,7 +46,7 @@ function main(): void {
     return;
   }
 
-  const server = createAgyFastServer({
+  const server = createUniversalFastServer({
     schemaCompat: cliParsed.schemaCompat,
     tools: cliParsed.tools,
   });

@@ -1,17 +1,17 @@
 #!/usr/bin/env sh
 set -eu
 
-# agy-fast one-command installer for macOS / Linux
+# universal-fast one-command installer for macOS / Linux
 # Local usage:
 #   ./install.sh
 #   ./install.sh --project /path/to/repo
 #   ./install.sh doctor
 #   ./install.sh uninstall
 # Remote usage:
-#   curl -fsSL https://raw.githubusercontent.com/INK-Q/agy-fast/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/emmekchair/universal-fast/main/install.sh | sh
 
-PLUGIN_NAME="agy-fast"
-DEFAULT_REPO="https://github.com/INK-Q/agy-fast.git"
+PLUGIN_NAME="universal-fast"
+DEFAULT_REPO="https://github.com/emmekchair/universal-fast.git"
 if [ -n "${HOME:-}" ]; then
   DEFAULT_TARGET="${HOME}/.gemini/config/plugins/${PLUGIN_NAME}"
 else
@@ -100,11 +100,11 @@ case "$0" in
 esac
 
 # Verify plugin identity before running a local scripts/install.mjs. A different
-# plugin in the current workspace must never be mistaken for agy-fast.
+# plugin in the current workspace must never be mistaken for universal-fast.
 if [ -n "$SCRIPT_DIR" ] &&
    [ -f "${SCRIPT_DIR}/plugin.json" ] &&
    [ -f "${SCRIPT_DIR}/scripts/install.mjs" ] &&
-   "${NODE_BIN}" -e 'const fs = require("node:fs"); try { if (JSON.parse(fs.readFileSync(process.argv[1], "utf8")).name !== "agy-fast") process.exit(1); } catch { process.exit(1); }' "${SCRIPT_DIR}/plugin.json"; then
+   "${NODE_BIN}" -e 'const fs = require("node:fs"); try { if (JSON.parse(fs.readFileSync(process.argv[1], "utf8")).name !== "universal-fast") process.exit(1); } catch { process.exit(1); }' "${SCRIPT_DIR}/plugin.json"; then
   if [ "${HAS_SUBCMD}" -eq 1 ]; then
     exec "${NODE_BIN}" "${SCRIPT_DIR}/scripts/install.mjs" "$@"
   else
@@ -118,15 +118,15 @@ if [ "${HAS_SUBCMD}" -eq 1 ] && [ "${SUBCMD}" != "install" ] && [ -n "${DEFAULT_
 fi
 
 # Remote clone mode when executed via pipe (e.g. curl -fsSL ... | sh)
-REPO_URL="${AGY_FAST_REPO:-${DEFAULT_REPO}}"
+REPO_URL="${UNIVERSAL_FAST_REPO:-${DEFAULT_REPO}}"
 case "${REPO_URL}" in
   ""|-*)
-    echo "Error: Invalid AGY_FAST_REPO URL: ${REPO_URL}" >&2
+    echo "Error: Invalid UNIVERSAL_FAST_REPO URL: ${REPO_URL}" >&2
     exit 1
     ;;
 esac
 if ! "${NODE_BIN}" -e 'const u = process.argv[1]; if (!u || !u.trim() || u.trim().startsWith("-") || /[\0\r\n]/.test(u)) process.exit(1);' -- "${REPO_URL}"; then
-  echo "Error: Invalid AGY_FAST_REPO URL: ${REPO_URL}" >&2
+  echo "Error: Invalid UNIVERSAL_FAST_REPO URL: ${REPO_URL}" >&2
   exit 1
 fi
 
@@ -135,13 +135,13 @@ if ! command -v git >/dev/null 2>&1; then
   exit 1
 fi
 
-TMP_CLONE="$(mktemp -d "${TMPDIR:-/tmp}/agy-fast-install.XXXXXX")"
+TMP_CLONE="$(mktemp -d "${TMPDIR:-/tmp}/universal-fast-install.XXXXXX")"
 cleanup() {
   rm -rf "${TMP_CLONE}"
 }
 trap cleanup EXIT INT TERM
 
-echo "Cloning agy-fast from ${REPO_URL}..."
+echo "Cloning universal-fast from ${REPO_URL}..."
 git clone --depth 1 -- "${REPO_URL}" "${TMP_CLONE}"
 
 if [ "${HAS_SUBCMD}" -eq 1 ]; then

@@ -17,8 +17,8 @@ import {
   type RulesProfile,
 } from "./rules-profile.js";
 
-export const DEFAULT_REPO_URL = "https://github.com/INK-Q/agy-fast.git";
-export const DEFAULT_GITHUB_SLUG = "INK-Q/agy-fast";
+export const DEFAULT_REPO_URL = "https://github.com/emmekchair/universal-fast.git";
+export const DEFAULT_GITHUB_SLUG = "emmekchair/universal-fast";
 export const DEFAULT_CHECK_INTERVAL_HOURS = 4;
 export const LOCK_STALE_MS = 10 * 60 * 1000;
 
@@ -241,10 +241,10 @@ export function getUpdaterPaths(
   env: NodeJS.ProcessEnv = process.env,
   pluginDir?: string,
 ): UpdaterPaths {
-  const custom = env.AGY_FAST_CACHE_DIR?.trim();
+  const custom = env.UNIVERSAL_FAST_CACHE_DIR?.trim();
   const cacheDir = custom
     ? path.resolve(custom)
-    : path.join(getHomeDir(env), ".gemini", "cache", "agy-fast");
+    : path.join(getHomeDir(env), ".gemini", "cache", "universal-fast");
   let stateDir = cacheDir;
   if (!custom && pluginDir && pluginDir.trim()) {
     const defaultGlobalPluginDir = path.join(
@@ -252,7 +252,7 @@ export function getUpdaterPaths(
       ".gemini",
       "config",
       "plugins",
-      "agy-fast",
+      "universal-fast",
     );
     const canonPlugin = canonicalizePathForStateKey(pluginDir);
     const canonDefault = canonicalizePathForStateKey(defaultGlobalPluginDir);
@@ -445,13 +445,13 @@ function isChecksumsRequired(env: NodeJS.ProcessEnv = process.env): boolean {
   let raw: string | undefined;
   if (process.platform === "win32") {
     for (const [key, value] of Object.entries(env)) {
-      if (key.toUpperCase() === "AGY_FAST_REQUIRE_CHECKSUMS") {
+      if (key.toUpperCase() === "UNIVERSAL_FAST_REQUIRE_CHECKSUMS") {
         raw = value;
         break;
       }
     }
   } else {
-    raw = env.AGY_FAST_REQUIRE_CHECKSUMS;
+    raw = env.UNIVERSAL_FAST_REQUIRE_CHECKSUMS;
   }
   const norm = (raw ?? "").trim().toLowerCase();
   return norm === "1" || norm === "true" || norm === "yes" || norm === "on";
@@ -598,7 +598,7 @@ export async function fetchReleaseChecksumsAsset(opts: {
   }
   const ghHeaders = {
     Accept: "application/vnd.github+json",
-    "User-Agent": "agy-fast-updater",
+    "User-Agent": "universal-fast-updater",
   };
   let assetDiscovered = false;
   try {
@@ -650,7 +650,7 @@ export async function fetchReleaseChecksumsAsset(opts: {
       return { status: "error", reason: "SHA256SUMS.txt exceeds maximum allowed size", fatal: true };
     }
     const dlRes = await doFetch(parsedUrl.toString(), {
-      headers: { "User-Agent": "agy-fast-updater" },
+      headers: { "User-Agent": "universal-fast-updater" },
       signal: AbortSignal.timeout(opts.timeoutMs),
     });
     if (!dlRes.ok) {
@@ -887,7 +887,7 @@ export async function applyNodeCommandToHooksConfig(
   const hooksPath = path.join(pluginDir, "hooks.json");
   const cfg = await readJsonFile<Record<string, unknown>>(hooksPath);
   if (!cfg) return false;
-  const snapshot = cfg["agy-fast-snapshot"];
+  const snapshot = cfg["universal-fast-snapshot"];
   if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
     return false;
   }
@@ -917,11 +917,11 @@ export async function resolveUpdaterSettings(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<ResolvedUpdaterSettings> {
   const cfg = await readUpdaterConfig(env);
-  const envMode = parseAutoUpdateMode(env.AGY_FAST_AUTO_UPDATE);
+  const envMode = parseAutoUpdateMode(env.UNIVERSAL_FAST_AUTO_UPDATE);
   const cfgMode = parseAutoUpdateMode(cfg.autoUpdate);
   const mode: AutoUpdateMode = envMode ?? cfgMode ?? "notify";
 
-  const envHours = Number.parseFloat(env.AGY_FAST_UPDATE_INTERVAL_HOURS ?? "");
+  const envHours = Number.parseFloat(env.UNIVERSAL_FAST_UPDATE_INTERVAL_HOURS ?? "");
   const rawHours =
     Number.isFinite(envHours) && envHours >= 0.01
       ? envHours
@@ -932,28 +932,28 @@ export async function resolveUpdaterSettings(
         : DEFAULT_CHECK_INTERVAL_HOURS;
   const checkIntervalHours = Math.max(0.01, Math.min(24 * 30, rawHours));
 
-  const envChan = parseUpdateChannel(env.AGY_FAST_UPDATE_CHANNEL);
+  const envChan = parseUpdateChannel(env.UNIVERSAL_FAST_UPDATE_CHANNEL);
   const cfgChan = parseUpdateChannel(cfg.channel);
   const channel: UpdateChannel = envChan ?? cfgChan ?? "release";
 
-  const envToolLoading = parseToolLoadingMode(env.AGY_FAST_TOOL_LOADING);
+  const envToolLoading = parseToolLoadingMode(env.UNIVERSAL_FAST_TOOL_LOADING);
   const cfgToolLoading = parseToolLoadingMode(cfg.toolLoading);
   const toolLoading: ToolLoadingMode = envToolLoading ?? cfgToolLoading ?? "eager";
 
-  const envToolProfile = parseToolProfile(env.AGY_FAST_PROFILE);
+  const envToolProfile = parseToolProfile(env.UNIVERSAL_FAST_PROFILE);
   const cfgToolProfile = parseToolProfile(cfg.toolProfile);
   const toolProfile: ToolProfile = envToolProfile ?? cfgToolProfile ?? "full";
 
-  const envRulesProfile = parseRulesProfile(env.AGY_FAST_RULES_PROFILE);
+  const envRulesProfile = parseRulesProfile(env.UNIVERSAL_FAST_RULES_PROFILE);
   const cfgRulesProfile = parseRulesProfile(cfg.rulesProfile);
   const rulesProfile: RulesProfile = envRulesProfile ?? cfgRulesProfile ?? "default";
 
-  const envNodePath = parseNodePathPreference(env.AGY_FAST_NODE_PATH, env);
+  const envNodePath = parseNodePathPreference(env.UNIVERSAL_FAST_NODE_PATH, env);
   const cfgNodePath = parseNodePathPreference(cfg.nodePath, env);
   const nodePath = envNodePath || cfgNodePath || "auto";
 
   const cfgRepoUrl = typeof cfg.repoUrl === "string" ? cfg.repoUrl.trim() : "";
-  const repoUrl = env.AGY_FAST_REPO?.trim() || cfgRepoUrl || DEFAULT_REPO_URL;
+  const repoUrl = env.UNIVERSAL_FAST_REPO?.trim() || cfgRepoUrl || DEFAULT_REPO_URL;
 
   return {
     mode,
@@ -1015,7 +1015,7 @@ export async function consumeSnapshotUpdateNotice(
     await writeUpdateState({ notifiedAppliedVersion: currentVersion }, env, pluginDir).catch(
       () => {},
     );
-    return `[agy-fast] Auto-updated v${state.lastAppliedFrom} -> v${currentVersion} (rules/hooks active now; reload Desktop/IDE window if MCP was already running).`;
+    return `[universal-fast] Auto-updated v${state.lastAppliedFrom} -> v${currentVersion} (rules/hooks active now; reload Desktop/IDE window if MCP was already running).`;
   }
 
   const installerPath = path.join(pluginDir, "scripts", "install.mjs");
@@ -1044,9 +1044,9 @@ export async function consumeSnapshotUpdateNotice(
     const reason = state.availableReason ? ` (${state.availableReason})` : "";
     const urlSuffix = state.availableReleaseUrl ? ` | ${state.availableReleaseUrl}` : "";
     if (isManualInstall) {
-      return `[agy-fast] Update available: v${currentVersion} -> v${ver}${reason}. Pull & build in repo, or skip: node "${installerPath}" update --skip-version ${ver}${urlSuffix}`;
+      return `[universal-fast] Update available: v${currentVersion} -> v${ver}${reason}. Pull & build in repo, or skip: node "${installerPath}" update --skip-version ${ver}${urlSuffix}`;
     }
-    return `[agy-fast] Update available: v${currentVersion} -> v${ver}${reason}. Run: node "${installerPath}" update --prompt (or --skip-version ${ver})${urlSuffix}`;
+    return `[universal-fast] Update available: v${currentVersion} -> v${ver}${reason}. Run node "${installerPath}" update --prompt or --skip-version ${ver}${urlSuffix}`;
   }
 
   // 3. Main-channel commit update available -> announce once per commit
@@ -1066,9 +1066,9 @@ export async function consumeSnapshotUpdateNotice(
     const reason = state.availableReason ? ` (${state.availableReason})` : "";
     const urlSuffix = state.availableReleaseUrl ? ` | ${state.availableReleaseUrl}` : "";
     if (isManualInstall) {
-      return `[agy-fast] Update available on ${refLabel} (${shortSha})${reason}. Pull & build in repo.${urlSuffix}`;
+      return `[universal-fast] Update available on ${refLabel} (${shortSha})${reason}. Pull & build in repo.${urlSuffix}`;
     }
-    return `[agy-fast] Update available on ${refLabel} (${shortSha})${reason}. Run: node "${installerPath}" update --prompt${urlSuffix}`;
+    return `[universal-fast] Update available on ${refLabel} (${shortSha})${reason}. Run: node "${installerPath}" update --prompt${urlSuffix}`;
   }
 
   return null;
@@ -1094,7 +1094,7 @@ export async function detectInstallKind(pluginDir: string): Promise<InstallKind>
 
   const norm = resolved.split(path.sep).join("/").toLowerCase();
   const isPluginInstallDir =
-    norm.endsWith("/plugins/agy-fast") || norm.includes("/plugins/agy-fast/");
+    norm.endsWith("/plugins/universal-fast") || norm.includes("/plugins/universal-fast/");
 
   const hasGit = await pathExists(path.join(resolved, ".git"));
   if (hasGit) {
@@ -1106,7 +1106,7 @@ export async function detectInstallKind(pluginDir: string): Promise<InstallKind>
     if (statusRes.error || statusRes.exitCode !== 0 || statusRes.stdout.trim() !== "") {
       return "git-dirty";
     }
-    // Only auto-update git clones inside a plugins/agy-fast directory unless forced manually;
+    // Only auto-update git clones inside a plugins/universal-fast directory unless forced manually;
     // a standalone source repo outside plugins/ is treated as a developer workspace.
     if (!isPluginInstallDir) {
       return "dev-source";
@@ -1212,7 +1212,7 @@ export async function fetchLatestRemoteVersion(opts: {
   const slug = extractGithubSlug(safeRepoUrl);
   const ghHeaders = {
     Accept: "application/vnd.github+json",
-    "User-Agent": "agy-fast-updater",
+    "User-Agent": "universal-fast-updater",
   };
   let gitUnavailableOrFailed = false;
 
@@ -1438,7 +1438,7 @@ export async function verifyStagedPlugin(stagingDir: string): Promise<{
   );
   if (
     !manifest ||
-    manifest.name !== "agy-fast" ||
+    manifest.name !== "universal-fast" ||
     typeof manifest.version !== "string" ||
     !parseSemver(manifest.version)
   ) {
@@ -1450,10 +1450,10 @@ export async function verifyStagedPlugin(stagingDir: string): Promise<{
   const cleanMcpEnv = { ...process.env };
   if (process.platform === "win32") {
     for (const key of Object.keys(cleanMcpEnv)) {
-      if (key.toUpperCase() === "AGY_FAST_TOOLS") delete cleanMcpEnv[key];
+      if (key.toUpperCase() === "UNIVERSAL_FAST_TOOLS") delete cleanMcpEnv[key];
     }
   } else {
-    delete cleanMcpEnv.AGY_FAST_TOOLS;
+    delete cleanMcpEnv.UNIVERSAL_FAST_TOOLS;
   }
   const smokeOk = await new Promise<boolean>((resolve) => {
     const child = spawn(process.execPath, [mcpPath], {
@@ -1746,7 +1746,7 @@ export async function runPluginUpdate(
         compareUrl,
         publishedAt: remote.publishedAt,
         installKind,
-        message: `agy-fast v${currentVersion} is already up to date.`,
+        message: `universal-fast v${currentVersion} is already up to date.`,
       };
     }
 
@@ -1914,7 +1914,7 @@ export async function runPluginUpdate(
       if (remote.version === null) {
         if (requireChecksums) {
           throw new Error(
-            `SHA256SUMS.txt verification required (AGY_FAST_REQUIRE_CHECKSUMS=1), but ref '${remote.ref}' has no release tag or SHA256SUMS.txt asset.`,
+            `SHA256SUMS.txt verification required (UNIVERSAL_FAST_REQUIRE_CHECKSUMS=1), but ref '${remote.ref}' has no release tag or SHA256SUMS.txt asset.`,
           );
         }
       } else if (extractGithubSlug(safeRepoUrl)) {
@@ -1929,17 +1929,17 @@ export async function runPluginUpdate(
         } else if (assetRes.status === "error" && (assetRes.fatal || requireChecksums)) {
           throw new Error(
             requireChecksums
-              ? `SHA256SUMS.txt verification required (AGY_FAST_REQUIRE_CHECKSUMS=1): ${assetRes.reason}`
+              ? `SHA256SUMS.txt verification required (UNIVERSAL_FAST_REQUIRE_CHECKSUMS=1): ${assetRes.reason}`
               : `Security check failed: ${assetRes.reason}`,
           );
         } else if (requireChecksums) {
           throw new Error(
-            `SHA256SUMS.txt verification required (AGY_FAST_REQUIRE_CHECKSUMS=1), but release '${remote.ref}' has no SHA256SUMS.txt asset.`,
+            `SHA256SUMS.txt verification required (UNIVERSAL_FAST_REQUIRE_CHECKSUMS=1), but release '${remote.ref}' has no SHA256SUMS.txt asset.`,
           );
         }
       } else if (requireChecksums) {
         throw new Error(
-          `SHA256SUMS.txt verification required (AGY_FAST_REQUIRE_CHECKSUMS=1), but update source '${safeRepoUrl}' does not publish GitHub release checksums.`,
+          `SHA256SUMS.txt verification required (UNIVERSAL_FAST_REQUIRE_CHECKSUMS=1), but update source '${safeRepoUrl}' does not publish GitHub release checksums.`,
         );
       }
     }
@@ -1998,13 +1998,13 @@ export async function runPluginUpdate(
         checksumVerified,
         publishedAt: remote.publishedAt,
         installKind,
-        message: `agy-fast v${currentVersion} is already up to date.`,
+        message: `universal-fast v${currentVersion} is already up to date.`,
       };
     }
 
     if (installKind === "git-clone") {
       // Fetch directly from the already smoke-tested local stagingDir so we honor
-      // --repo/AGY_FAST_REPO overrides and avoid TOCTOU mismatch with a second network fetch.
+      // --repo/UNIVERSAL_FAST_REPO overrides and avoid TOCTOU mismatch with a second network fetch.
       const fetchRes = await execBinaryAsync(
         "git",
         ["fetch", "--depth", "1", stagingDir, "HEAD"],
@@ -2106,7 +2106,7 @@ export async function runPluginUpdate(
       checksumVerified,
       publishedAt: remote.publishedAt,
       installKind,
-      message: `Updated agy-fast v${currentVersion} -> v${stagedCheck.version} (${installKind}${checksumVerified ? ", SHA-256 verified" : ""}).`,
+      message: `Updated universal-fast v${currentVersion} -> v${stagedCheck.version} (${installKind}${checksumVerified ? ", SHA-256 verified" : ""}).`,
     };
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : String(err);

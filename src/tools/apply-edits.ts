@@ -1287,13 +1287,13 @@ function isOutsideCwdWriteAllowed(env: NodeJS.ProcessEnv = process.env): boolean
   let raw: string | undefined;
   if (process.platform === "win32") {
     for (const [key, value] of Object.entries(env)) {
-      if (key.toUpperCase() === "AGY_FAST_ALLOW_OUTSIDE_CWD") {
+      if (key.toUpperCase() === "UNIVERSAL_FAST_ALLOW_OUTSIDE_CWD") {
         raw = value;
         break;
       }
     }
   } else {
-    raw = env.AGY_FAST_ALLOW_OUTSIDE_CWD;
+    raw = env.UNIVERSAL_FAST_ALLOW_OUTSIDE_CWD;
   }
   const norm = (raw ?? "").trim().toLowerCase();
   return norm === "1" || norm === "true" || norm === "yes" || norm === "on";
@@ -2468,7 +2468,7 @@ export async function runApplyEdits(
         !isPathWithinDir(canonicalVerifyCwd, canonicalBaseCwd))
     ) {
       return {
-        text: `Validation failed (0 files modified):\n- 'verify.cwd' escapes workspace cwd (${baseCwd}): ${validatedVerify.cwd}. Pass the target project's 'cwd' explicitly, or set AGY_FAST_ALLOW_OUTSIDE_CWD=1 if cross-workspace execution is intentional.`,
+        text: `Validation failed (0 files modified):\n- 'verify.cwd' escapes workspace cwd (${baseCwd}): ${validatedVerify.cwd}. Pass the target project's 'cwd' explicitly, or set UNIVERSAL_FAST_ALLOW_OUTSIDE_CWD=1 if cross-workspace execution is intentional.`,
         isError: true,
       };
     }
@@ -2529,7 +2529,7 @@ export async function runApplyEdits(
         !isPathWithinDir(writeTargetPath, canonicalBaseCwd))
     ) {
       errors.push(
-        `${relPath}: refusing to write outside workspace cwd (${baseCwd}). Pass the target project's 'cwd' explicitly, or set AGY_FAST_ALLOW_OUTSIDE_CWD=1 if cross-workspace writes are intentional`,
+        `${relPath}: refusing to write outside workspace cwd (${baseCwd}). Pass the target project's 'cwd' explicitly, or set UNIVERSAL_FAST_ALLOW_OUTSIDE_CWD=1 if cross-workspace writes are intentional`,
       );
       continue;
     }
