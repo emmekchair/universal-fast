@@ -24,6 +24,7 @@
     "hooks.json",
     "rules/AGENTS.md",
     "assets/*.svg",
+    "assets/logo.png",
     "dist/*.mjs",
     "scripts/install.mjs",
     "docs/*.md",

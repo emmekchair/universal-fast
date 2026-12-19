@@ -27,7 +27,7 @@ export const UPDATER_RUNTIME_FILES = [
   "mcp_config.json",
   "hooks.json",
   "rules/AGENTS.md",
-  "assets/logo.svg",
+  "assets/logo.png",
   "dist/mcp-server.mjs",
   "dist/session-start.mjs",
   "dist/benchmark.mjs",
@@ -37,8 +37,6 @@ export const UPDATER_RUNTIME_FILES = [
 ] as const;
 
 export const UPDATER_OPTIONAL_FILES = [
-  "assets/logo-light.svg",
-  "assets/logo-dark.svg",
   "assets/architecture-light.svg",
   "assets/architecture-dark.svg",
   "assets/sponsor-qoder-light.svg",

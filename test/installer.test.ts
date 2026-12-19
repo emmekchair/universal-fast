@@ -63,7 +63,7 @@ describe("installer", () => {
       "mcp_config.json",
       "hooks.json",
       "rules/AGENTS.md",
-      "assets/logo.svg",
+      "assets/logo.png",
       "dist/mcp-server.mjs",
       "dist/session-start.mjs",
       "dist/benchmark.mjs",

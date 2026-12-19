@@ -132,7 +132,7 @@ Promotion gate: a host can be called supported only after an end-to-end prototyp
   - verifies exact equality across tag, `package.json`, `package-lock.json` root and package root, `plugin.json`, and `const SERVER_VERSION` in `/home/hyper/universal-fast/src/mcp-server-core.ts:29` (`0.4.0`);
   - Node 20 setup, `npm ci`, typecheck/build/test, verifies `dist/` in sync;
   - stable releases require a non-empty `## [<ver>]` CHANGELOG section; prereleases may use auto-generated notes and skip npm publish;
-  - generates `SHA256SUMS.txt` including `LICENSE`, `assets/logo.svg`, `dist/{benchmark,mcp-server,session-start,updater}.mjs`, `hooks.json`, `mcp_config.json`, `package.json`, `plugin.json`, `rules/AGENTS.md`, `scripts/install.mjs`.
+  - generates `SHA256SUMS.txt` including `LICENSE`, `assets/logo.png`, `dist/{benchmark,mcp-server,session-start,updater}.mjs`, `hooks.json`, `mcp_config.json`, `package.json`, `plugin.json`, `rules/AGENTS.md`, `scripts/install.mjs`.
 - npm publishing is gated by `vars.NPM_TRUSTED_PUBLISHING == 'true'` and skipped for prerelease tags; publishes with OIDC provenance.
 - CI (`/home/hyper/universal-fast/.github/workflows/ci.yml`) runs Ubuntu/Windows/macOS and Node 20/22/24 matrix (Windows reduced), plus stress job; uses `npm ci`, `npm run typecheck`, `npm run build`, `npm test`.
 - Toolchain risk observed: `package.json` build/test/install scripts invoke `bun` (`bun scripts/build.mjs`, `bun scripts/test.mjs`, `bun scripts/install.mjs`), lockfile is `package-lock.json` (no bun lockfile), and neither CI nor release workflow installs Bun explicitly. Local tests ran under Bun, but release runners depend on ambient Bun availability (`unverified`).

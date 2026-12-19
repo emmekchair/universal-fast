@@ -87,7 +87,7 @@ const RUNTIME_FILES = [
   "mcp_config.json",
   "hooks.json",
   "rules/AGENTS.md",
-  "assets/logo.svg",
+  "assets/logo.png",
   "dist/mcp-server.mjs",
   "dist/session-start.mjs",
   "dist/benchmark.mjs",
@@ -98,8 +98,6 @@ const RUNTIME_FILES = [
 ];
 
 const OPTIONAL_DOC_FILES = [
-  "assets/logo-light.svg",
-  "assets/logo-dark.svg",
   "assets/architecture-light.svg",
   "assets/architecture-dark.svg",
   "assets/sponsor-qoder-light.svg",

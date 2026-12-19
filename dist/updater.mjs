@@ -961,7 +961,7 @@ var UPDATER_RUNTIME_FILES = [
   "mcp_config.json",
   "hooks.json",
   "rules/AGENTS.md",
-  "assets/logo.svg",
+  "assets/logo.png",
   "dist/mcp-server.mjs",
   "dist/session-start.mjs",
   "dist/benchmark.mjs",
@@ -970,8 +970,6 @@ var UPDATER_RUNTIME_FILES = [
   "LICENSE"
 ];
 var UPDATER_OPTIONAL_FILES = [
-  "assets/logo-light.svg",
-  "assets/logo-dark.svg",
   "assets/architecture-light.svg",
   "assets/architecture-dark.svg",
   "assets/sponsor-qoder-light.svg",

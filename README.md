@@ -1,10 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-light.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/logo-dark.svg" />
-  <img src="assets/logo.svg" alt="universal-fast logo" width="80" />
-</picture>
+<img src="assets/logo.png" alt="universal-fast logo" width="96" />
 
 # universal-fast
 
