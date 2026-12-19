@@ -2678,12 +2678,17 @@ describe("MCP Stdio Server end-to-end", () => {
 
     const sigDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-sigterm-"));
     const markerFile = path.join(sigDir, "orphan.marker");
+    const startedMarker = path.join(sigDir, "started.marker");
+    let killChild: (() => void) | null = null;
     try {
       const child = spawn(process.execPath, [MCP_SERVER_SCRIPT], {
         cwd: sigDir,
         stdio: ["pipe", "pipe", "pipe"],
         env: buildCleanServerEnv(),
       });
+      killChild = () => {
+        if (child.exitCode === null) child.kill("SIGKILL");
+      };
 
       const exitPromise = new Promise<number | null>((resolve, reject) => {
         child.on("error", reject);
@@ -2711,7 +2716,7 @@ describe("MCP Stdio Server end-to-end", () => {
               commands: [
                 {
                   name: "sleep-marker",
-                  command: `sleep 0.5 && echo SURVIVED > ${JSON.stringify(markerFile)}`,
+                  command: `echo STARTED > ${JSON.stringify(startedMarker)} && sleep 0.5 && echo SURVIVED > ${JSON.stringify(markerFile)}`,
                 },
               ],
             },
@@ -2719,7 +2724,15 @@ describe("MCP Stdio Server end-to-end", () => {
         })}\n`,
       );
 
-      await new Promise((r) => setTimeout(r, 150));
+      const startDeadline = Date.now() + 5000;
+      let started = false;
+      while (Date.now() < startDeadline) {
+        started = await fs.access(startedMarker).then(() => true, () => false);
+        if (started) break;
+        if (child.exitCode !== null) break;
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      assert.equal(started, true, "Timed out waiting for run_checks child command to start");
       child.kill("SIGTERM");
       const code = await exitPromise;
       assert.equal(code, 0);
@@ -2728,6 +2741,7 @@ describe("MCP Stdio Server end-to-end", () => {
       const markerExists = await fs.access(markerFile).then(() => true, () => false);
       assert.equal(markerExists, false, "Detached child process group survived MCP server SIGTERM");
     } finally {
+      killChild?.();
       await fs.rm(sigDir, { recursive: true, force: true });
     }
   });

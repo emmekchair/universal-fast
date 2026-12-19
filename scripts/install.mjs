@@ -118,15 +118,18 @@ const OPTIONAL_DOC_FILES = [
   "docs/TERMUX.md",
 ];
 
-function getHomeDir() {
-  if (process.platform === "win32") {
+function getHomeDir(env = process.env, platform = process.platform) {
+  if (platform === "win32") {
+    const userProfile = env.USERPROFILE?.trim();
+    if (userProfile) return userProfile;
     const driveHome =
-      process.env.HOMEDRIVE && process.env.HOMEPATH
-        ? `${process.env.HOMEDRIVE}${process.env.HOMEPATH}`
-        : "";
-    return process.env.USERPROFILE || driveHome || process.env.HOME || os.homedir();
+      env.HOMEDRIVE && env.HOMEPATH ? `${env.HOMEDRIVE}${env.HOMEPATH}`.trim() : "";
+    if (driveHome) return driveHome;
+    const home = env.HOME?.trim();
+    if (home) return home;
+    return os.homedir();
   }
-  return process.env.HOME || process.env.USERPROFILE || os.homedir();
+  return env.HOME?.trim() || env.USERPROFILE?.trim() || os.homedir();
 }
 
 function compareSemverSimple(a, b) {
@@ -662,16 +665,26 @@ function resolveNodeCommandForPlugin({
   });
 }
 
-function extractSessionStartNodeArgs(command) {
+function escapeWindowsCmdLiteral(value) {
+  return String(value).replace(/%/g, "%%");
+}
+
+function unescapeWindowsCmdLiteral(value) {
+  return String(value).replace(/%%/g, "%");
+}
+
+function extractSessionStartNodeArgs(command, platform = process.platform) {
   if (typeof command !== "string") return null;
   const trimmed = command.trim();
   const bareMatch = /^node\s+([\s\S]+)$/.exec(trimmed);
   if (bareMatch?.[1]) {
-    return bareMatch[1];
+    return platform === "win32"
+      ? unescapeWindowsCmdLiteral(bareMatch[1])
+      : bareMatch[1];
   }
   const winMatch = /^call\s+"[^"]+"\s+([\s\S]+)$/.exec(trimmed);
   if (winMatch?.[1]) {
-    return winMatch[1];
+    return unescapeWindowsCmdLiteral(winMatch[1]);
   }
   const markerIdx = trimmed.indexOf(POSIX_HOOK_TAIL_MARKER);
   if (markerIdx !== -1 && trimmed.endsWith(POSIX_HOOK_END_SUFFIX)) {
@@ -689,7 +702,7 @@ function extractPinnedHookNodePath(command) {
   const trimmed = command.trim();
   const winMatch = /^call\s+"([^"]+)"\s+/.exec(trimmed);
   if (winMatch?.[1]) {
-    return winMatch[1];
+    return unescapeWindowsCmdLiteral(winMatch[1]);
   }
   if (trimmed.startsWith("N='")) {
     const endQuoteIdx = trimmed.indexOf("'; [ -f \"$N\" ]");
@@ -702,7 +715,9 @@ function extractPinnedHookNodePath(command) {
 
 function renderSessionStartHookCommand(nodeArgs, nodeCommand, platform = process.platform) {
   if (nodeCommand === "node") {
-    return `node ${nodeArgs}`;
+    return platform === "win32"
+      ? `node ${escapeWindowsCmdLiteral(nodeArgs)}`
+      : `node ${nodeArgs}`;
   }
   if (CONTROL_CHAR_RE.test(nodeCommand)) {
     throw new Error(`Unsafe control character in Node executable path: ${nodeCommand}`);
@@ -711,7 +726,7 @@ function renderSessionStartHookCommand(nodeArgs, nodeCommand, platform = process
     if (nodeCommand.includes('"')) {
       throw new Error(`Unsafe quote character in Windows Node executable path: ${nodeCommand}`);
     }
-    return `call "${nodeCommand}" ${nodeArgs}`;
+    return `call "${escapeWindowsCmdLiteral(nodeCommand)}" ${escapeWindowsCmdLiteral(nodeArgs)}`;
   }
   const quoted = `'${escapePosixSingleQuoted(nodeCommand)}'`;
   return (
@@ -6989,7 +7004,10 @@ async function mergeHostYamlMcpConfig(adapter, paths, params, tx) {
 }
 
 function renderHostHookCommand(adapter, nodeCommand, pluginDir, platform = process.platform) {
-  const scriptPath = path.join(pluginDir, "dist", "session-start.mjs");
+  const scriptPath =
+    platform === "win32"
+      ? path.win32.join(pluginDir, "dist", "session-start.mjs")
+      : path.join(pluginDir, "dist", "session-start.mjs");
   const nodeArgs =
     platform === "win32"
       ? `"${scriptPath.replace(/"/g, "")}"`
@@ -6999,6 +7017,27 @@ function renderHostHookCommand(adapter, nodeCommand, pluginDir, platform = proce
     return `set "UNIVERSAL_FAST_HOST=${adapter.id}" && ${base}`;
   }
   return `export UNIVERSAL_FAST_HOST=${adapter.id}; ${base}`;
+}
+
+function renderHermesHookWrapper(nodeCommand, scriptPath, platform = process.platform) {
+  if (platform === "win32") {
+    const safeNode = escapeWindowsCmdLiteral(String(nodeCommand).replace(/"/g, ""));
+    const safeScript = escapeWindowsCmdLiteral(String(scriptPath).replace(/"/g, ""));
+    return [
+      "@echo off",
+      "rem universal-fast-hermes-wrapper",
+      'set "UNIVERSAL_FAST_HOST=hermes"',
+      `"${safeNode}" "${safeScript}"`,
+      "",
+    ].join("\r\n");
+  }
+  return [
+    "#!/bin/sh",
+    "# universal-fast-hermes-wrapper",
+    "export UNIVERSAL_FAST_HOST=hermes",
+    `exec ${shellSingleQuote(nodeCommand)} ${shellSingleQuote(scriptPath)}`,
+    "",
+  ].join("\n");
 }
 
 function buildManagedHookEntry(adapter, nodeCommand, pluginDir) {
@@ -7222,23 +7261,15 @@ async function applyHostHook(adapter, opts, pluginDir, paths, params, tx) {
   }
   if (adapter.id === "hermes") {
     await assertSafeHostTarget(paths.baseDir, paths.wrapperPath);
-    const scriptPath = path.join(pluginDir, "dist", "session-start.mjs");
-    const wrapperContent =
+    const scriptPath =
       process.platform === "win32"
-        ? [
-            "@echo off",
-            "rem universal-fast-hermes-wrapper",
-            "set \"UNIVERSAL_FAST_HOST=hermes\"",
-            `"${params.nodeCommand.replace(/"/g, "")}" "${scriptPath.replace(/"/g, "")}"`,
-            "",
-          ].join("\r\n")
-        : [
-            "#!/bin/sh",
-            "# universal-fast-hermes-wrapper",
-            "export UNIVERSAL_FAST_HOST=hermes",
-            `exec ${shellSingleQuote(params.nodeCommand)} ${shellSingleQuote(scriptPath)}`,
-            "",
-          ].join("\n");
+        ? path.win32.join(pluginDir, "dist", "session-start.mjs")
+        : path.join(pluginDir, "dist", "session-start.mjs");
+    const wrapperContent = renderHermesHookWrapper(
+      params.nodeCommand,
+      scriptPath,
+      process.platform,
+    );
     await writeHostFile(tx, paths.wrapperPath, wrapperContent, process.platform === "win32" ? null : 0o755);
     const wrapperCommand = paths.wrapperPath;
     const hookBlock = [
@@ -9442,6 +9473,7 @@ export {
   extractPinnedHookNodePath,
   extractSessionStartNodeArgs,
   getDefaultBinShimDirs,
+  getHomeDir,
   inspectBinShim,
   isInsideNodeModules,
   isPowerShellExecutionPolicyPermissive,
@@ -9449,6 +9481,8 @@ export {
   parseShimWrapper,
   probeWindowsPowerShellExecutionPolicy,
   renderCompactPluginRules,
+  renderHermesHookWrapper,
+  renderHostHookCommand,
   renderPosixShimWrapper,
   renderSessionStartHookCommand,
   renderWindowsCmdShim,

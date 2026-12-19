@@ -1,6 +1,6 @@
 # Contributing to `universal-fast`
 
-Thanks for contributing! `universal-fast` uses a protected **`main` + `dev`** branching model so `main` stays releasable and safe for one-command installers (`install.sh` / `install.ps1`) and direct `git clone` users.
+Thanks for contributing! `universal-fast` uses a protected **`main` + `dev`** branching model so `main` stays releasable and safe for one-command installers (`install.sh` / `install.ps1`) and direct `git clone` users. Local development requires Node.js >= 20.6 and Bun; Windows installer tests require PowerShell 5.1+.
 
 ## Branching Model
 

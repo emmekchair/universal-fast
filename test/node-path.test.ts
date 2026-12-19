@@ -20,7 +20,22 @@ const IS_WIN = process.platform === "win32";
 
 interface InstallerNodeHelpers {
   extractPinnedHookNodePath: (cmd: string) => string | null;
-  extractSessionStartNodeArgs: (cmd: string) => string | null;
+  extractSessionStartNodeArgs: (
+    cmd: string,
+    platform?: NodeJS.Platform,
+  ) => string | null;
+  getHomeDir: (env?: NodeJS.ProcessEnv, platform?: NodeJS.Platform) => string;
+  renderHermesHookWrapper: (
+    nodeCommand: string,
+    scriptPath: string,
+    platform?: NodeJS.Platform,
+  ) => string;
+  renderHostHookCommand: (
+    adapter: { id: string },
+    nodeCommand: string,
+    pluginDir: string,
+    platform?: NodeJS.Platform,
+  ) => string;
   renderSessionStartHookCommand: (
     nodeArgs: string,
     nodeCommand: string,
@@ -213,6 +228,71 @@ describe("node-path resolution and hook rendering", () => {
     });
     assert.equal(resAgy.command, agyNode);
     assert.equal(resAgy.source, "agy-node");
+  });
+
+  it("escapes percent signs for Windows cmd hooks and resolves home from the supplied env", () => {
+    const winNode = "C:\\Users\\A%B%\\node.exe";
+    const args = '"C:\\Users\\A%B%\\plugin\\dist\\session-start.mjs"';
+    const winCmd = renderSessionStartHookCommand(args, winNode, "win32");
+    assert.equal(
+      winCmd,
+      'call "C:\\Users\\A%%B%%\\node.exe" "C:\\Users\\A%%B%%\\plugin\\dist\\session-start.mjs"',
+    );
+    assert.equal(installerHelpers.renderSessionStartHookCommand(args, winNode, "win32"), winCmd);
+    assert.equal(extractSessionStartNodeArgs(winCmd), args);
+    assert.equal(installerHelpers.extractSessionStartNodeArgs(winCmd), args);
+    assert.equal(installerHelpers.extractPinnedHookNodePath(winCmd), winNode);
+
+    const bareNodeCmd = renderSessionStartHookCommand(args, "node", "win32");
+    assert.equal(
+      bareNodeCmd,
+      'node "C:\\Users\\A%%B%%\\plugin\\dist\\session-start.mjs"',
+    );
+    assert.equal(extractSessionStartNodeArgs(bareNodeCmd, "win32"), args);
+    assert.equal(installerHelpers.extractSessionStartNodeArgs(bareNodeCmd, "win32"), args);
+
+    assert.equal(
+      installerHelpers.renderHostHookCommand(
+        { id: "claude-code" },
+        winNode,
+        "C:\\Users\\A%B%\\plugin",
+        "win32",
+      ),
+      'set "UNIVERSAL_FAST_HOST=claude-code" && call "C:\\Users\\A%%B%%\\node.exe" "C:\\Users\\A%%B%%\\plugin\\dist\\session-start.mjs"',
+    );
+    assert.equal(
+      installerHelpers.renderHermesHookWrapper(
+        winNode,
+        "C:\\Users\\A%B%\\plugin\\dist\\session-start.mjs",
+        "win32",
+      ),
+      [
+        "@echo off",
+        "rem universal-fast-hermes-wrapper",
+        'set "UNIVERSAL_FAST_HOST=hermes"',
+        '"C:\\Users\\A%%B%%\\node.exe" "C:\\Users\\A%%B%%\\plugin\\dist\\session-start.mjs"',
+        "",
+      ].join("\r\n"),
+    );
+
+    assert.equal(
+      installerHelpers.getHomeDir(
+        { USERPROFILE: "C:\\Users\\Alice", HOME: "/ignored" },
+        "win32",
+      ),
+      "C:\\Users\\Alice",
+    );
+    assert.equal(
+      installerHelpers.getHomeDir(
+        { HOMEDRIVE: "D:", HOMEPATH: "\\Users\\Bob", HOME: "/ignored" },
+        "win32",
+      ),
+      "D:\\Users\\Bob",
+    );
+    assert.equal(
+      installerHelpers.getHomeDir({ HOME: "/home/carol", USERPROFILE: "C:\\ignored" }, "linux"),
+      "/home/carol",
+    );
   });
 
   it("round-trips SessionStart hook commands, executes under empty PATH on POSIX, and matches scripts/install.mjs parity", async () => {

@@ -88,7 +88,7 @@ bun run bench:stress   # bun run build && bun scripts/stress-benchmark.mjs
 
 ## 開發
 
-需要 Node.js >= 20 與 Bun。
+需要 Node.js >= 20（測試執行器需要 20.6 以上）與 Bun。Windows 開發還需要 PowerShell 5.1+ 來執行安裝器測試。
 
 ```bash
 bun check              # 型別檢查（package script：tsc --noEmit）

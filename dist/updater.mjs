@@ -871,18 +871,24 @@ function resolveNodeCommandForPlugin(options = {}) {
 function escapePosixSingleQuoted(str) {
   return String(str).replace(/'/g, "'\\''");
 }
+function escapeWindowsCmdLiteral(value) {
+  return String(value).replace(/%/g, "%%");
+}
+function unescapeWindowsCmdLiteral(value) {
+  return String(value).replace(/%%/g, "%");
+}
 var POSIX_HOOK_TAIL_MARKER = '; [ -n "$N" ] && exec "$N" ';
 var POSIX_HOOK_END_SUFFIX = " || printf '{}'";
-function extractSessionStartNodeArgs(command) {
+function extractSessionStartNodeArgs(command, platform = process.platform) {
   if (typeof command !== "string") return null;
   const trimmed = command.trim();
   const bareMatch = /^node\s+([\s\S]+)$/.exec(trimmed);
   if (bareMatch?.[1]) {
-    return bareMatch[1];
+    return platform === "win32" ? unescapeWindowsCmdLiteral(bareMatch[1]) : bareMatch[1];
   }
   const winMatch = /^call\s+"[^"]+"\s+([\s\S]+)$/.exec(trimmed);
   if (winMatch?.[1]) {
-    return winMatch[1];
+    return unescapeWindowsCmdLiteral(winMatch[1]);
   }
   const markerIdx = trimmed.indexOf(POSIX_HOOK_TAIL_MARKER);
   if (markerIdx !== -1 && trimmed.endsWith(POSIX_HOOK_END_SUFFIX)) {
@@ -896,7 +902,7 @@ function extractSessionStartNodeArgs(command) {
 }
 function renderSessionStartHookCommand(nodeArgs, nodeCommand, platform = process.platform) {
   if (nodeCommand === "node") {
-    return `node ${nodeArgs}`;
+    return platform === "win32" ? `node ${escapeWindowsCmdLiteral(nodeArgs)}` : `node ${nodeArgs}`;
   }
   if (CONTROL_CHAR_RE.test(nodeCommand)) {
     throw new Error(`Unsafe control character in Node executable path: ${nodeCommand}`);
@@ -905,7 +911,7 @@ function renderSessionStartHookCommand(nodeArgs, nodeCommand, platform = process
     if (nodeCommand.includes('"')) {
       throw new Error(`Unsafe quote character in Windows Node executable path: ${nodeCommand}`);
     }
-    return `call "${nodeCommand}" ${nodeArgs}`;
+    return `call "${escapeWindowsCmdLiteral(nodeCommand)}" ${escapeWindowsCmdLiteral(nodeArgs)}`;
   }
   const quoted = `'${escapePosixSingleQuoted(nodeCommand)}'`;
   return `N=${quoted}; [ -f "$N" ] && [ -x "$N" ] || { N=''; for c in "$(command -v node 2>/dev/null || true)" /opt/homebrew/bin/node /usr/local/bin/node /home/linuxbrew/.linuxbrew/bin/node /opt/local/bin/node /usr/bin/node "\${HOME:+$HOME/.local/bin/node}" "\${HOME:+$HOME/.volta/bin/node}" "\${HOME:+$HOME/.local/share/fnm/aliases/default/bin/node}" "\${HOME:+$HOME/.nvm/current/bin/node}" "\${ANTIGRAVITY_NODE_PATH:-}" "\${HOME:+$HOME/Library/Application Support/Antigravity/bin/agy-node}"; do [ -n "$c" ] && [ -f "$c" ] && [ -x "$c" ] && N="$c" && break; done; :; }; [ -n "$N" ] && exec "$N" ${nodeArgs}${POSIX_HOOK_END_SUFFIX}`;

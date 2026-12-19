@@ -518,6 +518,14 @@ function escapePosixSingleQuoted(str: string): string {
   return String(str).replace(/'/g, "'\\''");
 }
 
+function escapeWindowsCmdLiteral(value: string): string {
+  return String(value).replace(/%/g, "%%");
+}
+
+function unescapeWindowsCmdLiteral(value: string): string {
+  return String(value).replace(/%%/g, "%");
+}
+
 const POSIX_HOOK_TAIL_MARKER = '; [ -n "$N" ] && exec "$N" ';
 const POSIX_HOOK_END_SUFFIX = " || printf '{}'";
 
@@ -525,16 +533,21 @@ const POSIX_HOOK_END_SUFFIX = " || printf '{}'";
  * Extracts the Node CLI arguments (e.g. `-e "..."`) from either the repository's bare
  * `node -e "..."` hook command or a previously rewritten POSIX/Windows hook command.
  */
-export function extractSessionStartNodeArgs(command: string): string | null {
+export function extractSessionStartNodeArgs(
+  command: string,
+  platform: NodeJS.Platform = process.platform,
+): string | null {
   if (typeof command !== "string") return null;
   const trimmed = command.trim();
   const bareMatch = /^node\s+([\s\S]+)$/.exec(trimmed);
   if (bareMatch?.[1]) {
-    return bareMatch[1];
+    return platform === "win32"
+      ? unescapeWindowsCmdLiteral(bareMatch[1])
+      : bareMatch[1];
   }
   const winMatch = /^call\s+"[^"]+"\s+([\s\S]+)$/.exec(trimmed);
   if (winMatch?.[1]) {
-    return winMatch[1];
+    return unescapeWindowsCmdLiteral(winMatch[1]);
   }
   const markerIdx = trimmed.indexOf(POSIX_HOOK_TAIL_MARKER);
   if (markerIdx !== -1 && trimmed.endsWith(POSIX_HOOK_END_SUFFIX)) {
@@ -559,7 +572,9 @@ export function renderSessionStartHookCommand(
   platform: NodeJS.Platform = process.platform,
 ): string {
   if (nodeCommand === "node") {
-    return `node ${nodeArgs}`;
+    return platform === "win32"
+      ? `node ${escapeWindowsCmdLiteral(nodeArgs)}`
+      : `node ${nodeArgs}`;
   }
   if (CONTROL_CHAR_RE.test(nodeCommand)) {
     throw new Error(`Unsafe control character in Node executable path: ${nodeCommand}`);
@@ -568,7 +583,7 @@ export function renderSessionStartHookCommand(
     if (nodeCommand.includes('"')) {
       throw new Error(`Unsafe quote character in Windows Node executable path: ${nodeCommand}`);
     }
-    return `call "${nodeCommand}" ${nodeArgs}`;
+    return `call "${escapeWindowsCmdLiteral(nodeCommand)}" ${escapeWindowsCmdLiteral(nodeArgs)}`;
   }
   const quoted = `'${escapePosixSingleQuoted(nodeCommand)}'`;
   return (
