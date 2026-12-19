@@ -974,19 +974,12 @@ var UPDATER_OPTIONAL_FILES = [
   "assets/logo-dark.svg",
   "assets/architecture-light.svg",
   "assets/architecture-dark.svg",
-  "assets/architecture-zh-light.svg",
-  "assets/architecture-zh-dark.svg",
   "assets/sponsor-qoder-light.svg",
   "assets/sponsor-qoder-dark.svg",
   "README.md",
-  "README.zh-CN.md",
-  "README.zh-TW.md",
-  "README.ja.md",
   "CHANGELOG.md",
   "docs/ANALYSIS_REPORT.md",
-  "docs/ANALYSIS_REPORT.zh-CN.md",
   "docs/SAFETY_MONITOR_ANALYSIS.md",
-  "docs/SAFETY_MONITOR_ANALYSIS.zh-CN.md",
   "docs/TERMUX.md"
 ];
 var EAGER_MCP_TOOLS = [

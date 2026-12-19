@@ -28,9 +28,6 @@
     "scripts/install.mjs",
     "docs/*.md",
     "README.md",
-    "README.zh-CN.md",
-    "README.zh-TW.md",
-    "README.ja.md",
     "CHANGELOG.md",
     "LICENSE"
   ],

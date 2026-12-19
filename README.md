@@ -19,8 +19,6 @@
 
 </div>
 
-English · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
-
 ## Make your agent actually use it (`CLAUDE.md` / `AGENTS.md`)
 
 Copy this block into your project or user-level `CLAUDE.md` or `AGENTS.md`, then start a fresh agent session so the instructions are loaded. The same block works across hosts; if your client exposes tool names with a prefix, use the exposed names.
