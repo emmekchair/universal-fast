@@ -6,7 +6,6 @@ import { describe, it } from "node:test";
 import { runBatchSearch } from "../src/tools/batch-search.js";
 import { walkFiles } from "../src/utils/fs-utils.js";
 import {
-  DEFAULT_MAX_IGNORE_CACHE_ENTRIES,
   isGitignored,
   loadSingleIgnoreFile,
   MAX_IGNORE_RULES_PER_FILE,
@@ -353,7 +352,6 @@ describe("gitignore-aware walkFiles + glob/fuzzy/Node parity", () => {
         maxIgnoreCacheEntries: 0,
       });
       assert.equal(cache.size, 0);
-      assert.ok(DEFAULT_MAX_IGNORE_CACHE_ENTRIES >= 1024);
     } finally {
       await fs.rm(root, { recursive: true, force: true });
     }

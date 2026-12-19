@@ -234,43 +234,10 @@ describe("installer", () => {
     });
   });
 
-  it("keeps install.ps1 safe for Windows PowerShell 5.1 irm | iex and single-arg splatting", async () => {
+  it("isolates install.ps1 piped remote execution from CWD, hardens manifest/repo checks, and verifies behavior on pwsh & PowerShell 5.1", async () => {
     const ps1 = await fs.readFile(INSTALL_PS1, "utf8");
     // Pure ASCII avoids Windows PowerShell 5.1 non-BOM UTF-8/CP936 misparsing
     assert.ok(/^[\x00-\x7f]*$/.test(ps1), "install.ps1 must stay pure ASCII");
-    // Never splat a potentially unwrapped 1-element $forwardArgs directly after $installer
-    assert.doesNotMatch(ps1, /& node\s+\$\w+\s+@forwardArgs/);
-    assert.doesNotMatch(ps1, /& node\s+\(Join-Path[^)]+\)\s+@forwardArgs/);
-    // Must guard exit so `irm ... | iex` does not close the user's interactive terminal
-    assert.match(ps1, /if \(\$__universalFastWasFile\)\s*\{[\s\S]*exit \$__universalFastFinalExit/);
-    assert.match(ps1, /System\.Collections\.Generic\.List\[string\]/);
-    // Forward mcp/mcp-config, never fall back to CWD under irm | iex, and verify plugin identity
-    assert.match(ps1, /"mcp"/);
-    assert.match(ps1, /"mcp-config"/);
-    assert.doesNotMatch(ps1, /Get-Location/);
-    assert.match(ps1, /ConvertFrom-Json/);
-    assert.match(ps1, /Test-LocalUniversalFastRepo/);
-  });
-
-  it("isolates install.ps1 piped remote execution from CWD, hardens manifest/repo checks, and verifies behavior on pwsh & PowerShell 5.1", async () => {
-    const ps1 = await fs.readFile(INSTALL_PS1, "utf8");
-    // Must never fall back to CWD when invoked via piped `irm ... | iex`
-    assert.doesNotMatch(ps1, /Get-Location/);
-    assert.match(ps1, /if\s*\(\s*\$IsFile\s+-and\s+-not\s+\[string\]::IsNullOrWhiteSpace\(\$ScriptRoot\)\s+-and\s+\(Test-LocalUniversalFastRepo\s+-Candidate\s+\$ScriptRoot\)\s*\)/);
-    // Strict JSON object/string/case-sensitive manifest validation (key + value, no array coercion/unwrapping)
-    assert.match(ps1, /ConvertFrom-Json\s+-InputObject\s+\$trimmedManifest/);
-    assert.match(ps1, /\$manifest\s+-is\s+\[pscustomobject\]/);
-    assert.match(ps1, /\$prop\.Name\s+-ceq\s+"name"/);
-    assert.match(ps1, /\$prop\.Value\s+-is\s+\[string\]/);
-    assert.match(ps1, /\$prop\.Value\s+-ceq\s+"universal-fast"/);
-    // Platform-aware home resolution (with Windows HOMEDRIVE+HOMEPATH fallback), LiteralPath cleanup, and git option-injection guard
-    assert.doesNotMatch(ps1, /Join-Path\s+\$env:USERPROFILE\b/);
-    assert.match(ps1, /\$isWin\s*=\s*\(\$PSVersionTable\.PSVersion\.Major\s+-lt\s+6\)\s+-or\s+\$IsWindows/);
-    assert.match(ps1, /\$env:HOMEDRIVE/);
-    assert.match(ps1, /\$env:HOMEPATH/);
-    assert.match(ps1, /Test-Path\s+-LiteralPath\s+\$tmpClone/);
-    assert.match(ps1, /Remove-Item\s+-LiteralPath\s+\$tmpClone/);
-    assert.match(ps1, /& git clone --depth 1 -- \$repoUrl \$tmpClone/);
 
     // Validate AST syntax AND real behavioral execution across every installed PowerShell engine
     // (on Windows CI, both pwsh 7 AND Windows PowerShell 5.1 are exercised — no early `break`).

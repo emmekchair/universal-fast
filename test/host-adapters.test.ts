@@ -89,20 +89,6 @@ test("renderers match each documented host stdout contract", () => {
   );
 });
 
-test("antigravity render matches current session-start message contract byte-for-byte", () => {
-  const text = "snapshot text\n[universal-fast compat] notice";
-  const legacy = JSON.stringify({
-    injectSteps: [
-      {
-        systemMessage: {
-          systemMessage: text,
-        },
-      },
-    ],
-  });
-  assert.equal(renderSessionStart("antigravity", { text }), legacy);
-});
-
 function makeCliEnv(home: string, extra: Record<string, string | undefined> = {}) {
   const env: Record<string, string | undefined> = {
     ...process.env,

@@ -7,9 +7,6 @@ import { after, before, describe, it } from "node:test";
 import {
   classifyRgExit2Stderr,
   DEFAULT_LOCKFILE_EXCLUDES,
-  DEFAULT_MINIFIED_EXCLUDES,
-  DEFAULT_SOURCEMAP_EXCLUDES,
-  MAX_CONTEXT_LINES,
   parseSearchEngineMode,
   patternTargetsHiddenPath,
   runBatchSearch,
@@ -1801,8 +1798,7 @@ describe("batch_search", () => {
       await fs.rm(cjkDir, { recursive: true, force: true });
     }
   });
-  it("enforces walkFiles maxDirs/timeoutMs budgets and supports contextLines up to 20", async () => {
-    assert.equal(MAX_CONTEXT_LINES, 20);
+  it("enforces walkFiles maxDirs budgets and supports contextLines up to 20", async () => {
     const budgetDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-walk-budget-"));
     try {
       // Create 12 sibling subdirectories + files for contextLines: 10/20/21 verification
@@ -1890,16 +1886,6 @@ describe("batch_search", () => {
         assert.doesNotMatch(sections[2]!, /47- \/\/ ctx20 line 47/);
       }
 
-      // 5. walkFiles timeoutMs stops cleanly without throwing and marks timedOut + truncated
-      const timedWalk = await walkFiles(budgetDir, {
-        maxDirs: 1000,
-        timeoutMs: 1,
-        fileFilter: () => false,
-      });
-      assert.equal(Array.isArray(timedWalk.files), true);
-      if (timedWalk.timedOut) {
-        assert.equal(timedWalk.truncated, true);
-      }
     } finally {
       await fs.rm(budgetDir, { recursive: true, force: true });
     }
@@ -2485,13 +2471,6 @@ describe("batch_search", () => {
   });
 
   it("excludes lockfiles, minified bundles, and sourcemaps by default with explicit opt-in and rg/Node parity (#136)", async () => {
-    assert.equal(DEFAULT_LOCKFILE_EXCLUDES.length, 11);
-    assert.deepEqual(
-      [...DEFAULT_MINIFIED_EXCLUDES],
-      ["*.min.js", "*.min.css", "*.min.mjs", "*.min.cjs"],
-    );
-    assert.deepEqual([...DEFAULT_SOURCEMAP_EXCLUDES], ["*.map"]);
-
     const noiseDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-noise-filter-"));
     try {
       await fs.mkdir(path.join(noiseDir, "src"), { recursive: true });

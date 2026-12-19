@@ -36,7 +36,7 @@ Thanks for contributing! `universal-fast` uses a protected **`main` + `dev`** br
    ```bash
    bun run typecheck
    bun run build
-   bun test
+   bun run test
    ```
    If you also changed `plugin.json`, `mcp_config.json`, `hooks.json`, or `rules/AGENTS.md`, run:
    ```bash
@@ -46,7 +46,7 @@ Thanks for contributing! `universal-fast` uses a protected **`main` + `dev`** br
 
 ## Release Flow (Maintainers)
 
-1. On `dev`, bump `version` in `package.json`, `package-lock.json`, `plugin.json`, and `SERVER_VERSION` in `src/mcp-server-core.ts`, add the `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md`, run `bun run typecheck && bun run build && bun test && bun run validate && bun run bench:stress`, and commit.
+1. On `dev`, bump `version` in `package.json`, `package-lock.json`, `plugin.json`, and `SERVER_VERSION` in `src/mcp-server-core.ts`, add the `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md`, run `bun run typecheck && bun run build && bun run test && bun run validate && bun run bench:stress`, and commit.
 2. Open a Release PR from `dev` → `main`, review locally, then merge using **Create a merge commit** (avoid Squash on `dev` → `main` so branch history stays aligned). No GitHub Actions workflows are used.
 3. Pull the merged `main` and push a signed/annotated tag `vX.Y.Z`:
    ```bash

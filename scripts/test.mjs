@@ -4,12 +4,13 @@ import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildTestEnv } from "./test-env.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const testDir = path.join(rootDir, "test");
-const tmpDir = path.join(rootDir, ".tmp");
-const tmpOutDir = path.join(tmpDir, "tests");
+const isBun = Boolean(process.versions.bun);
+const forwardedArgs = process.argv.slice(2);
 
 const entries = (await fs.readdir(testDir))
   .filter((f) => f.endsWith(".test.ts"))
@@ -20,86 +21,69 @@ if (entries.length === 0) {
   process.exit(1);
 }
 
-// Run the suite with an empty throw-away home so a contributor's own setup cannot change the
-// results: global and system git config (commit/tag signing, hooks, status settings), config
-// injected through GIT_CONFIG_* variables, global ignore files (which ripgrep reads as well),
-// local universal-fast switches (UNIVERSAL_FAST_AUTO_UPDATE, UNIVERSAL_FAST_UPDATE_CHANNEL, ...), and
-// Antigravity/plugin host context (GEMINI_HOME, PLUGIN_ROOT, AGY_PLUGIN_ROOT, ANTIGRAVITY_*)
-// are not inherited.
-// Names are matched case-insensitively so Windows duplicates such as `Home` + `HOME` cannot survive.
-const DROPPED_ENV = new RegExp(
-  `^(?:${[
-    "UNIVERSAL_FAST_.*",
-    "NODE_USE_ENV_PROXY",
-    "HOME|USERPROFILE|HOMEDRIVE|HOMEPATH|XDG_CONFIG_HOME",
-    "GEMINI_HOME|PLUGIN_ROOT|AGY_PLUGIN_ROOT|ANTIGRAVITY_.*",
-    "GIT_CONFIG_(?:GLOBAL|SYSTEM|NOSYSTEM|PARAMETERS|COUNT|KEY_.*|VALUE_.*)",
-    // Exported by git inside hooks: they would point fixture repositories at the contributor's own
-    "GIT_(?:DIR|WORK_TREE|INDEX_FILE|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES|COMMON_DIR|NAMESPACE|PREFIX)",
-  ].join("|")})$`,
-  "i",
-);
-
 let testHome = "";
+let testOutDir = "";
 let status = 1;
 try {
-  await fs.rm(tmpOutDir, { recursive: true, force: true });
-  await fs.mkdir(tmpOutDir, { recursive: true });
-
-  const outFiles = [];
-  for (const file of entries) {
-    const outFile = path.join(tmpOutDir, file.replace(/\.ts$/, ".mjs"));
-    await build({
-      entryPoints: [path.join(testDir, file)],
-      outfile: outFile,
-      bundle: true,
-      platform: "node",
-      target: "node20",
-      format: "esm",
-      sourcemap: "inline",
-    });
-    outFiles.push(outFile);
+  const testTargets = [];
+  if (isBun) {
+    // Bun runs TypeScript tests natively; keeping the sources avoids esbuild
+    // bundling and preserves real import.meta.url values.
+    testTargets.push(...entries.map((file) => path.join("test", file)));
+  } else {
+    // Node's test runner still needs JS output on Node 20; use an isolated
+    // per-run directory so concurrent local runs cannot delete each other's files.
+    testOutDir = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-tests-"));
+    for (const file of entries) {
+      const outFile = path.join(testOutDir, file.replace(/\.ts$/, ".mjs"));
+      await build({
+        entryPoints: [path.join(testDir, file)],
+        outfile: outFile,
+        bundle: true,
+        platform: "node",
+        target: "node20",
+        format: "esm",
+        sourcemap: "inline",
+      });
+      testTargets.push(outFile);
+    }
   }
 
-  const isBun = Boolean(process.versions.bun);
-  const [nodeMajor, nodeMinor] = process.versions.node.split(".").map(Number);
-  const supportsTestConcurrency = nodeMajor > 20 || (nodeMajor === 20 && nodeMinor >= 10);
   const envConcurrency = Number.parseInt(process.env.UNIVERSAL_FAST_TEST_CONCURRENCY ?? "", 10);
+  const hasConcurrency = Number.isInteger(envConcurrency) && envConcurrency > 0;
+  const nodeHelp = isBun
+    ? ""
+    : (spawnSync(process.execPath, ["--help"], { encoding: "utf8" }).stdout ?? "");
+  const supportsTestTimeout = nodeHelp.includes("--test-timeout");
+  const supportsTestConcurrency = nodeHelp.includes("--test-concurrency");
+
   const testArgs = isBun
     ? [
         "test",
         "--timeout=20000",
-        ...(Number.isInteger(envConcurrency) && envConcurrency > 0
-          ? [`--max-concurrency=${envConcurrency}`]
-          : []),
-        ...outFiles,
+        "--isolate",
+        ...(hasConcurrency ? [`--parallel=${envConcurrency}`] : []),
+        ...forwardedArgs,
+        ...testTargets,
       ]
     : [
         "--test",
+        ...(supportsTestTimeout ? ["--test-timeout=20000"] : []),
         ...(supportsTestConcurrency
-          ? Number.isInteger(envConcurrency) && envConcurrency > 0
+          ? hasConcurrency
             ? [`--test-concurrency=${envConcurrency}`]
             : !process.env.CI && process.platform === "win32"
               ? ["--test-concurrency=2"]
               : []
           : []),
-        ...outFiles,
+        ...forwardedArgs,
+        ...testTargets,
       ];
 
   testHome = await fs.mkdtemp(path.join(os.tmpdir(), "universal-fast-test-home-"));
   await fs.writeFile(path.join(testHome, ".gitconfig"), "[safe]\n\tdirectory = *\n", "utf8");
-  const testEnv = { ...process.env };
-  for (const key of Object.keys(testEnv)) {
-    if (DROPPED_ENV.test(key)) delete testEnv[key];
-  }
-  testEnv.HOME = testHome;
-  testEnv.USERPROFILE = testHome;
-  testEnv.GIT_CONFIG_NOSYSTEM = "1";
-  if (process.platform === "win32") {
-    const drive = path.parse(testHome).root.replace(/[\\/]+$/, "");
-    testEnv.HOMEDRIVE = drive;
-    testEnv.HOMEPATH = testHome.slice(drive.length);
-  }
+  const testEnv = buildTestEnv(process.env, testHome);
+
   const res = spawnSync(process.execPath, testArgs, {
     cwd: rootDir,
     env: testEnv,
@@ -110,7 +94,9 @@ try {
   if (testHome) {
     await fs.rm(testHome, { recursive: true, force: true }).catch(() => {});
   }
-  await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+  if (testOutDir) {
+    await fs.rm(testOutDir, { recursive: true, force: true }).catch(() => {});
+  }
 }
 
 process.exit(status);

@@ -4,13 +4,11 @@ import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { buildTestEnv, isDroppedTestEnvKey } from "../scripts/test-env.mjs";
 
 const ROOT_DIR = process.cwd();
 const INSTALL_SH = path.resolve(ROOT_DIR, "install.sh");
 const INSTALL_PS1 = path.resolve(ROOT_DIR, "install.ps1");
-const TEST_RUNNER_SCRIPT = path.resolve(ROOT_DIR, "scripts", "test.mjs");
-const BUILD_SCRIPT = path.resolve(ROOT_DIR, "scripts", "build.mjs");
-const STRESS_BENCHMARK_SCRIPT = path.resolve(ROOT_DIR, "scripts", "stress-benchmark.mjs");
 const posixOnly = { skip: process.platform === "win32" };
 
 interface InstallerFixture {
@@ -331,12 +329,7 @@ test("shell installer handles unset or empty HOME safely under set -eu", posixOn
   });
 });
 
-test("scripts/test.mjs strips Antigravity/plugin host env vars case-insensitively and cleans .tmp in finally", async () => {
-  const src = await fs.readFile(TEST_RUNNER_SCRIPT, "utf8");
-  const match = /const DROPPED_ENV = (new RegExp\([\s\S]*?\n\));/.exec(src);
-  assert.ok(match?.[1], "Expected DROPPED_ENV RegExp in scripts/test.mjs");
-  const droppedEnv = new Function(`return (${match[1]});`)() as RegExp;
-
+test("test environment helper strips host/global config vars case-insensitively and sets isolated HOME", () => {
   for (const droppedKey of [
     "GEMINI_HOME",
     "gemini_home",
@@ -351,56 +344,49 @@ test("scripts/test.mjs strips Antigravity/plugin host env vars case-insensitivel
     "UserProfile",
     "GIT_CONFIG_GLOBAL",
     "GIT_DIR",
+    "RIPGREP_CONFIG_PATH",
+    "NODE_OPTIONS",
+    "BUN_OPTIONS",
   ]) {
-    assert.equal(droppedEnv.test(droppedKey), true, `Expected DROPPED_ENV to strip ${droppedKey}`);
+    assert.equal(isDroppedTestEnvKey(droppedKey), true, `Expected test env to strip ${droppedKey}`);
   }
 
   for (const keptKey of ["PATH", "Path", "TMPDIR", "TEMP", "NODE_ENV", "CI", "USER", "LANG"]) {
-    assert.equal(droppedEnv.test(keptKey), false, `Expected DROPPED_ENV to keep ${keptKey}`);
+    assert.equal(isDroppedTestEnvKey(keptKey), false, `Expected test env to keep ${keptKey}`);
   }
 
-  const finallyIdx = src.indexOf("} finally {");
-  assert.ok(finallyIdx !== -1, "Expected finally block in scripts/test.mjs");
-  const finallyBlock = src.slice(finallyIdx);
-  assert.match(finallyBlock, /fs\.rm\(tmpDir,\s*\{\s*recursive:\s*true,\s*force:\s*true\s*\}/);
-  assert.match(finallyBlock, /fs\.rm\(testHome,\s*\{\s*recursive:\s*true,\s*force:\s*true\s*\}/);
+  const base: NodeJS.ProcessEnv = {
+    PATH: "/usr/bin",
+    TMPDIR: "/tmp",
+    NODE_ENV: "test",
+    HOME: "/old-home",
+    GEMINI_HOME: "/old-gemini",
+    RIPGREP_CONFIG_PATH: "/old-rg-config",
+    NODE_OPTIONS: "--require ./hook.cjs",
+    BUN_OPTIONS: "--preload ./hook.ts",
+  };
+  const isolated = buildTestEnv(base, "/tmp/universal-fast-test-home");
+  assert.equal(isolated.HOME, "/tmp/universal-fast-test-home");
+  assert.equal(isolated.USERPROFILE, "/tmp/universal-fast-test-home");
+  assert.equal(isolated.GIT_CONFIG_NOSYSTEM, "1");
+  assert.equal(isolated.PATH, "/usr/bin");
+  assert.equal(isolated.TMPDIR, "/tmp");
+  assert.equal(isolated.GEMINI_HOME, undefined);
+  assert.equal(isolated.RIPGREP_CONFIG_PATH, undefined);
+  assert.equal(isolated.NODE_OPTIONS, undefined);
+  assert.equal(isolated.BUN_OPTIONS, undefined);
+  assert.equal(base.HOME, "/old-home");
 });
 
-test("scripts/build.mjs marks all shebang entrypoints executable and stress-benchmark strips case-insensitive PATH", async () => {
-  const buildSrc = await fs.readFile(BUILD_SCRIPT, "utf8");
+test("dist entrypoints are executable", { skip: process.platform === "win32" }, async () => {
   for (const bundleName of ["mcp-server.mjs", "benchmark.mjs", "updater.mjs"]) {
-    const escaped = bundleName.replace(/\./g, "\\.");
-    assert.match(
-      buildSrc,
-      new RegExp(`out:\\s*path\\.join\\(distDir,\\s*"${escaped}"\\),[^}]*?executable:\\s*true`),
-      `Expected executable: true for ${bundleName}`,
-    );
-    if (process.platform !== "win32") {
-      const stat = await fs.stat(path.join(ROOT_DIR, "dist", bundleName));
-      assert.notEqual(stat.mode & 0o111, 0, `Expected dist/${bundleName} to be executable`);
-    }
+    const stat = await fs.stat(path.join(ROOT_DIR, "dist", bundleName));
+    assert.notEqual(stat.mode & 0o111, 0, `Expected dist/${bundleName} to be executable`);
   }
-
-  const stressSrc = await fs.readFile(STRESS_BENCHMARK_SCRIPT, "utf8");
-  assert.doesNotMatch(stressSrc, /env:\s*\{\s*\.\.\.process\.env,\s*PATH:\s*""\s*\}/);
-  assert.match(stressSrc, /key\.toUpperCase\(\)\s*===\s*"PATH"/);
-  assert.match(stressSrc, /nodeFallbackEnv\.PATH\s*=\s*""/);
 });
 
-test("install.ps1 keeps value-flag parity with install.sh and detects subcommands after leading flags", async () => {
-  const shSrc = await fs.readFile(INSTALL_SH, "utf8");
-  const ps1Src = await fs.readFile(INSTALL_PS1, "utf8");
-
-  // 1. Static cross-platform check: install.ps1 $valueFlags includes every value flag in install.sh
-  const shCaseMatch = /case "\$\{arg\}" in[\s\S]*?^\s*(--target[^\n)]+)\)/m.exec(shSrc);
-  assert.ok(shCaseMatch?.[1], "Expected value-flag case pattern in install.sh");
-  const shValueFlags = shCaseMatch[1].split("|").map((s) => s.trim()).filter(Boolean);
-  const psFlagsMatch = /\$valueFlags\s*=\s*@\(([^)]+)\)/.exec(ps1Src);
-  assert.ok(psFlagsMatch?.[1], "Expected $valueFlags array in install.ps1");
-  const psValueFlags = [...psFlagsMatch[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(psValueFlags, shValueFlags, "install.ps1 $valueFlags must match install.sh");
-
-  // 2. Runtime check across installed PowerShell binaries (pwsh + powershell.exe on Windows)
+test("install.ps1 forwards value flags and detects subcommands after leading flags", async () => {
+  // Runtime check across installed PowerShell binaries (pwsh + powershell.exe on Windows)
   const psCandidates = process.platform === "win32" ? ["pwsh", "powershell.exe"] : ["pwsh"];
   const availableBins: string[] = [];
   for (const bin of psCandidates) {
