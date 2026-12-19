@@ -10,13 +10,6 @@
 
 **Host-agnostic MCP toolkit that cuts agent latency, token quota use, and tool-call overhead.**
 
-[![Version](https://img.shields.io/github/v/tag/emmekchair/universal-fast?label=version&sort=semver&style=flat-square&color=38BDF8&labelColor=0F172A)](CHANGELOG.md)
-[![GitHub Stars](https://img.shields.io/github/stars/emmekchair/universal-fast?style=flat-square&color=FACC15&labelColor=0F172A)](https://github.com/emmekchair/universal-fast/stargazers)
-[![Node.js >= 20](https://img.shields.io/badge/node-%3E%3D20-22C55E?style=flat-square&logo=node.js&logoColor=white&labelColor=0F172A)](#development)
-[![Runtime Dependencies: 0](https://img.shields.io/badge/runtime%20deps-0-38BDF8?style=flat-square&labelColor=0F172A)](#development)
-[![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-64748B?style=flat-square&labelColor=0F172A)](#install)
-[![MIT License](https://img.shields.io/badge/license-MIT-22C55E?style=flat-square&labelColor=0F172A)](LICENSE)
-
 </div>
 
 ## Make your agent actually use it (`CLAUDE.md` / `AGENTS.md`)
