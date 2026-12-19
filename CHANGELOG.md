@@ -404,7 +404,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **`read_slices` flat `lineRanges` shorthand (#17, thanks `@757530253`)**
   - Added flat `lineRanges: ["path:start-end,start2-end2"]` parameter (and runtime string shorthand support in `slices`, including Windows drive-letter paths) while keeping Gemini/Antigravity eager schemas free of `oneOf`.
 - **Visual demos, security policy & MCP directory compliance**
-  - Added EN/ZH Before-vs-After demo GIFs and Social Preview card in `assets/`, embedded Glama & GitHub Stars badges in READMEs, and added `SECURITY.md`, `.github/dependabot.yml`, `glama.json`, and a minimal non-root `Dockerfile` for Glama container introspection.
+  - Added EN/ZH Before-vs-After demo GIFs and Social Preview card in `assets/`, embedded GitHub Stars badges in READMEs, and added `SECURITY.md` and `.github/dependabot.yml`.
 
 ### Fixed
 
@@ -426,7 +426,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - 将 MCP `roots/list` 改为首次需要默认 `cwd` 的 `tools/call` 时按需懒加载（超时 1s，显式绝对路径 `cwd` 直接跳过），保证启动握手 `initialize → initialized → tools/list` 100% 单向纯净不卡连接；
   - 补齐 Windows `SIGBREAK` 信号捕获、`stdin` `close` 监听与 `stdout.end` 150ms 强退兜底，消除退出时的 `0xc000013a` 异常；
   - 为 `read_slices` 新增扁平字符串简写参数 `lineRanges`（如 `"src/server.ts:1-50,120-160"`，兼容 Windows 盘符路径）。
-- **安全加固、实测对比动图与 MCP 目录合规（#12）**：封堵 `git status -v` 旁路、修复软链 `HOME` 安装保护与 Windows `taskkill` 异常；新增中英文 Before/After 对比动图、Glama 徽章、`SECURITY.md`、`glama.json` 与最小非 root `Dockerfile`。
+- **安全加固、实测对比动图与规则合规（#12）**：封堵 `git status -v` 旁路、修复软链 `HOME` 安装保护与 Windows `taskkill` 异常；新增中英文 Before/After 对比动图与 `SECURITY.md`。
 
 ---
 
