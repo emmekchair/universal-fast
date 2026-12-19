@@ -21,6 +21,23 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · 繁體中文 · [日本語](README.ja.md)
 
+## 讓代理實際使用它（`CLAUDE.md` / `AGENTS.md`）
+
+將下列內容複製到專案層級或使用者層級的 `CLAUDE.md` 或 `AGENTS.md`，然後開啟新的代理工作階段以載入這些指令。同一段內容適用於所有宿主；如果用戶端為工具名稱加了前綴，請使用用戶端實際公開的名稱。
+
+```markdown
+## universal-fast MCP: default repository workflow
+
+The `universal-fast` MCP server is the preferred toolkit for repository work. At session start, verify that its five tools are exposed (`batch_search`, `quick_outline`, `read_slices`, `apply_edits`, `run_checks`). If they are lazily loaded or prefixed by the client, load/use the exposed names instead of skipping the server. Use universal-fast proactively whenever the triggers below apply—do not wait for the user to ask for it.
+
+- **Search**: use `batch_search` for two or more independent text, regex, symbol, glob, or read-only git queries in one call.
+- **Orient**: use `quick_outline` before reading unknown-length or large files (or three or more files); read targeted ranges/symbols with `read_slices` instead of many separate small reads.
+- **Edit**: use `apply_edits` for multi-hunk or multi-file changes; use `dryRun: true` for risky edits and include a focused `verify` command when useful.
+- **Check**: use `run_checks` for two or more independent build, lint, or test commands; keep checks targeted and use compact output.
+- **Discipline**: batch independent operations in the same turn, pass an explicit absolute `cwd` when required, and do not re-read or re-search unchanged files. Native tools remain fine for a single small read or command.
+- **Fallback**: in a subagent or script without MCP, use `universal-fast-mcp --cli <search|outline|slice|edit|check> ...` if `universal-fast-mcp` is on `PATH`; otherwise use native tools and state that universal-fast was unavailable.
+```
+
 ## 功能說明
 
 同一套核心插件，可安裝到多個程式代理。提供五個本機 stdio MCP 工具：
